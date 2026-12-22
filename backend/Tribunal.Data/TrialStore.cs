@@ -1,4 +1,5 @@
 using System.Data;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tribunal.Core;
@@ -129,10 +130,16 @@ public sealed class TrialStore(IDbContextFactory<TribunalDbContext> contexts) : 
         return await db.Trials.CountAsync(row => row.StartedAt >= since, cancellationToken);
     }
 
-    public async Task<int> FailRunningAsync(string reason, DateTime now, CancellationToken cancellationToken)
+    public Task FailAsync(string trialId, string reason, DateTime now, CancellationToken cancellationToken) =>
+        FailAsync(row => row.Id == trialId, reason, now, cancellationToken);
+
+    public Task<int> FailRunningAsync(string reason, DateTime now, CancellationToken cancellationToken) =>
+        FailAsync(_ => true, reason, now, cancellationToken);
+
+    private async Task<int> FailAsync(Expression<Func<TrialRow, bool>> which, string reason, DateTime now, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var trials = await db.Trials.Where(row => row.Status == TrialStatus.Running).ToListAsync(cancellationToken);
+        var trials = await db.Trials.Where(row => row.Status == TrialStatus.Running).Where(which).ToListAsync(cancellationToken);
         foreach (var trial in trials)
         {
             var last = await db.Events.Where(row => row.TrialId == trial.Id).OrderByDescending(row => row.Seq)

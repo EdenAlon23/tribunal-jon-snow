@@ -37,6 +37,7 @@ public sealed class TrialRunner(
     private readonly SemaphoreSlim _starting = new(1, 1);
     private readonly CancellationTokenSource _stopping = new();
     private Task _current = Task.CompletedTask;
+    private volatile string? _leftover; // a trial of ours that may still be marked as running although nothing runs it
 
     /// <summary>Before the first request: whatever was running when the last process ended is over.</summary>
     public Task StartAsync(CancellationToken cancellationToken) =>
@@ -62,19 +63,26 @@ public sealed class TrialRunner(
         try
         {
             var prepared = engine.Prepare(caseFile, panel);
+            if (_leftover is { } leftover)
+            {
+                await FailAsync(leftover);
+                _leftover = null;
+            }
+
             var today = prepared.Header.StartedAt.Date;
             if (await store.CountStartedSinceAsync(today, cancellationToken) >= options.DailyLimit)
                 return new(_current.IsCompleted ? StartOutcome.DailyLimitReached : StartOutcome.AlreadyRunning);
 
             // From here on the caller may hang up without leaving a trial half started.
-            var created = await store.TryCreateAsync(prepared.Header, CancellationToken.None);
-            if (!created && _current.IsCompleted)
+            try
             {
-                // Nothing runs here, so the row is a leftover of a trial whose end could not be stored.
-                await store.FailRunningAsync("The trial stopped because of a problem on the server.", time.GetUtcNow().UtcDateTime, CancellationToken.None);
-                created = await store.TryCreateAsync(prepared.Header, CancellationToken.None);
+                if (!await store.TryCreateAsync(prepared.Header, CancellationToken.None)) return new(StartOutcome.AlreadyRunning);
             }
-            if (!created) return new(StartOutcome.AlreadyRunning);
+            catch
+            {
+                _leftover = prepared.Header.Id; // the row may be there although the answer was lost
+                throw;
+            }
 
             _current = Task.Run(() => RunAsync(prepared), CancellationToken.None);
             return new(StartOutcome.Started, prepared.Header.Id);
@@ -96,16 +104,21 @@ public sealed class TrialRunner(
             log.LogError(exception, "Trial {TrialId} broke off", prepared.Header.Id);
             try
             {
-                await store.FailRunningAsync("The trial stopped because of a problem on the server.", time.GetUtcNow().UtcDateTime, CancellationToken.None);
+                await FailAsync(prepared.Header.Id);
             }
             catch (Exception second)
             {
+                _leftover = prepared.Header.Id;
                 log.LogError(second, "The end of trial {TrialId} could not be stored", prepared.Header.Id);
             }
 
             signal.Raise();
         }
     }
+
+    /// <summary>Ends one trial and no other: a second server on this database may be running its own.</summary>
+    private Task FailAsync(string trialId) =>
+        store.FailAsync(trialId, "The trial stopped because of a problem on the server.", time.GetUtcNow().UtcDateTime, CancellationToken.None);
 
     private sealed class SignallingJournal(ITrialStore store, TrialSignal signal) : ITrialJournal
     {

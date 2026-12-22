@@ -53,6 +53,9 @@ public interface ITrialStore : ITrialJournal
     Task<EventPage?> EventsAfterAsync(string trialId, int seq, CancellationToken cancellationToken);
     Task<int> CountStartedSinceAsync(DateTime since, CancellationToken cancellationToken);
 
+    /// <summary>Ends one trial, when it is still marked as running.</summary>
+    Task FailAsync(string trialId, string reason, DateTime now, CancellationToken cancellationToken);
+
     /// <summary>Ends every trial still marked as running, because nothing is running it any more.</summary>
     Task<int> FailRunningAsync(string reason, DateTime now, CancellationToken cancellationToken);
 }

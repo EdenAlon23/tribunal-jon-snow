@@ -335,6 +335,69 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
     }
 
     [Fact]
+    public async Task A_start_that_finds_another_server_at_work_leaves_its_trial_alone()
+    {
+        await using var other = Host(); // up before the trial starts, because a start-up does end every running trial
+        var client = other.CreateClient();
+        await using var host = Host(new GatedModel(open: false));
+        var id = await StartedAsync(host.CreateClient());
+
+        await AssertProblemAsync(HttpStatusCode.Conflict, await client.SendAsync(Start()));
+
+        Assert.Equal("running", (await client.GetFromJsonAsync<JsonElement>($"/api/trials/{id}")).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task A_trial_that_breaks_does_not_end_the_trial_of_another_server()
+    {
+        var model = new GatedModel(open: false);
+        await using var other = Host(new GatedModel(open: false));
+        var client = other.CreateClient();
+        await using var host = Host(model);
+        await StartedAsync(host.CreateClient());
+        await UntilAsync(() => model.Calls == 4);
+        await database.EmptyAsync(); // the record of the first trial is gone, so its next line cannot be stored
+        var id = await StartedAsync(client);
+
+        model.Open();
+        await UntilAsync(() => host.Logs.Any(line => line.Contains("broke off")));
+        await host.Services.GetRequiredService<TrialRunner>().StopAsync(CancellationToken.None); // it is done with the broken trial
+
+        Assert.Equal("running", (await client.GetFromJsonAsync<JsonElement>($"/api/trials/{id}")).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task A_trial_whose_end_could_not_be_stored_is_ended_by_the_next_start()
+    {
+        var model = new GatedModel(open: false);
+        await using var host = Host(model);
+        var client = host.CreateClient();
+        var broken = await StartedAsync(client);
+        await database.SqlAsync("alter table events rename to events_away");
+        try
+        {
+            model.Open();
+            await UntilAsync(() => host.Logs.Any(line => line.Contains("could not be stored")));
+        }
+        finally
+        {
+            await database.SqlAsync("alter table events_away rename to events");
+        }
+
+        await EventsAsync(client, await StartedAsync(client));
+
+        var trial = await client.GetFromJsonAsync<JsonElement>($"/api/trials/{broken}");
+        Assert.Equal("failed", trial.GetProperty("status").GetString());
+        Assert.Contains("problem on the server", trial.GetProperty("failure").GetString());
+    }
+
+    private static async Task UntilAsync(Func<bool> condition)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!condition()) await Task.Delay(20, limit.Token);
+    }
+
+    [Fact]
     public async Task A_stop_that_runs_out_of_time_is_logged_and_does_not_throw()
     {
         await using var host = Host(new GatedModel(open: false));

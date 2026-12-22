@@ -86,8 +86,10 @@ public sealed class TrialStoreTests(TestDatabase database) : IClassFixture<TestD
         await database.Store().TryCreateAsync(header, CancellationToken.None);
         await database.Store().EventHappenedAsync(header.Id, new TrialEvent(1, 0, TrialEventType.TrialStarted, null, null, null, "Open.", null, null, null), CancellationToken.None);
 
+        await database.Store().FailAsync("another-trial", "Not this one.", DateTime.UtcNow, CancellationToken.None);
         Assert.Equal(1, await database.Store().FailRunningAsync("The server restarted.", header.StartedAt.AddSeconds(9), CancellationToken.None));
         Assert.Equal(0, await database.Store().FailRunningAsync("The server restarted.", DateTime.UtcNow, CancellationToken.None));
+        await database.Store().FailAsync(header.Id, "It is already over.", DateTime.UtcNow, CancellationToken.None);
 
         var trial = TrialAssembler.ToTrial((await database.Store().FindAsync(header.Id, CancellationToken.None))!);
         Assert.Equal((TrialStatus.Failed, "The server restarted."), (trial.Status, trial.Failure));
