@@ -16,8 +16,10 @@ public sealed record ModelUsage(long InputTokens, long CachedInputTokens, long O
 public sealed record ModelReply(string Text, string? ServedModel, ModelUsage Usage, string? Unusable = null, string? Note = null);
 
 /// <summary>The call gave no answer. The message is stored and shown, so it must never hold provider text.</summary>
-public sealed class ModelCallException(string message, string? servedModel = null, ModelUsage? usage = null) : Exception(message)
+public sealed class ModelCallException(string message, string? servedModel = null, ModelUsage? usage = null, TimeSpan? retryAfter = null) : Exception(message)
 {
+    /// <summary>How long the provider asked to be left alone. Null when it did not say.</summary>
+    public TimeSpan? RetryAfter { get; } = retryAfter;
     public string? ServedModel { get; } = servedModel;
     public ModelUsage Usage { get; } = usage ?? ModelUsage.None;
 }

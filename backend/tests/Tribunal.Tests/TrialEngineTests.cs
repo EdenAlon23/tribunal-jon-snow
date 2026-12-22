@@ -248,7 +248,7 @@ public class TrialEngineTests
             ? throw new ModelCallException("The provider answered 503.", "served/other", new ModelUsage(7, 0, 1, 0.002m, CostSource.Provider))
             : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), "served/other", new ModelUsage(100, 40, 20, 0.01m, CostSource.Provider))));
         var notebook = new Notebook();
-        var trial = await Given.TrialAsync(model, notebook: notebook);
+        var trial = await Given.TrialAsync(model, notebook: notebook, clock: new TestClock());
 
         Assert.Equal(8, notebook.Calls.Count);
         Assert.Equal(8, trial.Budget.Calls.Count);
@@ -264,7 +264,7 @@ public class TrialEngineTests
         var model = new FakeModel((request, attempt, _) => request.AgentId == "jon-snow" && attempt == 1
             ? throw new InvalidOperationException("sk-secret-in-a-message")
             : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
-        var trial = await Given.TrialAsync(model);
+        var trial = await Given.TrialAsync(model, clock: new TestClock());
 
         Assert.Equal(TrialStatus.Completed, trial.Status);
         Assert.DoesNotContain("sk-secret", Given.Json(trial));
@@ -397,6 +397,56 @@ public class TrialEngineTests
         Assert.Equal(4, trial.Arguments.Count);
         Assert.Equal([RulingState.Recorded, RulingState.NotRecorded, RulingState.NotRecorded], trial.Rulings.Select(slot => slot.State));
         Assert.Equal(7, trial.Budget.Totals.Calls);
+    }
+
+    /// <summary>Jon Snow's first two calls end in an error, everyone else answers at once.</summary>
+    private static FakeModel Failing(double? retryAfter) => new((request, attempt, _) => request.AgentId == "jon-snow" && attempt < 3
+        ? throw new ModelCallException("The provider answered 429.", usage: Given.NoCharge, retryAfter: retryAfter is null ? null : TimeSpan.FromSeconds(retryAfter.Value))
+        : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
+
+    [Theory]
+    [InlineData(null, 5, 20)]
+    [InlineData(12d, 12, 12)]
+    [InlineData(60d, 60, 60)]
+    [InlineData(3600d, 60, 60)] // a provider cannot hold the trial for an hour
+    [InlineData(0d, 0, 0)]
+    public async Task AC09_After_an_error_the_next_attempt_waits(double? retryAfter, int first, int second)
+    {
+        var clock = new TestClock();
+        var trial = await Given.TrialAsync(Failing(retryAfter), timeout: TimeSpan.FromSeconds(180), clock: clock);
+
+        Assert.Equal(TrialStatus.Completed, trial.Status);
+        Assert.Equal(new[] { first, second }.Where(wait => wait > 0).Select(wait => TimeSpan.FromSeconds(wait)), clock.Waits);
+    }
+
+    [Fact]
+    public async Task AC09_No_wait_follows_a_refused_answer_or_the_last_attempt()
+    {
+        var refused = new TestClock();
+        await Given.TrialAsync(new FakeModel((_, _) => Prose), timeout: TimeSpan.FromSeconds(180), clock: refused);
+        Assert.Empty(refused.Waits);
+
+        var lost = new TestClock();
+        var model = new FakeModel((request, _, _) => request.AgentId == "jon-snow"
+            ? throw new ModelCallException("The provider answered 503.", usage: Given.NoCharge)
+            : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
+        await Given.TrialAsync(model, timeout: TimeSpan.FromSeconds(180), clock: lost);
+        Assert.Equal(2, lost.Waits.Count);
+    }
+
+    [Fact]
+    public async Task AC09_Stopping_the_trial_cuts_the_wait_short()
+    {
+        var clock = new TestClock(hold: true);
+        var model = Failing(retryAfter: null);
+        using var stop = new CancellationTokenSource();
+        var running = Given.TrialAsync(model, timeout: TimeSpan.FromSeconds(180), clock: clock, stop: stop.Token);
+        while (clock.Waits.Count == 0) await Task.Delay(10);
+        await stop.CancelAsync();
+        var trial = await running.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(TrialStatus.Failed, trial.Status);
+        Assert.Single(model.RequestsFor("jon-snow"));
     }
 
     [Theory]

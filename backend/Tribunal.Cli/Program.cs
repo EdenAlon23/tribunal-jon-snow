@@ -21,7 +21,7 @@ IReadOnlyList<IModelClient> clients =
 [
     new ScriptedModelClient(TimeSpan.FromSeconds(1.5)),
     new ClaudeCodeModelClient(),
-    new OpenRouterModelClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, Environment.GetEnvironmentVariable("OPENROUTER_API_KEY")),
+    new OpenRouterModelClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, Environment.GetEnvironmentVariable("OPENROUTER_API_KEY"), TimeProvider.System),
 ];
 
 try

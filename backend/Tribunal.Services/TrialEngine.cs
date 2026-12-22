@@ -25,6 +25,10 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
 {
     public const int MaxAttempts = 3;
 
+    /// <summary>After an error, before the second and the third attempt, when the provider does not say how long.</summary>
+    private static readonly TimeSpan[] ErrorWaits = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(20)];
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(60);
+
     private readonly Dictionary<Provider, IModelClient> _clients = clients.ToDictionary(client => client.Provider);
 
     public bool CanRun(PanelDefinition panel) =>
@@ -158,7 +162,7 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
                     TrialEventType.AgentStarted, attempt == 1 ? $"{agent.ShortName} {doing}." : $"{agent.ShortName} {doing} again, attempt {attempt}.", agent.Id, round, attempt));
 
                 var request = new ModelRequest(agent.Id, seat.Model, prompt.System, user, schema);
-                var (answer, call) = await CallAsync(seat, attempt, request, check, cancellationToken);
+                var (answer, call, retryAfter) = await CallAsync(seat, attempt, request, check, cancellationToken);
                 await RecordAsync(call);
                 if (answer is not null)
                 {
@@ -171,6 +175,10 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
                 await LogAsync(new(TrialEventType.AgentRejected, $"The answer from {agent.ShortName} did not count. {problem}", agent.Id, round, attempt));
                 // Only an answer that arrived can have something wrong with it.
                 user = call.Outcome == CallOutcome.Rejected ? PromptBuilder.WithProblem(prompt.User, problem) : prompt.User;
+
+                // A rate limit or a provider in trouble needs time. A refused answer does not.
+                if (call.Outcome == CallOutcome.Error && attempt < MaxAttempts)
+                    await Task.Delay(retryAfter is { } asked ? Min(asked, LongestWait) : ErrorWaits[attempt - 1], engine.Clock, cancellationToken);
             }
 
             var lost = round == 1 ? "No argument was recorded" : "No verdict was recorded";
@@ -178,7 +186,7 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             return null;
         }
 
-        private async Task<(T? Answer, ModelCall Call)> CallAsync<T>(
+        private async Task<(T? Answer, ModelCall Call, TimeSpan? RetryAfter)> CallAsync<T>(
             TrialSeat seat,
             int attempt,
             ModelRequest request,
@@ -203,29 +211,29 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
                 var reply = await asking.WaitAsync(either.Token);
                 var result = reply.Unusable is null ? check(reply.Text) : new Checked<T>(null, reply.Unusable);
                 return result.Answer is null
-                    ? (null, Call(reply.ServedModel, reply.Usage, CallOutcome.Rejected, result.Problem))
-                    : (result.Answer, Call(reply.ServedModel, reply.Usage, CallOutcome.Accepted, reply.Note));
+                    ? (null, Call(reply.ServedModel, reply.Usage, CallOutcome.Rejected, result.Problem), null)
+                    : (result.Answer, Call(reply.ServedModel, reply.Usage, CallOutcome.Accepted, reply.Note), null);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeout.IsCancellationRequested)
             {
                 var call = Call(null, ModelUsage.None, CallOutcome.Timeout, $"No answer came within {engine.Options.CallTimeout.TotalSeconds:0.###} seconds. What it cost is unknown.");
                 await CleanUpAsync(asking);
-                return (null, call);
+                return (null, call, null);
             }
             catch (ModelCallException exception)
             {
-                return (null, Call(exception.ServedModel, exception.Usage, CallOutcome.Error, exception.Message));
+                return (null, Call(exception.ServedModel, exception.Usage, CallOutcome.Error, exception.Message), exception.RetryAfter);
             }
             catch (Exception) when (cancellationToken.IsCancellationRequested)
             {
                 var call = Call(null, ModelUsage.None, CallOutcome.Error, "The trial was stopped. What it cost is unknown.");
                 await CleanUpAsync(asking);
-                return (null, call);
+                return (null, call, null);
             }
             catch (Exception)
             {
                 // The text of an unknown exception could hold anything, so it is not recorded.
-                return (null, Call(null, ModelUsage.None, CallOutcome.Error, "The call failed before an answer came."));
+                return (null, Call(null, ModelUsage.None, CallOutcome.Error, "The call failed before an answer came."), null);
             }
         }
 
@@ -335,6 +343,8 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             Ruling? Ruling = null,
             TrialStatus? Status = null);
     }
+
+    private static TimeSpan Min(TimeSpan one, TimeSpan other) => one < other ? one : other;
 
     private TimeProvider Clock => time;
     private TrialOptions Options => options;

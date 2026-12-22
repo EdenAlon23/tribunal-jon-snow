@@ -8,7 +8,7 @@ namespace Tribunal.Data.ModelClients;
 
 /// <summary>Asks a model on OpenRouter. Needs a key, which only the server holds.</summary>
 /// <remarks>The engine sets the time limit, so give this an <see cref="HttpClient"/> without one.</remarks>
-public sealed class OpenRouterModelClient(HttpClient http, string? apiKey) : IModelClient
+public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeProvider time) : IModelClient
 {
     private static readonly Uri Endpoint = new("https://openrouter.ai/api/v1/chat/completions");
 
@@ -40,10 +40,13 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey) : IMo
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
         string text;
+        TimeSpan? retryAfter;
         try
         {
             using var response = await http.SendAsync(message, cancellationToken);
-            if (!response.IsSuccessStatusCode) throw new ModelCallException($"OpenRouter answered with HTTP status {(int)response.StatusCode}.");
+            retryAfter = RetryAfter(response);
+            if (!response.IsSuccessStatusCode)
+                throw new ModelCallException($"OpenRouter answered with HTTP status {(int)response.StatusCode}.", retryAfter: retryAfter);
             text = await response.Content.ReadAsStringAsync(cancellationToken);
         }
         catch (HttpRequestException)
@@ -51,10 +54,18 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey) : IMo
             throw new ModelCallException("OpenRouter could not be reached.");
         }
 
-        return Read(text);
+        return Read(text, retryAfter);
     }
 
-    private static ModelReply Read(string text)
+    /// <summary>The header holds seconds or a date. A date that has passed means now.</summary>
+    private TimeSpan? RetryAfter(HttpResponseMessage response)
+    {
+        var header = response.Headers.RetryAfter;
+        var wait = header?.Delta ?? header?.Date - time.GetUtcNow();
+        return wait < TimeSpan.Zero ? TimeSpan.Zero : wait;
+    }
+
+    private static ModelReply Read(string text, TimeSpan? retryAfter)
     {
         using var document = ReplyJson.Parse(text) ?? throw new ModelCallException("OpenRouter sent a reply that cannot be read.");
         var root = document.RootElement;
@@ -69,7 +80,7 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey) : IMo
             cost is null ? CostSource.None : CostSource.Provider);
 
         ModelCallException Failure(JsonElement error) =>
-            new($"OpenRouter reported an error{(error.Long("code") is > 0 and var code ? $" with code {code}" : "")}.", served, usage);
+            new($"OpenRouter reported an error{(error.Long("code") is > 0 and var code ? $" with code {code}" : "")}.", served, usage, retryAfter);
 
         if (root.Object("error") is { ValueKind: JsonValueKind.Object } topError) throw Failure(topError);
         if (!root.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)

@@ -23,7 +23,7 @@ services.AddSingleton<ITrialStore, TrialStore>();
 services.AddSingleton<IModelClient>(new ScriptedModelClient(TimeSpan.FromMilliseconds(options.ScriptedPauseMs)));
 services.AddSingleton<IModelClient>(new OpenRouterModelClient(
     new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, // the engine sets the limit
-    builder.Configuration["OPENROUTER_API_KEY"]));
+    builder.Configuration["OPENROUTER_API_KEY"], TimeProvider.System));
 
 services.AddSingleton(new TrialOptions { CallTimeout = TimeSpan.FromSeconds(options.CallTimeoutSeconds) });
 services.AddSingleton<TrialEngine>();

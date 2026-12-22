@@ -13,7 +13,7 @@ public sealed class OpenRouterModelClientTests
     private const string Key = "sk-or-test-key";
     private static readonly ModelRequest Request = new("jon-snow", "maker/model", "SYSTEM", "USER", "{\"type\":\"object\"}");
 
-    private sealed class StubHandler(HttpStatusCode status, string body) : HttpMessageHandler
+    private sealed class StubHandler(HttpStatusCode status, string body, string? retryAfter) : HttpMessageHandler
     {
         public HttpRequestMessage? Seen { get; private set; }
         public JsonNode? SeenBody { get; private set; }
@@ -22,7 +22,9 @@ public sealed class OpenRouterModelClientTests
         {
             Seen = request;
             SeenBody = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
-            return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            var response = new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            if (retryAfter is not null) response.Headers.TryAddWithoutValidation("Retry-After", retryAfter);
+            return response;
         }
     }
 
@@ -31,10 +33,11 @@ public sealed class OpenRouterModelClientTests
          "usage":{ {{{usage}}} "prompt_tokens":1200,"completion_tokens":300,"prompt_tokens_details":{"cached_tokens":1000} } }
         """;
 
-    private static (OpenRouterModelClient Client, StubHandler Handler) Stub(string body, HttpStatusCode status = HttpStatusCode.OK)
+    private static (OpenRouterModelClient Client, StubHandler Handler) Stub(string body, HttpStatusCode status = HttpStatusCode.OK, string? retryAfter = null)
     {
-        var handler = new StubHandler(status, body);
-        return (new OpenRouterModelClient(new HttpClient(handler), Key), handler);
+        var handler = new StubHandler(status, body, retryAfter);
+        var clock = new TestClock(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
+        return (new OpenRouterModelClient(new HttpClient(handler), Key, clock), handler);
     }
 
     [Fact]
@@ -113,9 +116,24 @@ public sealed class OpenRouterModelClientTests
         Assert.Null(exception.InnerException);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, "30", 30)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "Tue, 22 Dec 2026 12:00:45 GMT", 45)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "Tue, 22 Dec 2026 11:00:00 GMT", 0)] // already past
+    [InlineData(HttpStatusCode.OK, "30", 30)] // an error inside a 200 reply
+    [InlineData(HttpStatusCode.TooManyRequests, "soon", null)]
+    [InlineData(HttpStatusCode.TooManyRequests, null, null)]
+    public async Task AC09_It_passes_on_when_the_provider_wants_to_be_asked_again(HttpStatusCode status, string? header, int? seconds)
+    {
+        var (client, _) = Stub("{\"error\":{\"code\":429}}", status, header);
+        var exception = await Assert.ThrowsAsync<ModelCallException>(() => client.AskAsync(Request, CancellationToken.None));
+
+        Assert.Equal(seconds, exception.RetryAfter?.TotalSeconds);
+    }
+
     [Fact]
     public void Without_a_key_it_is_not_ready() =>
-        Assert.False(new OpenRouterModelClient(new HttpClient(), " ").IsReady);
+        Assert.False(new OpenRouterModelClient(new HttpClient(), " ", TimeProvider.System).IsReady);
 }
 
 // The stand-in command is a shell script, so these run on Linux and macOS, not on Windows.

@@ -78,9 +78,9 @@ public static class Given
 
     public static string Marker(string agentId) => $"MARKER-{agentId}-MARKER";
 
-    public static async Task<Trial> TrialAsync(IModelClient model, PanelDefinition? panel = null, TimeSpan? timeout = null, Notebook? notebook = null, TimeSpan? cleanUp = null, CancellationToken stop = default)
+    public static async Task<Trial> TrialAsync(IModelClient model, PanelDefinition? panel = null, TimeSpan? timeout = null, Notebook? notebook = null, TimeSpan? cleanUp = null, TimeProvider? clock = null, CancellationToken stop = default)
     {
-        var engine = new TrialEngine([model], new TrialOptions { CallTimeout = timeout ?? TimeSpan.FromSeconds(30), CleanUpTime = cleanUp ?? TimeSpan.FromSeconds(5) }, TimeProvider.System);
+        var engine = new TrialEngine([model], new TrialOptions { CallTimeout = timeout ?? TimeSpan.FromSeconds(30), CleanUpTime = cleanUp ?? TimeSpan.FromSeconds(5) }, clock ?? TimeProvider.System);
         var record = await engine.RunAsync(engine.Prepare(Docket.Case, panel ?? PaidPanel()), notebook ?? new Notebook(), stop);
         return TrialAssembler.ToTrial(record);
     }
