@@ -1,0 +1,310 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Tribunal.Core;
+using Tribunal.Data.ModelClients;
+
+namespace Tribunal.Api.Tests;
+
+public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase>, IAsyncLifetime
+{
+    public Task InitializeAsync() => database.EmptyAsync();
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private ApiHost Host(GatedModel? model = null, params (string Key, string? Value)[] settings) =>
+        new(database.ConnectionString, model ?? new GatedModel(), settings.ToDictionary(item => item.Key, item => item.Value));
+
+    private static HttpRequestMessage Start(string? code = ApiHost.Code, string body = "{\"panelId\":\"scripted\"}")
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/trials") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        if (code is not null) request.Headers.Add("X-Access-Code", code);
+        return request;
+    }
+
+    private static async Task<string> StartedAsync(HttpClient client)
+    {
+        using var response = await client.SendAsync(Start());
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        Assert.Equal($"/api/trials/{id}", response.Headers.Location!.ToString());
+        return id;
+    }
+
+    private static async Task<List<(int Id, string Type, JsonElement Data)>> EventsAsync(HttpClient client, string id, int? after = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/trials/{id}/events");
+        if (after is not null) request.Headers.Add("Last-Event-ID", after.ToString());
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+        Assert.Equal("text/event-stream", response.Content.Headers.ContentType!.MediaType);
+        var text = await response.Content.ReadAsStringAsync().WaitAsync(TimeSpan.FromSeconds(20)); // ends only when the server closes
+        return [.. text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries).Where(block => !block.StartsWith(':')).Select(block =>
+        {
+            var match = Regex.Match(block, @"\Aid: (\d+)\nevent: (\S+)\ndata: (.+)\z");
+            Assert.True(match.Success, block);
+            return (int.Parse(match.Groups[1].Value), match.Groups[2].Value, JsonSerializer.Deserialize<JsonElement>(match.Groups[3].Value));
+        })];
+    }
+
+    private static async Task AssertProblemAsync(HttpStatusCode expected, HttpResponseMessage response)
+    {
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal((int)expected, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("wrong")]
+    [InlineData("the-test-access-codE")]
+    public async Task AC16_A_wrong_or_missing_code_gets_401_and_calls_no_model(string? code)
+    {
+        var model = new GatedModel();
+        await using var host = Host(model);
+        var client = host.CreateClient();
+
+        await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Start(code)));
+        await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Start(code, body: "{not json")));
+
+        Assert.Equal(0, model.Calls);
+        Assert.Equal("[]", await client.GetStringAsync("/api/trials"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task AC16_With_no_code_configured_nobody_can_start(string? configured)
+    {
+        var model = new GatedModel();
+        await using var host = Host(model, ("Tribunal:AccessCode", configured));
+        var client = host.CreateClient();
+
+        foreach (var code in new[] { null, "", ApiHost.Code })
+            await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Start(code)));
+        Assert.Equal(0, model.Calls);
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/health")).GetProperty("liveTrials").GetBoolean());
+    }
+
+    [Fact]
+    public async Task AC16_Guessing_is_cut_off_after_a_few_wrong_codes()
+    {
+        await using var host = Host();
+        var client = host.CreateClient();
+        for (var attempt = 0; attempt < 5; attempt++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Start($"guess {attempt}"))).StatusCode);
+
+        // The right code no longer helps either, or a guesser would learn that it is right.
+        using var response = await client.SendAsync(Start());
+        await AssertProblemAsync(HttpStatusCode.TooManyRequests, response);
+        Assert.NotNull(response.Headers.RetryAfter);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/trials")).StatusCode);
+    }
+
+    [Fact]
+    public async Task AC17_A_second_trial_waits_for_the_first()
+    {
+        var model = new GatedModel(open: false);
+        await using var host = Host(model);
+        var client = host.CreateClient();
+        var id = await StartedAsync(client);
+
+        await AssertProblemAsync(HttpStatusCode.Conflict, await client.SendAsync(Start()));
+        await AssertProblemAsync(HttpStatusCode.Conflict, await client.GetAsync($"/api/trials/{id}/protocol.md"));
+        await AssertProblemAsync(HttpStatusCode.Conflict, await client.GetAsync($"/api/trials/{id}/budget.json"));
+
+        model.Open();
+        await EventsAsync(client, id);
+        await StartedAsync(client);
+    }
+
+    [Fact]
+    public async Task AC17_Only_so_many_trials_a_day()
+    {
+        await using var host = Host(null, ("Tribunal:DailyLimit", "1"));
+        var client = host.CreateClient();
+        await EventsAsync(client, await StartedAsync(client));
+
+        await AssertProblemAsync(HttpStatusCode.TooManyRequests, await client.SendAsync(Start()));
+        await database.SqlAsync("update trials set started_at = started_at - interval '1 day'");
+        await StartedAsync(client);
+    }
+
+    [Theory]
+    [InlineData("{\"panelId\":\"nowhere\"}")]
+    [InlineData("{\"panelId\":\"one-model\"}")] // claude-code never runs on a server
+    [InlineData("{}")]
+    [InlineData("null")]
+    [InlineData("{not json")]
+    [InlineData("")]
+    public async Task An_unknown_or_unusable_panel_gets_400(string body)
+    {
+        await using var host = Host();
+        await AssertProblemAsync(HttpStatusCode.BadRequest, await host.CreateClient().SendAsync(Start(body: body)));
+    }
+
+    [Fact]
+    public async Task The_event_stream_sends_the_whole_trial_and_closes()
+    {
+        var model = new GatedModel(open: false);
+        await using var host = Host(model);
+        var client = host.CreateClient();
+        var id = await StartedAsync(client);
+
+        var reading = EventsAsync(client, id); // connected while the trial waits, so most events arrive live
+        await Task.Delay(300);
+        Assert.False(reading.IsCompleted);
+        model.Open();
+        var live = await reading;
+
+        Assert.Equal(Enumerable.Range(1, live.Count), live.Select(item => item.Id));
+        Assert.Equal("trial.finished", live[^1].Type);
+        Assert.Equal("completed", live[^1].Data.GetProperty("status").GetString());
+        Assert.Equal(4, live.Count(item => item.Data.GetProperty("argument").ValueKind == JsonValueKind.Object));
+        Assert.Equal(3, live.Count(item => item.Data.GetProperty("ruling").ValueKind == JsonValueKind.Object));
+
+        var replay = await EventsAsync(client, id);
+        Assert.Equal(live.Select(item => item.Data.GetRawText()), replay.Select(item => item.Data.GetRawText()));
+        Assert.Equal(replay.Skip(5).Select(item => item.Id), (await EventsAsync(client, id, after: 5)).Select(item => item.Id));
+
+        // Nothing is left to send: 204 tells the browser not to reconnect.
+        using var done = new HttpRequestMessage(HttpMethod.Get, $"/api/trials/{id}/events");
+        done.Headers.Add("Last-Event-ID", live.Count.ToString());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(done)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_finished_trial_can_be_read_listed_and_downloaded()
+    {
+        await using var host = Host();
+        var client = host.CreateClient();
+        var id = await StartedAsync(client);
+        await EventsAsync(client, id);
+
+        var trial = await client.GetFromJsonAsync<JsonElement>($"/api/trials/{id}");
+        Assert.Equal("completed", trial.GetProperty("status").GetString());
+        Assert.Equal(3, trial.GetProperty("rulings").GetArrayLength());
+        Assert.Equal(id, (await client.GetFromJsonAsync<JsonElement>("/api/trials"))[0].GetProperty("id").GetString());
+
+        using var protocol = await client.GetAsync($"/api/trials/{id}/protocol.md");
+        Assert.Equal(("text/markdown", "attachment"), (protocol.Content.Headers.ContentType!.MediaType, protocol.Content.Headers.ContentDisposition!.DispositionType));
+        Assert.Contains("## The three verdicts", await protocol.Content.ReadAsStringAsync());
+        using var budget = await client.GetAsync($"/api/trials/{id}/budget.json");
+        Assert.Equal("attachment", budget.Content.Headers.ContentDisposition!.DispositionType);
+        Assert.True(JsonElement.DeepEquals(trial.GetProperty("budget"), await budget.Content.ReadFromJsonAsync<JsonElement>()));
+    }
+
+    [Fact]
+    public async Task AC05_No_answer_of_the_API_combines_the_verdicts()
+    {
+        await using var host = Host();
+        var client = host.CreateClient();
+        var id = await StartedAsync(client);
+        await EventsAsync(client, id);
+
+        var names = new HashSet<string>();
+        void Collect(JsonElement element)
+        {
+            if (element.ValueKind == JsonValueKind.Array) foreach (var item in element.EnumerateArray()) Collect(item);
+            if (element.ValueKind == JsonValueKind.Object)
+                foreach (var property in element.EnumerateObject())
+                {
+                    names.Add(property.Name);
+                    Collect(property.Value);
+                }
+        }
+
+        foreach (var path in new[] { "/api/trials", $"/api/trials/{id}", "/api/panels", "/api/health" }) Collect(await client.GetFromJsonAsync<JsonElement>(path));
+
+        Assert.Equal(["verdict"], names.Where(name => name.Contains("verdict", StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(names, name => Regex.IsMatch(name, "majority|overall|tally|score|consensus|winner|decision", RegexOptions.IgnoreCase));
+    }
+
+    [Fact]
+    public async Task The_case_and_the_panels_follow_the_contract()
+    {
+        await using var host = Host();
+        var client = host.CreateClient();
+
+        var caseFile = await client.GetFromJsonAsync<JsonElement>("/api/case");
+        Assert.Equal(8, caseFile.GetProperty("chargeSheet").GetProperty("facts").GetArrayLength());
+        Assert.Equal(7, caseFile.GetProperty("agents").GetArrayLength());
+        Assert.StartsWith("# Jon Snow", caseFile.GetProperty("agents")[0].GetProperty("promptText").GetString());
+        Assert.Equal(JsonValueKind.Null, caseFile.GetProperty("agents")[4].GetProperty("side").ValueKind);
+
+        var panels = (await client.GetFromJsonAsync<JsonElement>("/api/panels")).EnumerateArray().ToDictionary(panel => panel.GetProperty("id").GetString()!, panel => panel.GetProperty("usable").GetBoolean());
+        Assert.True(panels["scripted"]);
+        Assert.False(panels["one-model"]);
+
+        var health = await client.GetFromJsonAsync<JsonElement>("/api/health");
+        Assert.Equal(("ok", true), (health.GetProperty("status").GetString(), health.GetProperty("liveTrials").GetBoolean()));
+    }
+
+    [Theory]
+    [InlineData("/api/trials/nothing")]
+    [InlineData("/api/trials/nothing/events")]
+    [InlineData("/api/trials/nothing/protocol.md")]
+    [InlineData("/api/trials/nothing/budget.json")]
+    [InlineData("/api/elsewhere")]
+    public async Task What_does_not_exist_is_404(string path)
+    {
+        await using var host = Host();
+        await AssertProblemAsync(HttpStatusCode.NotFound, await host.CreateClient().GetAsync(path));
+    }
+
+    [Fact]
+    public async Task AC18_The_code_and_the_key_reach_no_log_no_answer_and_no_record()
+    {
+        const string key = "sk-or-the-test-key";
+        await using var host = Host(null, ("OPENROUTER_API_KEY", key));
+        var client = host.CreateClient();
+        await client.SendAsync(Start("almost-the-right-code"));
+        var id = await StartedAsync(client);
+        await EventsAsync(client, id);
+
+        var everything = new StringBuilder(await database.DumpAsync());
+        foreach (var path in new[] { "/api/health", "/api/case", "/api/panels", "/api/trials", $"/api/trials/{id}", $"/api/trials/{id}/protocol.md" })
+            everything.Append(await client.GetStringAsync(path));
+        Assert.NotEmpty(host.Logs);
+        everything.AppendJoin('\n', host.Logs);
+
+        Assert.DoesNotContain(ApiHost.Code, everything.ToString());
+        Assert.DoesNotContain(key, everything.ToString());
+        Assert.DoesNotContain("almost-the-right-code", everything.ToString());
+    }
+
+    [Fact]
+    public async Task Only_configured_origins_may_call_from_a_browser()
+    {
+        await using var host = Host(null, ("Tribunal:AllowedOrigins:0", "https://good.example"));
+        var client = host.CreateClient();
+
+        async Task<bool> AllowedAsync(string origin)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Options, "/api/trials");
+            request.Headers.Add("Origin", origin);
+            request.Headers.Add("Access-Control-Request-Method", "POST");
+            request.Headers.Add("Access-Control-Request-Headers", "x-access-code,content-type");
+            return (await client.SendAsync(request)).Headers.Contains("Access-Control-Allow-Origin");
+        }
+
+        Assert.True(await AllowedAsync("https://good.example"));
+        Assert.False(await AllowedAsync("https://bad.example"));
+    }
+
+    [Fact]
+    public async Task A_restart_ends_the_trial_that_was_running()
+    {
+        string id;
+        await using (var host = Host(new GatedModel(open: false)))
+            id = await StartedAsync(host.CreateClient());
+        await database.SqlAsync("update trials set status = 'running', finished_at = null; delete from events where type = 'trial.finished'"); // as after a crash
+
+        await using var next = Host();
+        var trial = await next.CreateClient().GetFromJsonAsync<JsonElement>($"/api/trials/{id}");
+        Assert.Equal("failed", trial.GetProperty("status").GetString());
+        Assert.Contains("restarted", trial.GetProperty("failure").GetString());
+    }
+}
