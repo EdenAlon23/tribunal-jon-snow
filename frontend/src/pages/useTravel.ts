@@ -25,7 +25,7 @@ export function useTravel(slug: HaltSlug) {
     frame.current = 0;
   }, []);
 
-  const travel = useCallback((to: HaltSlug, cut: boolean) => {
+  const travel = useCallback((to: HaltSlug, { cut, focus }: { cut: boolean; focus: boolean }) => {
     const target = element(to);
     if (!target) return;
     stopTravel();
@@ -34,7 +34,7 @@ export function useTravel(slug: HaltSlug) {
     const arrive = () => {
       frame.current = 0;
       window.scrollTo({ top: goal(), behavior: 'instant' });
-      if (!cut) target.querySelector<HTMLElement>('[data-arrive]')?.focus({ preventScroll: true });
+      if (focus) target.querySelector<HTMLElement>('[data-arrive]')?.focus({ preventScroll: true });
     };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (cut || still) return arrive();
@@ -51,7 +51,7 @@ export function useTravel(slug: HaltSlug) {
   }, [stopTravel]);
 
   const goTo = useCallback((halt: Halt) => {
-    travel(halt.slug, false);
+    travel(halt.slug, { cut: false, focus: true });
     void navigate.current(tourPath(halt.slug), { preventScrollReset: true });
   }, [travel]);
 
@@ -60,12 +60,12 @@ export function useTravel(slug: HaltSlug) {
     rememberHalt(slug);
     if (here.current === slug) return;
     const first = here.current === null;
-    travel(slug, first);
+    travel(slug, { cut: first, focus: true });
     if (!first) return;
     // Late fonts move the rooms. Stay in the one that was asked for, unless the visitor already walked on.
     const at = window.scrollY;
     void document.fonts?.ready.then(() => {
-      if (here.current === slug && Math.abs(window.scrollY - at) < 2) travel(slug, true);
+      if (here.current === slug && Math.abs(window.scrollY - at) < 2) travel(slug, { cut: true, focus: false });
     });
   }, [slug, travel]);
 
