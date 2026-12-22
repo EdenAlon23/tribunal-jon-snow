@@ -40,7 +40,7 @@ function Agent({ agent }: { agent: AgentProfile }) {
         <summary>Read the instructions, version {agent.promptVersion}</summary>
         <div className="prompt">
           <Markdown blocks={blocks} />
-          <p className="hash">SHA-256 of the prompt file: <code>{agent.promptSha256}</code></p>
+          <p className="hash">SHA-256 of the text the model was given: <code>{agent.promptSha256}</code></p>
         </div>
       </details>
     </li>

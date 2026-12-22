@@ -108,7 +108,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
           )}
           <details>
             <summary>Open the exact version of every prompt that was used</summary>
-            <p>Charge sheet version {trial.chargeSheetVersion}. The code after each prompt is the SHA-256 of its file.</p>
+            <p>Charge sheet version {trial.chargeSheetVersion}. The code after each prompt is the SHA-256 of the text the model was given.</p>
             <ul className="hashes">
               {trial.seats.map((seat) => (
                 <li key={seat.agentId}>
