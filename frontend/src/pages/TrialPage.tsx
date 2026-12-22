@@ -158,7 +158,7 @@ function Course({ loaded: { trial }, running, known }: { loaded: LoadedTrial; ru
 
   return (
     <section aria-labelledby="course" className="course">
-      <div className="course-plan"><FloorPlan states={agentStates(shown)} known={known} /></div>
+      <div className="course-plan"><FloorPlan states={agentStates(shown, !running && clock === null)} known={known} /></div>
       <div className="course-words">
         <h2 id="course">How it went</h2>
         {running ? <p>{known ? 'This trial is running now. New lines appear as things happen.' : 'These are the last lines that arrived.'}</p> : (

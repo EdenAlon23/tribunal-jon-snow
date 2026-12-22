@@ -53,6 +53,14 @@ describe('trial state', () => {
     expect(agentStates([...events, event(3, { agentId: 'grey-worm', type: 'agent.failed' })])['grey-worm']).toBe('failed');
   });
 
+  it('leaves nobody at work once a stopped trial is over', () => {
+    const events = [event(1, { agentId: 'jon-snow' }), event(2, { agentId: 'jon-snow', type: 'agent.completed' }), event(3, { agentId: 'grey-worm' })];
+    const states = agentStates(events, true);
+    expect(states['jon-snow']).toBe('done');
+    expect(states['grey-worm']).toBe('failed');
+    expect(states[judgeIds[0] as 'judge-a-duty-and-right']).toBe('failed');
+  });
+
   it('records a judge without a verdict and leaves the others alone', () => {
     const next = applyEvent(trial, event(1, { type: 'agent.failed', agentId: judgeIds[1] as string as 'judge-b-harm-and-liberty', round: 2, message: 'Three answers were refused.' }));
     expect(next.rulings.map((r) => r.state)).toEqual(['pending', 'not-recorded', 'pending']);

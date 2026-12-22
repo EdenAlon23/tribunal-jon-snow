@@ -5,8 +5,8 @@ export const judgeIds: JudgeId[] = ['judge-a-duty-and-right', 'judge-b-harm-and-
 
 export type AgentState = 'waiting' | 'working' | 'done' | 'failed';
 
-/** What each agent was doing after the given events. */
-export function agentStates(events: TrialEvent[]): Record<AgentId, AgentState> {
+/** What each agent was doing after the given events. When the trial is `over`, nobody who has not finished ever will. */
+export function agentStates(events: TrialEvent[], over = false): Record<AgentId, AgentState> {
   const states = Object.fromEntries([...advocateIds, ...judgeIds].map((id) => [id, 'waiting'])) as Record<AgentId, AgentState>;
   for (const { agentId, type } of events) {
     if (!agentId) continue;
@@ -14,6 +14,7 @@ export function agentStates(events: TrialEvent[]): Record<AgentId, AgentState> {
     else if (type === 'agent.completed') states[agentId] = 'done';
     else if (type === 'agent.failed') states[agentId] = 'failed';
   }
+  if (over) for (const id of [...advocateIds, ...judgeIds]) if (states[id] !== 'done') states[id] = 'failed';
   return states;
 }
 

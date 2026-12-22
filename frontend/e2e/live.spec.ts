@@ -124,6 +124,8 @@ test.describe('AC-22 when the event stream drops', () => {
     });
     await page.goto(`/trials/${id}`);
     await expect(page.getByRole('alert')).toContainText(failure, { timeout: 10_000 });
+    await expect(page.locator('.floor-plan')).toContainText('No argument');
+    await expect(page.locator('.floor-plan')).not.toContainText(/Writing|Waiting/);
     await expect(page.locator('.connection')).toHaveCount(0);
   });
 
