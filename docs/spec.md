@@ -1,0 +1,100 @@
+# Tribunal specification
+
+Version 1, 22 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
+
+The charge sheet, [case/TRB-JS-001/charge-sheet.json](../case/TRB-JS-001/charge-sheet.json), is the specification of the *case*: what is agreed, what is open, what counts as evidence and which verdicts exist. This file is the specification of the *system* that tries it.
+
+## 1. Goal
+
+One run takes the charge sheet and a panel (which model plays which role) and produces two files:
+
+- `protocol.md`: the charge sheet, four arguments, and three verdicts side by side.
+- `budget.json`: tokens, cost, time and model of every call, with totals.
+
+A web app shows trials, live or recorded, and guides a visitor through every step.
+
+## 2. Acceptance criteria
+
+Each one is checkable, yes or no. The test that proves it carries the id in its name.
+
+### The trial
+
+- **AC-01** Round one makes one separate call per advocate, four in all. Each gets the same charge sheet and only its own profile.
+- **AC-02** Round two starts only after all four arguments are valid. Each of the three judges gets the charge sheet, all four arguments and the verdict format.
+- **AC-03** No judge's input ever contains any part of another judge's ruling. No advocate's input contains another advocate's argument.
+- **AC-04** All judges in a trial get byte-identical arguments in the same order: Jon Snow, Daenerys Targaryen, Tyrion Lannister, Grey Worm. The sides alternate so neither speaks in one block.
+- **AC-05** Nothing in the API, the files or the interface combines the verdicts: no count, no majority, no overall result.
+
+### Valid answers
+
+- **AC-06** An argument is accepted only with a position, exactly three points that each cite at least one real fact id, an objection with its answer, a doubt, and a closing of 1 to 120 words.
+- **AC-07** A ruling is accepted only with the exact verdict `JUSTIFIED` or `NOT JUSTIFIED`, a principle, at least two reasons that each cite at least one real fact id, an objection with its answer, and a doubt.
+- **AC-08** Guesses are listed separately with the facts behind them, and shown as guesses.
+- **AC-09** Prose, invalid JSON, a missing field, an empty reply, a cut-off reply and a timeout are all rejected. The call is retried from scratch, three attempts at most, and every attempt is logged with its cost.
+- **AC-10** If an advocate fails three times the trial ends as `failed`, because judges must hear all four. If a judge fails three times the others still stand, the trial ends as `incomplete`, and the protocol says in that judge's column that no verdict was recorded. An invalid ruling is never stored.
+
+### The record
+
+- **AC-11** Every trial records the charge sheet version, the panel, and for every agent the prompt version and the SHA-256 of its text.
+- **AC-12** Every model call, failed attempts included, is stored with the requested model, the model that served it, tokens in and out, cost, duration and outcome.
+- **AC-13** The budget's totals equal the sum of its calls.
+- **AC-14** A charge sheet with no defendant, act, question, facts, or with other verdicts than the two allowed, is refused before any model is called.
+
+### Money and safety
+
+- **AC-15** Every panel has a cost ceiling. The trial stops before a call when what it has spent has reached the ceiling.
+- **AC-16** Starting a trial over HTTP needs the access code. A wrong or missing code gets 401 and calls no model. With no code configured, nobody can start one.
+- **AC-17** At most one trial runs at a time over HTTP, and at most a configured number a day.
+- **AC-18** No key or access code reaches the browser bundle, a log line or a stored record.
+- **AC-19** Model output is untrusted text. The app renders it as text, never as HTML.
+
+### The site
+
+- **AC-20** The first thing a visitor sees on a trial is the three verdicts, together, side by side on a wide screen. Reasons follow, full arguments wait below.
+- **AC-21** The guided tour walks through the whole trial in order, by keyboard, mouse or touch, and can be left and rejoined at any stop.
+- **AC-22** A recorded trial plays with no backend. If the backend is asleep or down, the site says so and the recordings still work.
+- **AC-23** A trial played by the scripted stand-in, not a model, is labelled as such everywhere it appears.
+- **AC-24** The site works at 360 px width, meets WCAG 2.2 AA contrast, and respects reduced motion.
+
+## 3. Boundaries
+
+- Most of this is plain code. A model is used for the seven roles and nowhere else: not to repair JSON, not to summarise, not to compare.
+- Every model is reached through one interface, `IModelClient`. The trial engine does not know which provider answers.
+- The isolation in AC-03 is built into the types: the object a judge's prompt is built from has no field that could hold a ruling.
+- Only the server holds keys.
+
+## 4. How it is checked
+
+| What | How |
+|---|---|
+| Engine, validation, isolation, budget | xUnit with scripted models that misbehave on purpose |
+| Isolation | Each scripted agent plants a unique marker in its answer; the test searches every other prompt for it |
+| Database rules | Tests against a real PostgreSQL |
+| Site | Vitest for logic, Playwright for the tour, the verdict screen and the no-backend path |
+| Secrets | A scan on every push, and a check of the built bundle |
+
+The quality of the arguments is a different question. It is read by a person, and what is learned goes into the next version of a prompt.
+
+## 5. Known pitfalls
+
+- A judge may write three paragraphs and never rule. The protocol then looks complete and is wrong.
+- A judge may hedge inside the verdict field ("JUSTIFIED, but"). That is not one of the two verdicts.
+- A model may cite F9. There are eight facts.
+- A call may hang. Every call has a timeout.
+- Grey Worm's own profile mentions that he arrested Jon after the killing. Rule R1 forbids using what happened afterwards.
+- Seven roles on one model share that model's blind spots, so agreement between the judges then means little.
+- A provider may silently serve another model than the one asked for. Record both.
+
+## 6. The path from one model to several
+
+1. `one-model`: all seven roles on one model. It proves the engine, the format and the isolation.
+2. `two-models`: advocates on one, judges on another. No model rules on its own argument.
+3. `several-models`: distinct models across the judges, through OpenRouter. This is the target.
+
+Each stage is a file in [config/panels](../config/panels), and every stage's protocol and budget stay in the repository so the stages can be compared.
+
+## Revisions
+
+| Version | Date | What changed, and what showed it was needed |
+|---|---|---|
+| 1 | 2026-12-22 | First version, from the asset pack and the course page |

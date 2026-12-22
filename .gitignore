@@ -1,0 +1,14 @@
+bin/
+obj/
+node_modules/
+dist/
+.vs/
+.idea/
+TestResults/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+*.user
+.vercel/
