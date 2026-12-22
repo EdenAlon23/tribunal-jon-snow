@@ -7,7 +7,7 @@ import { hasLiveServer, liveHealth, livePanels, liveTrials, startTrial } from '.
 import { HttpError } from '../services/http';
 import { recordedTrials } from '../services/recordings';
 import { formatDate, formatUsd, statusText } from '../utils/format';
-import { startProblem } from '../utils/startProblem';
+import { startIsUncertain, startProblem } from '../utils/startProblem';
 import { useLoaded, type Loaded } from './useLoaded';
 
 interface Live { liveTrials: boolean; panels: Awaited<ReturnType<typeof livePanels>>; trials: TrialSummary[] }
@@ -23,7 +23,9 @@ export function TrialsPage() {
   const recorded = useLoaded('recorded', recordedTrials);
   const live = useLoaded('live', askServer);
 
-  const fromServer = live.state === 'ready' && live.value ? live.value.trials : [];
+  const [newer, setNewer] = useState<TrialSummary[] | null>(null);
+
+  const fromServer = newer ?? (live.state === 'ready' && live.value ? live.value.trials : []);
   const fromFiles = recorded.state === 'ready' ? recorded.value : [];
   const trials = [...fromServer, ...fromFiles.filter((t) => !fromServer.some((s) => s.id === t.id))]
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -39,7 +41,7 @@ export function TrialsPage() {
       {trials.length > 0 && <TrialList trials={trials} />}
       <section className="start" aria-labelledby="start-name">
         <h2 id="start-name">Start a live trial</h2>
-        <LiveState live={live} />
+        <LiveState live={live} onUncertain={() => void liveTrials().then(setNewer, () => undefined)} />
       </section>
     </div>
   );
@@ -59,7 +61,7 @@ function TrialList({ trials }: { trials: TrialSummary[] }) {
   );
 }
 
-function LiveState({ live }: { live: Loaded<Live | null> }) {
+function LiveState({ live, onUncertain }: { live: Loaded<Live | null>; onUncertain: () => void }) {
   const navigate = useNavigate();
   const start = async (panelId: string, accessCode: string) => {
     try {
@@ -67,7 +69,9 @@ function LiveState({ live }: { live: Loaded<Live | null> }) {
       void navigate(`/trials/${id}`);
       return null;
     } catch (error) {
-      return startProblem(error instanceof HttpError ? error.status : null);
+      const status = error instanceof HttpError ? error.status : null;
+      if (startIsUncertain(status)) onUncertain();
+      return startProblem(status);
     }
   };
   if (live.state === 'loading') return <Waking />;

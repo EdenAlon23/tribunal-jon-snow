@@ -1,11 +1,15 @@
+/** Whether an answer with this status, or none at all, leaves open if the trial was started. */
+export const startIsUncertain = (status: number | null) => status === null || status >= 500;
+
 /** What went wrong when a trial was asked for, and what to do about it. */
 export function startProblem(status: number | null): string {
+  if (startIsUncertain(status)) return 'The server gave no clear answer, so the trial may have started. Look for it in the list above before you try again.';
   switch (status) {
     case 400: return 'This panel cannot run on the server right now. Choose another panel.';
     case 401: return 'The access code is not right. Check it and try again.';
     case 409: return 'Another trial is running. Wait until it has finished, then start yours.';
+    case 413: return 'The server refused the request because it is too large. No trial was started.';
     case 429: return 'The limit for today or for wrong codes has been reached. Try again later.';
-    case null: return 'The server did not answer, so no trial was started. Try again in a minute.';
-    default: return 'The server could not start the trial. Try again in a minute.';
+    default: return 'The server refused to start the trial. Try again in a minute.';
   }
 }

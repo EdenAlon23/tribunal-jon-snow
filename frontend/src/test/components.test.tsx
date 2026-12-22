@@ -102,7 +102,13 @@ describe('starting a live trial', () => {
   });
 
   it('has a different sentence for every refusal in the contract', () => {
-    expect(new Set([400, 401, 409, 429, 500, null].map(startProblem)).size).toBe(6);
+    expect(new Set([400, 401, 409, 413, 429, null].map(startProblem)).size).toBe(6);
+  });
+});
+
+describe('a start without a clear answer', () => {
+  it.each([null, 500, 502, 504])('AC-22 never says that no trial was started (%s)', (status) => {
+    expect(startProblem(status)).toContain('may have started');
   });
 });
 

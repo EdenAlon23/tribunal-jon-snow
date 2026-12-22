@@ -10,7 +10,7 @@ const wakeUpMs = 75_000;
 export const hasLiveServer = base !== '';
 export const liveHealth = () => requestJson<Health>(`${base}/api/health`, {}, wakeUpMs);
 export const livePanels = () => requestJson<Panel[]>(`${base}/api/panels`);
-export const liveTrials = () => requestJson<TrialSummary[]>(`${base}/api/trials`);
+export const liveTrials = () => requestJson<TrialSummary[]>(`${base}/api/trials`, {}, wakeUpMs);
 export const liveTrial = (id: string) => requestJson<Trial>(trialUrl(id), {}, wakeUpMs);
 export const liveFileUrl = (id: string, file: 'protocol.md' | 'budget.json') => `${trialUrl(id)}/${file}`;
 
@@ -19,7 +19,7 @@ export const startTrial = (panelId: string, accessCode: string) =>
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Access-Code': accessCode },
     body: JSON.stringify({ panelId }),
-  });
+  }, wakeUpMs);
 
 const eventTypes: TrialEvent['type'][] = [
   'trial.started', 'round.started', 'agent.started', 'agent.rejected', 'agent.completed', 'agent.failed', 'trial.finished',
