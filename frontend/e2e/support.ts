@@ -6,6 +6,9 @@ import type { CaseFile, Trial, TrialSummary } from '../src/models/contract';
 const read = <T>(path: string) => JSON.parse(readFileSync(`public/recordings/${path}`, 'utf8')) as T;
 const index = read<TrialSummary[]>('index.json');
 
+/** Names of models and panels hold digits and words that say nothing about a verdict. */
+export const recordedNames = index.flatMap((t) => [t.panelName, ...t.models]);
+
 export const caseFile = read<CaseFile>('case.json');
 export const anyTrial = read<Trial>(`${(index.find((t) => t.status === 'completed') as TrialSummary).id}.json`);
 export const server = 'http://localhost:59999';

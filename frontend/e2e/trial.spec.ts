@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { relatesVerdicts } from '../src/test/relations';
 import { halts } from '../src/utils/halts';
-import { anyTrial, caseFile, cors, record, server } from './support';
+import { anyTrial, caseFile, cors, record, recordedNames, server } from './support';
 
 const verdicts = (page: import('@playwright/test').Page) => page.getByRole('list', { name: 'The three verdicts' }).getByRole('listitem');
 
@@ -38,9 +38,7 @@ test('AC-05 no page relates the verdicts to each other, in its text, its title o
       document.querySelectorAll('.reasons-row, .verdict-reason, .event-log, .argument, .advocate .room, .charge, .prompt, .record, .chamber, .ledger tbody').forEach((e) => e.remove());
       return [document.title, ...labels, document.body.innerText].join('\n');
     });
-    // Names of models and panels hold digits that mean nothing here.
-    const names = [anyTrial.panelName, ...anyTrial.models];
-    expect(relatesVerdicts(names.reduce((text, name) => text.replaceAll(name, ''), said)), path).toEqual([]);
+    expect(relatesVerdicts(recordedNames.reduce((text, name) => text.replaceAll(name, ''), said)), path).toEqual([]);
   }
 });
 
