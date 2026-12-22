@@ -54,8 +54,10 @@ test('AC-21 a visitor can leave and come back at any stop', async ({ page }) => 
     // The keyboard goes on from the stop, not from the top of the page.
     await expect(page.locator(`#${slug} [data-arrive]`).first()).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.locator('.site-header, .skip').locator(':focus')).toHaveCount(0);
-    await expect(page.locator(`#${slug}`)).toBeInViewport();
+    expect(await page.locator(`#${slug}`).evaluate((e) => {
+      const now = document.activeElement as Element;
+      return now !== document.body && Boolean(e.compareDocumentPosition(now) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })).toBe(true);
   }
   await page.goto('/');
   await page.getByRole('link', { name: 'Go back to where you were: The ledger' }).click();

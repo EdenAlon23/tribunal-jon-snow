@@ -23,7 +23,7 @@ body {
   margin: 0;
   font: 400 1.1875rem/1.5 var(--text);
   background: url('./ash.svg') 0 0 / 640px;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere; /* unlike break-word, this also lets grid and table columns shrink */
 }
 
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
@@ -157,6 +157,7 @@ details p + p { margin-top: 0.4rem; }
 .ledger table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .ledger caption { text-align: left; padding-bottom: 0.75rem; }
 .ledger th, .ledger td { padding: 0.65rem 0 0.65rem 1rem; text-align: right; vertical-align: top; }
+.ledger td, .ledger thead th { overflow-wrap: normal; }
 .ledger th:first-child { padding-left: 0; text-align: left; font-weight: 400; }
 .ledger thead th { font-weight: 700; border-bottom: 3px solid var(--soot); vertical-align: bottom; }
 .ledger tbody tr + tr > * { border-top: 1px solid var(--ash); }
