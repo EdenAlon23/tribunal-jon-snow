@@ -98,7 +98,7 @@ main > .notice { padding: 4rem var(--edge); margin: 0; min-height: 50vh; font-si
   background: repeating-linear-gradient(135deg, var(--soot) 0 2px, transparent 2px 6px) left / 12px 100% no-repeat;
 }
 
-.fact-refs { color: var(--slate); white-space: nowrap; }
+.fact-refs { color: var(--slate); }
 .fact-ref {
   min-width: 28px;
   min-height: 28px;

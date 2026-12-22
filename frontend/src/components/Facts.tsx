@@ -1,4 +1,4 @@
-import { createContext, use, useRef, useState, type ReactNode } from 'react';
+import { createContext, Fragment, use, useRef, useState, type ReactNode } from 'react';
 import type { ChargeSheet, FactId } from '../models/contract';
 
 const FactContext = createContext<(id: FactId) => void>(() => undefined);
@@ -29,7 +29,10 @@ export function FactRefs({ ids, lead = 'Rests on' }: { ids: FactId[]; lead?: str
     <span className="fact-refs">
       {lead}{' '}
       {ids.map((id) => (
-        <button key={id} type="button" className="fact-ref" aria-label={`Show agreed fact ${id}`} onClick={() => open(id)}>{id}</button>
+        <Fragment key={id}>
+          <button type="button" className="fact-ref" aria-label={`Show agreed fact ${id}`} onClick={() => open(id)}>{id}</button>
+          <wbr />
+        </Fragment>
       ))}
     </span>
   );
