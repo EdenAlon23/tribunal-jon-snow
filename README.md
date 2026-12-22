@@ -4,6 +4,8 @@ Four AI advocates argue. Three AI judges rule, separately. Was Jon Snow justifie
 
 The three verdicts are printed side by side and never combined.
 
+**See it: [tribunal-jon-snow.vercel.app](https://tribunal-jon-snow.vercel.app)**. Take the tour, or go straight to the trials.
+
 ## What a trial is
 
 1. Two advocates for the defense (Jon Snow, Tyrion Lannister) and two for the prosecution (Daenerys Targaryen, Grey Worm) each get the same charge sheet and their own profile. None sees another's argument.
