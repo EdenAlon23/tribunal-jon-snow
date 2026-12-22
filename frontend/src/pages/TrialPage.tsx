@@ -34,7 +34,7 @@ export function TrialPage() {
 }
 
 function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial }) {
-  const { loaded, connected, tryAgain } = useLive(first);
+  const { loaded, connected, settled, tryAgain } = useLive(first);
   const { trial } = loaded;
   const { agents, chargeSheet } = caseFile;
   const { hash } = useLocation();
@@ -99,8 +99,8 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
 
         <section aria-labelledby="cost">
           <h2 id="cost">What it took</h2>
-          <Ledger budget={trial.budget} agents={agents} scripted={trial.scripted} />
-          {!running && (
+          {settled ? <Ledger budget={trial.budget} agents={agents} scripted={trial.scripted} /> : <p className="notice">The calls and costs appear when the trial ends.</p>}
+          {settled && (
             <p className="onward">
               <a href={trialFileUrl(loaded, 'protocol.md')} download={`${trial.id}-protocol.md`}>Download the protocol</a>
               <a href={trialFileUrl(loaded, 'budget.json')} download={`${trial.id}-budget.json`}>Download the budget</a>
