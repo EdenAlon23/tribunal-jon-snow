@@ -19,3 +19,13 @@ Its answer: changes needed before merging. The verdicts are never combined, mode
 | 11 | Opened in the middle, a tour of a scripted trial shows no scripted label on the first screen (AC-23) | Executed | Fix |
 
 `vercel.json` was tried with its policy on four pages and broke nothing.
+
+## Outcome
+
+All eleven were fixed by the frontend agent, `05b1031` to `94ee90f`. The browser tests were committed first, and 14 of them failed on the old code. Finding 8 is wording and has no test. For finding 4 each rule was broken once and seen to turn red.
+
+The commits `2cdcf5a`, `b62aecc` and `c1cc47d` each left one or two tests red without saying so in their messages. `7784973` and `d39b5ab` made them green.
+
+The agent tested the live pages against mocked answers only. The main session then ran the site against the real server and PostgreSQL, killed the server in the middle of a scripted trial and started it again. The page said the connection was lost, claimed nothing about the trial meanwhile, and then showed it as stopped with the reason. That run found one more fault, which the mocks had not: the floor plan of the stopped trial still said that the advocates were writing. Fixed, with a test that failed first.
+
+Known and left: the list of trials cannot say that a cost is unknown, because the contract has no field for it there. It says "Recorded cost" instead.
