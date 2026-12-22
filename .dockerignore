@@ -1,0 +1,8 @@
+**
+!backend
+!case
+!prompts
+!config
+**/bin
+**/obj
+**/TestResults
