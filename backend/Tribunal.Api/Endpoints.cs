@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Tribunal.Core;
 using Tribunal.Services;
@@ -9,6 +10,8 @@ namespace Tribunal.Api;
 
 public static class Endpoints
 {
+    private const int MaxStartBytes = 4096; // a panel id needs far less
+
     private sealed record StartRequest(string? PanelId);
 
     public static void MapTribunal(this WebApplication app)
@@ -43,10 +46,15 @@ public static class Endpoints
                 return Problem(StatusCodes.Status429TooManyRequests, "Too many wrong access codes from this address. Try again later.");
         }
 
+        if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = MaxStartBytes;
         StartRequest? request = null;
         try
         {
             request = await context.Request.ReadFromJsonAsync<StartRequest>(cancellationToken);
+        }
+        catch (BadHttpRequestException exception) when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return Problem(StatusCodes.Status413PayloadTooLarge, "The request is too large.");
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {

@@ -171,6 +171,28 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         await AssertProblemAsync(HttpStatusCode.BadRequest, await host.CreateClient().SendAsync(Start(body: body)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // chunked, so the length is not known beforehand
+    public async Task A_body_that_is_too_large_gets_413_and_starts_nothing(bool withLength)
+    {
+        var model = new GatedModel();
+        await using var host = Host(model);
+        host.UseKestrel(0); // the test server has no limit to exceed
+        var client = host.CreateClient();
+        HttpRequestMessage Large(string code)
+        {
+            var request = Start(code, $"{{\"panelId\":\"scripted\",\"more\":\"{new string('x', 5000)}\"}}");
+            request.Headers.TransferEncodingChunked = !withLength;
+            return request;
+        }
+
+        await AssertProblemAsync(HttpStatusCode.RequestEntityTooLarge, await client.SendAsync(Large(ApiHost.Code)));
+        await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Large("wrong"))); // the code still comes first
+        Assert.Equal(0, model.Calls);
+        await StartedAsync(client);
+    }
+
     [Fact]
     public async Task The_event_stream_sends_the_whole_trial_and_closes()
     {
