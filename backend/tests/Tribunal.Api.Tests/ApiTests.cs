@@ -103,6 +103,24 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/trials")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("0", HttpStatusCode.TooManyRequests)] // the header is not trusted, so writing it changes nothing
+    [InlineData("1", HttpStatusCode.Unauthorized)] // behind a known proxy each caller has an own count
+    public async Task AC16_A_forwarded_address_counts_only_behind_a_trusted_proxy(string proxies, HttpStatusCode expected)
+    {
+        await using var host = Host(null, ("Tribunal:TrustedProxies", proxies));
+        var client = host.CreateClient();
+        var last = HttpStatusCode.OK;
+        for (var caller = 1; caller <= 6; caller++)
+        {
+            using var request = Start("wrong");
+            request.Headers.Add("X-Forwarded-For", $"203.0.113.{caller}");
+            last = (await client.SendAsync(request)).StatusCode;
+        }
+
+        Assert.Equal(expected, last);
+    }
+
     [Fact]
     public async Task AC17_A_second_trial_waits_for_the_first()
     {
