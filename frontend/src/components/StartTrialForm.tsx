@@ -31,7 +31,7 @@ export function StartTrialForm({ panels, onStart }: Props) {
       <select id="panel" value={panelId} onChange={(e) => setPanelId(e.target.value)}>
         {usable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
-      {panel && <p className="hint">{panel.description} It stops at {formatUsd(panel.maxCostUsd)}.</p>}
+      {panel && <p className="hint">{panel.description}{panel.maxCostUsd > 0 && ` It stops at ${formatUsd(panel.maxCostUsd)}.`}</p>}
       <label htmlFor="access-code">Access code</label>
       <input id="access-code" name="access-code" type="password" autoComplete="off" required aria-describedby={problem ? 'start-problem' : undefined} />
       <button type="submit" className="button" disabled={busy}>{busy ? 'Starting the trial…' : 'Start the trial'}</button>

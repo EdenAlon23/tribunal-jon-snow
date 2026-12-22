@@ -81,7 +81,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
             {connection === 'reconnecting' ? 'The connection dropped. Trying again.' : 'The connection to the live server was lost. The trial goes on there. Open this page again to follow it.'}
           </p>
         )}
-        <p className="trial-meta">{statusText[trial.status]}. Panel: {trial.panelName}. {formatDate(trial.startedAt)}. Each judge ruled alone and saw no other ruling.</p>
+        <p className="trial-meta">{statusText[trial.status]}. Panel: {trial.panelName}. {formatDate(trial.startedAt)}. Each judge rules alone and sees no other ruling.</p>
 
         {trial.rulings.some((slot) => slot.ruling) && (
           <section aria-labelledby="reasons">
