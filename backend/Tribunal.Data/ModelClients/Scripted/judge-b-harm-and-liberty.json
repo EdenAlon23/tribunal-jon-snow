@@ -1,0 +1,27 @@
+{
+  "verdict": "JUSTIFIED",
+  "mainPrinciple": "Force may be used to prevent serious harm to others when that harm is likely, grave and near, and when milder means would probably fail.",
+  "reasons": [
+    {
+      "reason": "On what Jon knew, more mass killing was likely. She had attacked a city after it surrendered, and she then announced the same kind of liberation for other lands.",
+      "facts": ["F2", "F4"]
+    },
+    {
+      "reason": "The milder options were weak. Persuasion had just failed, as he understood it. Arrest was unlikely to work against an army and a dragon, and a failed attempt could itself have set off more killing.",
+      "facts": ["F1", "F5"]
+    },
+    {
+      "reason": "Power this great, held by one person and answerable to nobody, left ordinary people without any protection of their own. That raises the cost of waiting.",
+      "facts": ["F1", "F3"]
+    }
+  ],
+  "strongestObjection": {
+    "objection": "The killing could itself cause great harm: revenge by her armies, a fight over who rules next, and a habit of settling politics with knives.",
+    "answer": "These harms were possible, and some were likely. They were also less certain and easier to contain than the destruction of another city. If they had been equally likely, I would rule the other way."
+  },
+  "doubt": "How near the next attack was. If there were weeks to organise open opposition, a milder option might have been worth its risk.",
+  "guesses": [
+    { "claim": "Another attack on a city was likely, and likely to come soon.", "basedOn": ["F2", "F4"] },
+    { "claim": "An attempt to arrest her would probably have failed.", "basedOn": ["F1"] }
+  ]
+}
