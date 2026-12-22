@@ -12,6 +12,9 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
 {
     private static readonly Uri Endpoint = new("https://openrouter.ai/api/v1/chat/completions");
 
+    /// <summary>Without a limit each provider picks its own, to reserve credit for or to cut off at. An answer is far shorter.</summary>
+    private const int MaxTokens = 16_000;
+
     public Provider Provider => Provider.OpenRouter;
     public bool IsReady => !string.IsNullOrWhiteSpace(apiKey);
 
@@ -30,6 +33,7 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
                 ["type"] = "json_schema",
                 ["json_schema"] = new JsonObject { ["name"] = "answer", ["strict"] = true, ["schema"] = JsonNode.Parse(request.AnswerSchema) },
             },
+            ["max_tokens"] = MaxTokens,
             // Only use an endpoint that honours the schema.
             ["provider"] = new JsonObject { ["require_parameters"] = true },
         };

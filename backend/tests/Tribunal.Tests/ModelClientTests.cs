@@ -57,6 +57,7 @@ public sealed class OpenRouterModelClientTests
         Assert.Equal("object", (string)body["response_format"]!["json_schema"]!["schema"]!["type"]!);
         Assert.False(string.IsNullOrEmpty((string)body["response_format"]!["json_schema"]!["name"]!));
         Assert.True((bool)body["provider"]!["require_parameters"]!);
+        Assert.Equal(16000, (int)body["max_tokens"]!);
     }
 
     [Fact]
@@ -89,6 +90,21 @@ public sealed class OpenRouterModelClientTests
 
         Assert.NotNull(reply.Unusable);
         Assert.Equal(0.00123m, reply.Usage.CostUsd);
+    }
+
+    [Fact]
+    public async Task AC09_An_answer_cut_off_by_our_own_limit_is_refused_even_when_it_would_pass()
+    {
+        var answer = JsonValue.Create(Given.Answer("jon-snow").ToJsonString()).ToJsonString();
+        var (client, _) = Stub($$$"""
+            {"choices":[{"finish_reason":"length","message":{"content":{{{answer}}}}}],"usage":{"cost":0.1,"completion_tokens":16000}}
+            """);
+        var trial = await Given.TrialAsync(client);
+
+        var calls = trial.Budget.Calls.Where(call => call.AgentId == "jon-snow").ToList();
+        Assert.NotEmpty(calls);
+        Assert.All(calls, call => Assert.Equal((CallOutcome.Rejected, "The reply was cut off at the length limit.", 0.1m), (call.Outcome, call.Detail, call.CostUsd)));
+        Assert.Empty(trial.Arguments);
     }
 
     [Fact]
