@@ -28,9 +28,9 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         return request;
     }
 
-    private static async Task<string> StartedAsync(HttpClient client)
+    private static async Task<string> StartedAsync(HttpClient client, string body = "{\"panelId\":\"scripted\"}")
     {
-        using var response = await client.SendAsync(Start());
+        using var response = await client.SendAsync(Start(body: body));
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
         Assert.Equal($"/api/trials/{id}", response.Headers.Location!.ToString());
@@ -299,6 +299,67 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         Assert.DoesNotContain(ApiHost.Code, everything.ToString());
         Assert.DoesNotContain(key, everything.ToString());
         Assert.DoesNotContain("almost-the-right-code", everything.ToString());
+    }
+
+    /// <summary>A provider that fails in every way it can, and repeats the key each time.</summary>
+    private sealed class LeakyProvider : HttpMessageHandler
+    {
+        private int _calls;
+        public ConcurrentQueue<string> Keys { get; } = new();
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var key = request.Headers.Authorization!.Parameter!;
+            Keys.Enqueue(key);
+            HttpResponseMessage Reply(HttpStatusCode status, string body) => new(status) { RequestMessage = request, ReasonPhrase = key, Content = new StringContent(body) };
+            return (Interlocked.Increment(ref _calls) % 5) switch
+            {
+                0 => throw new HttpRequestException($"No route for Bearer {key}"),
+                1 => Task.FromResult(Reply(HttpStatusCode.Unauthorized, $"{{\"error\":{{\"message\":\"bad key {key}\"}}}}")),
+                2 => Task.FromResult(Reply(HttpStatusCode.OK, $"{{\"error\":{{\"code\":429,\"message\":\"{key}\"}}}}")),
+                3 => Task.FromResult(Reply(HttpStatusCode.OK, $"<html>{key}</html>")),
+                _ => Task.FromResult(Reply(HttpStatusCode.OK, $"{{\"choices\":[{{\"finish_reason\":\"stop\",\"message\":{{\"content\":\"{key}\"}}}}]}}")),
+            };
+        }
+    }
+
+    [Fact]
+    public async Task AC18_The_client_that_holds_the_key_leaks_it_nowhere_when_the_provider_fails()
+    {
+        const string key = "sk-or-the-test-key";
+        var root = Directory.CreateTempSubdirectory("tribunal-content-").FullName;
+        try
+        {
+            var source = CaseLoader.FindRoot(AppContext.BaseDirectory);
+            foreach (var file in new[] { "case", "prompts", "config" }.SelectMany(name => Directory.GetFiles(Path.Combine(source, name), "*", SearchOption.AllDirectories)))
+            {
+                var copy = Path.Combine(root, Path.GetRelativePath(source, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy);
+            }
+
+            var panel = (await File.ReadAllTextAsync(Path.Combine(root, "config/panels/one-model.json"))).Replace("\"claude-code\"", "\"openrouter\"").Replace("\"one-model\"", "\"paid\"");
+            await File.WriteAllTextAsync(Path.Combine(root, "config/panels/paid.json"), panel);
+
+            var provider = new LeakyProvider();
+            var settings = new Dictionary<string, string?> { ["OPENROUTER_API_KEY"] = key, ["Tribunal:ContentRoot"] = root };
+            await using var host = new ApiHost(database.ConnectionString, model: null, settings, new TestClock(), provider);
+            var client = host.CreateClient();
+            var id = await StartedAsync(client, "{\"panelId\":\"paid\"}");
+            var events = await EventsAsync(client, id);
+
+            Assert.True(provider.Keys.Count >= 5); // every kind of failure came up
+            Assert.All(provider.Keys, sent => Assert.Equal(key, sent));
+            var everything = new StringBuilder(await database.DumpAsync()).AppendJoin('\n', host.Logs).AppendJoin('\n', events.Select(item => item.Data.GetRawText()));
+            foreach (var path in new[] { "/api/health", "/api/case", "/api/panels", "/api/trials", $"/api/trials/{id}", $"/api/trials/{id}/protocol.md", $"/api/trials/{id}/budget.json" })
+                everything.Append(await client.GetStringAsync(path));
+            Assert.Contains("OpenRouter could not be reached.", everything.ToString());
+            Assert.DoesNotContain(key, everything.ToString());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]

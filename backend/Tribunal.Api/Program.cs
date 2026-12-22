@@ -21,9 +21,11 @@ services.AddSingleton<ITrialStore, TrialStore>();
 
 // No claude-code client here: a panel that needs one is never usable from the server.
 services.AddSingleton<IModelClient>(new ScriptedModelClient(TimeSpan.FromMilliseconds(options.ScriptedPauseMs)));
-services.AddSingleton<IModelClient>(new OpenRouterModelClient(
-    new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, // the engine sets the limit
-    builder.Configuration["OPENROUTER_API_KEY"], TimeProvider.System));
+services.AddSingleton<HttpMessageHandler>(new HttpClientHandler()); // a test puts its own provider here
+services.AddSingleton<IModelClient>(provider => new OpenRouterModelClient(
+    new HttpClient(provider.GetRequiredService<HttpMessageHandler>()) { Timeout = Timeout.InfiniteTimeSpan }, // the engine sets the limit
+    builder.Configuration["OPENROUTER_API_KEY"],
+    provider.GetRequiredService<TimeProvider>()));
 
 services.AddSingleton(new TrialOptions { CallTimeout = TimeSpan.FromSeconds(options.CallTimeoutSeconds) });
 services.AddSingleton<TrialEngine>();

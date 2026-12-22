@@ -98,7 +98,9 @@ public sealed class GatedModel : IModelClient
     }
 }
 
-public sealed class ApiHost(string connectionString, GatedModel model, Dictionary<string, string?>? settings = null, TimeProvider? clock = null) : WebApplicationFactory<Program>
+/// <param name="model">Stands in for every model client. Null keeps the server's own clients.</param>
+/// <param name="provider">Stands in for the network behind the server's own clients.</param>
+public sealed class ApiHost(string connectionString, GatedModel? model, Dictionary<string, string?>? settings = null, TimeProvider? clock = null, HttpMessageHandler? provider = null) : WebApplicationFactory<Program>
 {
     public const string Code = "the-test-access-code";
     public ConcurrentQueue<string> Logs { get; } = new();
@@ -112,8 +114,13 @@ public sealed class ApiHost(string connectionString, GatedModel model, Dictionar
         builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddFilter((_, _) => true).AddProvider(new Recorder(Logs)));
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IModelClient>();
-            services.AddSingleton<IModelClient>(model);
+            if (model is not null)
+            {
+                services.RemoveAll<IModelClient>();
+                services.AddSingleton<IModelClient>(model);
+            }
+
+            if (provider is not null) services.AddSingleton(provider);
             if (clock is not null) services.AddSingleton(clock);
         });
     }
