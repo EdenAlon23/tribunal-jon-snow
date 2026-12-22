@@ -1,0 +1,111 @@
+using System.Text.Json;
+using Tribunal.Cli;
+using Tribunal.Core;
+using Tribunal.Data.ModelClients;
+
+namespace Tribunal.Tests;
+
+public sealed class CliTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("tribunal-cli-").FullName;
+    private readonly StringWriter _output = new();
+    private readonly StringWriter _errors = new();
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private string Recordings => Path.Combine(_folder, "recordings");
+
+    private Task<int> CliAsync(params string[] args) => CliAsync(new ScriptedModelClient(TimeSpan.Zero), args);
+
+    private Task<int> CliAsync(IModelClient model, params string[] args) =>
+        new Commands(Given.Root, [model], new(), _output, _errors).RunAsync(args, CancellationToken.None);
+
+    private static T Read<T>(params string[] path) => JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(path)), TribunalJson.Options)!;
+
+    [Fact]
+    public async Task Run_writes_the_two_files_and_a_recording_without_a_database()
+    {
+        Assert.Equal(0, await CliAsync("run", "--panel", "scripted", "--out", Path.Combine(_folder, "runs"), "--recordings", Recordings));
+
+        var run = Assert.Single(Directory.GetDirectories(Path.Combine(_folder, "runs")));
+        var id = Path.GetFileName(run);
+        Assert.Equal(["budget.json", "protocol.md"], Directory.GetFiles(run).Select(Path.GetFileName).Order());
+
+        var trial = Read<Trial>(Recordings, $"{id}.json");
+        Assert.Equal((id, TrialStatus.Completed), (trial.Id, trial.Status));
+        Assert.Equal(Given.Json(trial.Budget), Given.Json(Read<Budget>(run, "budget.json")));
+        foreach (var name in new[] { "protocol.md", "budget.json" })
+            Assert.Equal(File.ReadAllText(Path.Combine(run, name)), File.ReadAllText(Path.Combine(Recordings, id, name)));
+        Assert.Contains("Judge B has ruled.", _output.ToString());
+    }
+
+    [Fact]
+    public async Task AC10_A_failed_run_still_leaves_its_files_and_exits_with_one()
+    {
+        var model = new FakeModel((_, _, _) => Task.FromResult(new ModelReply("prose", null, ModelUsage.None)), Provider.Scripted);
+
+        Assert.Equal(1, await CliAsync(model, "run", "--panel", "scripted", "--out", _folder));
+        var run = Assert.Single(Directory.GetDirectories(_folder));
+        Assert.Equal(12, Read<Budget>(run, "budget.json").Totals.Calls);
+        Assert.Contains("**The trial failed.**", File.ReadAllText(Path.Combine(run, "protocol.md")));
+    }
+
+    [Fact]
+    public async Task Export_writes_the_case_the_panels_and_an_index_with_the_newest_first()
+    {
+        for (var run = 0; run < 2; run++)
+        {
+            await CliAsync("run", "--panel", "scripted", "--out", Path.Combine(_folder, "runs"), "--recordings", Recordings);
+            await Task.Delay(5);
+        }
+
+        Assert.Equal(0, await CliAsync("export", "--recordings", Recordings));
+        Assert.Equal(0, await CliAsync("export", "--recordings", Recordings)); // its own files are not trials
+
+        Assert.Equal(7, Read<CaseFile>(Recordings, "case.json").Agents.Count);
+        Assert.Contains(Read<List<Panel>>(Recordings, "panels.json"), panel => panel.Id == "one-model");
+        using var index = JsonDocument.Parse(File.ReadAllText(Path.Combine(Recordings, "index.json")));
+        Assert.Equal(2, index.RootElement.GetArrayLength());
+        Assert.True(index.RootElement[0].GetProperty("startedAt").GetDateTime() > index.RootElement[1].GetProperty("startedAt").GetDateTime());
+        Assert.False(index.RootElement[0].TryGetProperty("events", out _));
+        Assert.True(index.RootElement[0].GetProperty("scripted").GetBoolean()); // AC-23
+    }
+
+    [Fact]
+    public async Task Check_passes_on_the_repository_and_names_what_is_wrong_elsewhere()
+    {
+        Assert.Equal(0, await CliAsync("check"));
+
+        foreach (var name in new[] { "case", "prompts", "config" })
+            foreach (var file in Directory.GetFiles(Path.Combine(Given.Root, name), "*", SearchOption.AllDirectories))
+            {
+                var copy = Path.Combine(_folder, Path.GetRelativePath(Given.Root, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy);
+            }
+        var sheet = Path.Combine(_folder, "case/TRB-JS-001/charge-sheet.json");
+        File.WriteAllText(sheet, File.ReadAllText(sheet).Replace("\"NOT JUSTIFIED\"", "\"UNSURE\""));
+        File.Delete(Path.Combine(_folder, "prompts/advocates/grey-worm/v1.md"));
+        File.WriteAllText(Path.Combine(_folder, "config/panels/broken.json"), "{");
+
+        Assert.Equal(1, await new Commands(_folder, [], new(), _output, _errors).RunAsync(["check"], CancellationToken.None));
+        Assert.Contains("JUSTIFIED and NOT JUSTIFIED", _errors.ToString());
+        Assert.Contains("grey-worm", _errors.ToString());
+        Assert.Contains("broken.json", _errors.ToString());
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("dance")]
+    [InlineData("run")]
+    [InlineData("run", "--panel")]
+    [InlineData("run", "--panel", "nowhere")]
+    [InlineData("run", "--panel", "one-model")] // no claude-code client here
+    [InlineData("run", "--panel", "scripted", "--speed", "9")]
+    public async Task A_command_it_does_not_understand_ends_with_two_and_runs_nothing(params string[] args)
+    {
+        Assert.Equal(2, await CliAsync(args));
+        Assert.NotEmpty(_errors.ToString());
+        Assert.Empty(_output.ToString());
+    }
+}
