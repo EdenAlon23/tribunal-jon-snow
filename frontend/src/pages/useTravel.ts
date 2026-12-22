@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { findHalt, halts, neighbours, tourPath, type Halt, type HaltSlug } from '../utils/halts';
 import { rememberHalt } from './lastHalt';
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+/** Numbers the moves this page makes. It starts at the clock, so a move kept in the history from before a reload is older. */
+let moves = Date.now();
 const element = (slug: HaltSlug) => document.getElementById(slug);
 
 /**
@@ -19,6 +21,9 @@ export function useTravel(slug: HaltSlug) {
   }, [latestNavigate]);
   const here = useRef<HaltSlug | null>(null);
   const frame = useRef(0);
+  const { key, state } = useLocation();
+  const move = (state as { move?: number } | null)?.move ?? 0;
+  const lastMove = useRef(moves);
 
   const stopTravel = useCallback(() => {
     cancelAnimationFrame(frame.current);
@@ -52,12 +57,17 @@ export function useTravel(slug: HaltSlug) {
 
   const goTo = useCallback((halt: Halt) => {
     travel(halt.slug, { cut: false, focus: true });
-    void navigate.current(tourPath(halt.slug), { preventScrollReset: true });
+    void navigate.current(tourPath(halt.slug), { preventScrollReset: true, state: { move: ++moves } });
   }, [travel]);
 
   // The address changed by itself: first arrival, or the browser's back and forward buttons.
   useEffect(() => {
     rememberHalt(slug);
+    // The router reports our own moves late. By then the visitor may be two stops further, so never travel for them.
+    if (move > lastMove.current) {
+      lastMove.current = move;
+      return;
+    }
     if (here.current === slug) return;
     const first = here.current === null;
     travel(slug, { cut: first, focus: true });
@@ -67,7 +77,7 @@ export function useTravel(slug: HaltSlug) {
     void document.fonts?.ready.then(() => {
       if (here.current === slug && Math.abs(window.scrollY - at) < 2) travel(slug, { cut: true, focus: false });
     });
-  }, [slug, travel]);
+  }, [slug, key, move, travel]);
 
   useEffect(() => {
     const spy = () => {
@@ -77,7 +87,7 @@ export function useTravel(slug: HaltSlug) {
       const now = passed.at(-1) ?? halts[0];
       if (now.slug === here.current) return;
       here.current = now.slug;
-      void navigate.current(tourPath(now.slug), { replace: true, preventScrollReset: true });
+      void navigate.current(tourPath(now.slug), { replace: true, preventScrollReset: true, state: { move: ++moves } });
     };
     const key = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

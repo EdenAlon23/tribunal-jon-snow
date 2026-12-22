@@ -46,6 +46,29 @@ test('AC-21 scrolling by hand moves the address along', async ({ browser }) => {
   await context.close();
 });
 
+test('AC-21 scrolling fast past several stops does not pull the view back', async ({ page }) => {
+  await page.goto('/tour/the-gate');
+  await expect(page.locator('.tour-road')).toBeVisible();
+  const moved = await page.evaluate(async () => {
+    // A headless browser may leave out a frame, so do not wait for one for ever.
+    const frame = () => Promise.race([new Promise(requestAnimationFrame), new Promise((done) => setTimeout(done, 100))]);
+    const down = ['the-record', 'four-rooms', 'daenerys-targaryen', 'tyrion-lannister', 'grey-worm', 'the-passage', 'three-chambers', 'the-hall'];
+    let worst = 0;
+    for (let round = 0; round < 5; round += 1) {
+      for (const id of [...down, ...down.slice(0, -1).reverse(), ...down.slice(1)]) {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+        await frame();
+      }
+      const left = window.scrollY;
+      await new Promise((done) => setTimeout(done, 400));
+      worst = Math.max(worst, Math.abs(window.scrollY - left));
+    }
+    return worst;
+  });
+  expect(moved).toBeLessThan(2);
+  await expect(page).toHaveURL(/\/tour\/the-hall$/);
+});
+
 test('AC-21 a visitor can leave and come back at any stop', async ({ page }) => {
   for (const { slug, stop } of stops) {
     await page.goto(`/tour/${slug}`);
