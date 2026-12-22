@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="Tribunal.Api/Tribunal.Api.csproj" />
+  <Project Path="Tribunal.Cli/Tribunal.Cli.csproj" />
+  <Project Path="Tribunal.Core/Tribunal.Core.csproj" />
+  <Project Path="Tribunal.Data/Tribunal.Data.csproj" />
+  <Project Path="Tribunal.Services/Tribunal.Services.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Tribunal.Api.Tests/Tribunal.Api.Tests.csproj" />
+    <Project Path="tests/Tribunal.Tests/Tribunal.Tests.csproj" />
+  </Folder>
+</Solution>

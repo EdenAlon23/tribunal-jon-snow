@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>tribunal</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tribunal.Data/Tribunal.Data.csproj" />
+    <ProjectReference Include="../Tribunal.Services/Tribunal.Services.csproj" />
+  </ItemGroup>
+</Project>

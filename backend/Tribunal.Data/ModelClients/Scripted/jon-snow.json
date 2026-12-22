@@ -1,0 +1,30 @@
+{
+  "position": "The killing was justified as a last resort, because I had good reason to expect more massacres and saw no other way to stop them in time.",
+  "arguments": [
+    {
+      "title": "The danger was real",
+      "point": "The city had surrendered and the bells had rung. She burned it anyway, and I walked through what was left. This was no rumour and no prophecy. I had seen it that same day.",
+      "facts": ["F2", "F3"]
+    },
+    {
+      "title": "She meant to go on",
+      "point": "She stood before her armies and called it liberation. She promised the same to other lands. When I asked for mercy, she refused, as I understood her. I took her at her word.",
+      "facts": ["F4", "F5"]
+    },
+    {
+      "title": "Nobody could hold her",
+      "point": "She had Drogon, the Unsullied and the Dothraki. I had no court to call and no force that could keep her under guard. I did not want the crown, and I did not do it to get one.",
+      "facts": ["F1", "F7"]
+    }
+  ],
+  "strongestPointAgainst": {
+    "objection": "She was not attacking me. She trusted me, I had sworn to her, and I gave her neither a warning nor a trial.",
+    "answer": "All of that is true, and I broke my oath. But a warning to someone who commands a dragon is paid for by other people. I judged that keeping faith with her meant breaking it with them."
+  },
+  "doubt": "I never tried to have her held or to oppose her in public. If either could have worked, my case is much weaker.",
+  "guesses": [
+    { "claim": "She would have attacked other cities if she had lived.", "basedOn": ["F2", "F4", "F5"] },
+    { "claim": "Trying to arrest her would have failed and cost more lives.", "basedOn": ["F1", "F3"] }
+  ],
+  "closing": "I loved her, and I killed her. I will not call it clean. I deceived someone who trusted me, and Tyrion's words weighed on me. But I had seen what she did to a city that had already given up, and I had heard her promise more. I could keep my oath, or I could try to keep people alive. I could not do both. Judge me for the choice, on what I knew when I made it."
+}

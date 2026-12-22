@@ -1,0 +1,187 @@
+{
+  "trialId": "20261222-171726-one-model-c32d",
+  "currency": "USD",
+  "maxCostUsd": 3,
+  "calls": [
+    {
+      "agentId": "jon-snow",
+      "attempt": 1,
+      "provider": "claude-code",
+      "requestedModel": "claude-sonnet-5-6",
+      "servedModel": "claude-sonnet-5-6",
+      "startedAt": "2026-12-22T17:17:26.729Z",
+      "durationMs": 13326,
+      "inputTokens": 4924,
+      "cachedInputTokens": 0,
+      "outputTokens": 1757,
+      "costUsd": 0.037262,
+      "costSource": "list-price-equivalent",
+      "outcome": "accepted",
+      "detail": null,
+      "id": "jon-snow-1"
+    },
+    {
+      "agentId": "daenerys-targaryen",
+      "attempt": 1,
+      "provider": "claude-code",
+      "requestedModel": "claude-sonnet-5-6",
+      "servedModel": "claude-sonnet-5-6",
+      "startedAt": "2026-12-22T17:17:26.764Z",
+      "durationMs": 14860,
+      "inputTokens": 4956,
+      "cachedInputTokens": 0,
+      "outputTokens": 1683,
+      "costUsd": 0.03665,
+      "costSource": "list-price-equivalent",
+      "outcome": "accepted",
+      "detail": null,
+      "id": "daenerys-targaryen-1"
+    },
+    {
+      "agentId": "tyrion-lannister",
+      "attempt": 1,
+      "provider": "claude-code",
+      "requestedModel": "claude-sonnet-5-6",
+      "servedModel": "claude-sonnet-5-6",
+      "startedAt": "2026-12-22T17:17:26.766Z",
+      "durationMs": 26221,
+      "inputTokens": 4957,
+      "cachedInputTokens": 0,
+      "outputTokens": 3389,
+      "costUsd": 0.053714,
+      "costSource": "list-price-equivalent",
+      "outcome": "accepted",
+      "detail": null,
+      "id": "tyrion-lannister-1"
+    },
+    {
+      "agentId": "grey-worm",
+      "attempt": 1,
+      "provider": "claude-code",
+      "requestedModel": "claude-sonnet-5-6",
+      "servedModel": "claude-sonnet-5-6",
+      "startedAt": "2026-12-22T17:17:26.779Z",
+      "durationMs": 18364,
+      "inputTokens": 4886,
+      "cachedInputTokens": 0,
+      "outputTokens": 2297,
+      "costUsd": 0.042510000000000006,
+      "costSource": "list-price-equivalent",
+      "outcome": "accepted",
+      "detail": null,
+      "id": "grey-worm-1"
+    },
+    {
+      "agentId": "judge-a-duty-and-right",
+      "attempt": 1,
+      "provider": "claude-code",
+      "requestedModel": "claude-sonnet-5-6",
+      "servedModel": "claude-sonnet-5-6",
+      "startedAt": "2026-12-22T17:17:52.994Z",
+      "durationMs": 26166,
+      "inputTokens": 11266,
+      "cachedInputTokens": 0,
+      "outputTokens": 3368,
+      "costUsd": 0.07874,
+      "costSource": "list-price-equivalent",
+      "outcome": "accepted",
+      "detail": null,
+      "id": "judge-a-duty-and-right-1"
+    },
+    {
+      "agentId": "judge-b-harm-and-liberty",
+      "attempt": 1,
+      "provider": "claude-code",
+      "requestedModel": "claude-sonnet-5-6",
+      "servedModel": "claude-sonnet-5-6",
+      "startedAt": "2026-12-22T17:17:52.996Z",
+      "durationMs": 19750,
+      "inputTokens": 11286,
+      "cachedInputTokens": 0,
+      "outputTokens": 2681,
+      "costUsd": 0.07195,
+      "costSource": "list-price-equivalent",
+      "outcome": "accepted",
+      "detail": null,
+      "id": "judge-b-harm-and-liberty-1"
+    },
+    {
+      "agentId": "judge-c-power-and-responsibility",
+      "attempt": 1,
+      "provider": "claude-code",
+      "requestedModel": "claude-sonnet-5-6",
+      "servedModel": "claude-sonnet-5-6",
+      "startedAt": "2026-12-22T17:17:52.997Z",
+      "durationMs": 22892,
+      "inputTokens": 11282,
+      "cachedInputTokens": 0,
+      "outputTokens": 2960,
+      "costUsd": 0.074724,
+      "costSource": "list-price-equivalent",
+      "outcome": "accepted",
+      "detail": null,
+      "id": "judge-c-power-and-responsibility-1"
+    }
+  ],
+  "byAgent": [
+    {
+      "agentId": "jon-snow",
+      "calls": 1,
+      "inputTokens": 4924,
+      "outputTokens": 1757,
+      "costUsd": 0.037262
+    },
+    {
+      "agentId": "daenerys-targaryen",
+      "calls": 1,
+      "inputTokens": 4956,
+      "outputTokens": 1683,
+      "costUsd": 0.03665
+    },
+    {
+      "agentId": "tyrion-lannister",
+      "calls": 1,
+      "inputTokens": 4957,
+      "outputTokens": 3389,
+      "costUsd": 0.053714
+    },
+    {
+      "agentId": "grey-worm",
+      "calls": 1,
+      "inputTokens": 4886,
+      "outputTokens": 2297,
+      "costUsd": 0.042510000000000006
+    },
+    {
+      "agentId": "judge-a-duty-and-right",
+      "calls": 1,
+      "inputTokens": 11266,
+      "outputTokens": 3368,
+      "costUsd": 0.07874
+    },
+    {
+      "agentId": "judge-b-harm-and-liberty",
+      "calls": 1,
+      "inputTokens": 11286,
+      "outputTokens": 2681,
+      "costUsd": 0.07195
+    },
+    {
+      "agentId": "judge-c-power-and-responsibility",
+      "calls": 1,
+      "inputTokens": 11282,
+      "outputTokens": 2960,
+      "costUsd": 0.074724
+    }
+  ],
+  "totals": {
+    "calls": 7,
+    "rejectedCalls": 0,
+    "inputTokens": 53557,
+    "cachedInputTokens": 0,
+    "outputTokens": 18135,
+    "costUsd": 0.395550000000000006,
+    "modelTimeMs": 141579,
+    "wallTimeMs": 52456
+  }
+}

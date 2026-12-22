@@ -1,0 +1,10 @@
+# BuildKit reads this file because it is named after the Dockerfile.
+*
+!backend
+!case
+!prompts
+!config
+**/bin
+**/obj
+backend/tests
+**/.env*

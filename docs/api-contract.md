@@ -1,6 +1,6 @@
 # API contract
 
-Version 1. The only thing the backend and the frontend share. Change it here first, in its own commit, then in both halves.
+Version 1.1. The only thing the backend and the frontend share. Change it here first, in its own commit, then in both halves.
 
 JSON is camelCase, enums are the exact strings below, times are ISO 8601 UTC, money is a number in US dollars. Errors are RFC 9457 problem details. Unknown fields must be ignored by the reader.
 
@@ -13,7 +13,7 @@ JSON is camelCase, enums are the exact strings below, times are ISO 8601 UTC, mo
 | `GET /api/panels` | `Panel[]` |
 | `GET /api/trials` | `TrialSummary[]`, newest first |
 | `GET /api/trials/{id}` | `Trial`, or 404 |
-| `POST /api/trials` | Body `{ "panelId": string }`, header `X-Access-Code`. 202 with `{ "id": string }` and a `Location` header. 400 unknown or unusable panel, 401 code, 409 a trial is running, 429 daily limit |
+| `POST /api/trials` | Body `{ "panelId": string }`, header `X-Access-Code`. 202 with `{ "id": string }` and a `Location` header. 400 unknown or unusable panel, 401 code, 409 a trial is running, 413 a body over 4 KB, 429 daily limit or too many wrong codes, with `Retry-After` |
 | `GET /api/trials/{id}/events` | Server-sent events, see below |
 | `GET /api/trials/{id}/protocol.md` | The protocol file, as an attachment. 409 while running |
 | `GET /api/trials/{id}/budget.json` | The budget file, as an attachment. 409 while running |
@@ -45,14 +45,14 @@ interface ChargeSheet {
 interface AgentProfile {
   id: AgentId; role: "advocate" | "judge"; side: Side | null;
   name: string; tagline: string;
-  promptVersion: number; promptSha256: string; promptText: string; // the latest version, markdown without front matter
+  promptVersion: number; promptSha256: string; promptText: string; // the latest version, markdown without front matter; the hash is of this text
 }
 
 interface Seat { agentId: AgentId; provider: Provider; model: string }
 interface Panel {
   id: string; name: string; description: string; stage: number;
   maxCostUsd: number; seats: Seat[]; // seven, in the same order as agents
-  usable: boolean; // the server has what the panel's providers need
+  usable: boolean; // the server has what the panel's providers need; always false in a recording
 }
 
 interface TrialSummary {
@@ -99,13 +99,13 @@ interface ModelCall {
   startedAt: string; durationMs: number;
   inputTokens: number; cachedInputTokens: number; outputTokens: number;
   costUsd: number; costSource: "provider" | "list-price-equivalent" | "none";
-  outcome: CallOutcome; detail: string | null; // why it was not accepted
+  outcome: CallOutcome; detail: string | null; // why it was not accepted, or that an accepted call reported no cost
 }
 interface Budget {
   trialId: string; currency: "USD"; maxCostUsd: number;
   calls: ModelCall[];
   byAgent: { agentId: AgentId; calls: number; inputTokens: number; outputTokens: number; costUsd: number }[];
-  totals: { calls: number; rejectedCalls: number; inputTokens: number; cachedInputTokens: number; outputTokens: number; costUsd: number; modelTimeMs: number; wallTimeMs: number };
+  totals: { calls: number; rejectedCalls: number; /* every call not accepted */ inputTokens: number; cachedInputTokens: number; outputTokens: number; costUsd: number; modelTimeMs: number; wallTimeMs: number };
 }
 ```
 

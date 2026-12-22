@@ -1,0 +1,29 @@
+{
+  "position": "The killing was not justified, because Jon carried out a private execution on the strength of a guess, by deceit, with nobody's authority but his own.",
+  "arguments": [
+    {
+      "title": "No danger in that room",
+      "point": "I was not attacking him. I was unarmed, and I believed I was with a man who loved me. If he acted to defend someone, that person was not there and the attack had not begun.",
+      "facts": ["F6"]
+    },
+    {
+      "title": "No warning and no hearing",
+      "point": "He asked me for mercy once and took my answer as final. He did not refuse to serve me in public or tell me what he would do if I went on. A sworn man owed me at least that.",
+      "facts": ["F5", "F6", "F7"]
+    },
+    {
+      "title": "He was not a neutral judge",
+      "point": "He had a claim that competed with mine, and he had just been warned about his own sisters. He says he did not want the throne. The one who strikes should not be the one who vouches for his motive.",
+      "facts": ["F5", "F7"]
+    }
+  ],
+  "strongestPointAgainst": {
+    "objection": "I kept attacking King's Landing after the bells, and huge numbers of ordinary people died.",
+    "answer": "They did, and I answer for it. But an answer is owed before others, in the open. A knife from one man is not a judgment on what I did. It only made sure that none could be given."
+  },
+  "doubt": "If an order to attack another city had already been given, the time for a warning may have been shorter than I claim.",
+  "guesses": [
+    { "claim": "Open opposition from Jon could have changed what I did next.", "basedOn": ["F7", "F8"] }
+  ],
+  "closing": "I freed people who had been bought and sold, and I fought the dead beside this man. Set that next to King's Landing, and do not let either hide the other. The question is smaller than my whole life. A man who had sworn himself to me came to me as a lover and killed me for what he thought I would do. If that is justice, then nobody who holds power is owed a hearing, and everyone with a knife may be a court."
+}

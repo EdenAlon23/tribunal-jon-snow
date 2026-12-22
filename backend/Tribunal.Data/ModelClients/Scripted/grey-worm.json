@@ -1,0 +1,29 @@
+{
+  "position": "The killing was not justified, because a sworn follower killed his ruler in secret when she was no threat to him, and fear of the future gives no one that right.",
+  "arguments": [
+    {
+      "title": "She was not attacking",
+      "point": "She was alone with him. She did not raise a hand. A guard may strike to stop a blow. There was no blow to stop.",
+      "facts": ["F6"]
+    },
+    {
+      "title": "He used her trust",
+      "point": "He had sworn loyalty, and she loved him. He used both to come close. If he could no longer serve, he could have said so and left her service.",
+      "facts": ["F6", "F7"]
+    },
+    {
+      "title": "Punishment is not prevention",
+      "point": "The defense speaks of King's Landing. That was done. To punish it, you need judges. To prevent the next one, you must show that it was coming and that nothing else would stop it. A speech shows an aim. It does not show a day.",
+      "facts": ["F2", "F4"]
+    }
+  ],
+  "strongestPointAgainst": {
+    "objection": "Prisoners who had surrendered were executed, and I did it. I am not clean, and I am loyal to her.",
+    "answer": "I answer for what I did. An order does not remove that. But my guilt does not give Jon a right. If each of us must answer, then he must answer too."
+  },
+  "doubt": "There was almost no neutral court left. If there was truly nobody to bring her before, the demand for a hearing is weaker.",
+  "guesses": [
+    { "claim": "Jon could have refused to serve her openly and lived to oppose her.", "basedOn": ["F5", "F7"] }
+  ],
+  "closing": "She freed the enslaved. She also ordered terrible things. I do not deny either. But hear what the defense asks of you. It asks that a man may swear, wait until he is trusted, and kill, if he is afraid enough of tomorrow. Many men are afraid of tomorrow. Make him prove that there was no other way. He did not try one."
+}
