@@ -144,15 +144,14 @@ test.describe('AC-22 when the event stream drops', () => {
     await page.goto(`/trials/${id}`);
     const notice = page.locator('.connection');
     await expect(notice).toContainText('The connection to the live server was lost.');
-    for (let i = 0; i < 12; i += 1) {
+    // The first opening, then six more tries, each after a longer wait.
+    await expect.poll(async () => {
       await page.clock.runFor(31_000);
-      await page.waitForTimeout(50);
-    }
-    const askedInAll = asked;
-    expect(askedInAll).toBeGreaterThan(3);
+      return asked;
+    }, { timeout: 15_000 }).toBe(7);
     await page.clock.runFor(300_000);
-    await page.waitForTimeout(100);
-    expect(asked, 'the page gives up after a while').toBe(askedInAll);
+    await page.waitForTimeout(300);
+    expect(asked, 'the page gives up after a while').toBe(7);
     await expect(page.locator('main')).not.toContainText(/running now|goes on|Reading the four arguments/i);
 
     up = true;

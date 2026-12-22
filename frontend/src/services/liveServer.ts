@@ -27,15 +27,20 @@ const eventTypes: TrialEvent['type'][] = [
 
 export interface EventHandlers {
   onEvent: (event: TrialEvent) => void;
-  /** True while the browser is trying to reconnect by itself. */
-  onConnection: (state: 'open' | 'reconnecting' | 'lost') => void;
+  /** The stream broke before the trial was over. It is closed and does not come back by itself. */
+  onLost: () => void;
 }
 
-/** Follows a running trial. The browser resumes after a dropped connection with Last-Event-ID. */
+/**
+ * Follows a running trial. The browser could reconnect by itself, but a trial can end while nobody listens,
+ * so a broken stream is handed back to the caller, who asks for the record first.
+ */
 export function followTrial(id: string, handlers: EventHandlers): () => void {
   const source = new EventSource(`${trialUrl(id)}/events`);
-  source.onopen = () => handlers.onConnection('open');
-  source.onerror = () => handlers.onConnection(source.readyState === EventSource.CLOSED ? 'lost' : 'reconnecting');
+  source.onerror = () => {
+    source.close();
+    handlers.onLost();
+  };
   for (const type of eventTypes) {
     source.addEventListener(type, (message: MessageEvent<string>) => {
       const event = JSON.parse(message.data) as TrialEvent;

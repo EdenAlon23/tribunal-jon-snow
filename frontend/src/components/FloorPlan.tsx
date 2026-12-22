@@ -65,7 +65,7 @@ const stateText: Record<AgentState, [advocate: string, judge: string]> = {
 };
 
 /** The whole courthouse on one sheet: the way into the tour, or, with `states`, a picture of a trial at one moment. */
-export function FloorPlan({ states }: { states?: Record<AgentId, AgentState> }) {
+export function FloorPlan({ states, known = true }: { states?: Record<AgentId, AgentState>; known?: boolean }) {
   const area = (slug: HaltSlug, box: Box, children: ReactNode, open = false) => {
     const inside = (
       <>
@@ -75,7 +75,10 @@ export function FloorPlan({ states }: { states?: Record<AgentId, AgentState> }) 
     );
     return states ? <g key={slug}>{inside}</g> : <Link key={slug + box.x1} to={tourPath(slug)}>{inside}</Link>;
   };
-  const says = (id: AgentId, judge: boolean) => (states ? stateText[states[id]][judge ? 1 : 0] : null);
+  const says = (id: AgentId, judge: boolean) => {
+    if (!states) return null;
+    return known || states[id] === 'done' || states[id] === 'failed' ? stateText[states[id]][judge ? 1 : 0] : 'Unknown';
+  };
   const working = (id: AgentId) => (states?.[id] === 'working' ? ' working' : '');
 
   return (

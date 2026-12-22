@@ -28,10 +28,12 @@ interface Props {
   status: TrialStatus;
   working?: JudgeId[];
   withPrinciple?: boolean;
+  /** False while nobody can tell what the judges are doing. */
+  known?: boolean;
 }
 
 /** Three separate rulings, next to each other. Nothing here may relate one to another. */
-export function Verdicts({ slots, agents, status, working = [], withPrinciple = false }: Props) {
+export function Verdicts({ slots, agents, status, working = [], withPrinciple = false, known = true }: Props) {
   return (
     <ul className="verdicts" aria-label="The three verdicts">
       {slots.map((slot) => (
@@ -43,7 +45,7 @@ export function Verdicts({ slots, agents, status, working = [], withPrinciple = 
             <p className="verdict no-verdict">{slot.state === 'not-recorded' ? 'No verdict was recorded' : 'No verdict yet'}</p>
           )}
           {withPrinciple && slot.ruling && <p className="verdict-reason">{slot.ruling.mainPrinciple}</p>}
-          {!slot.ruling && <p className="verdict-reason">{slot.reason ?? waitingText(status, working.includes(slot.agentId))}</p>}
+          {!slot.ruling && (known || slot.reason) && <p className="verdict-reason">{slot.reason ?? waitingText(status, working.includes(slot.agentId))}</p>}
         </li>
       ))}
     </ul>

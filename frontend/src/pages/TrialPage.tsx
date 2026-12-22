@@ -9,11 +9,11 @@ import { Loading, Problem, ScriptedNote } from '../components/Notices';
 import { JudgeName, Verdicts } from '../components/Verdicts';
 import type { CaseFile } from '../models/contract';
 import { HttpError } from '../services/http';
-import { followTrial } from '../services/liveServer';
 import { recordedCase } from '../services/recordings';
 import { loadTrial, trialFileUrl, type LoadedTrial } from '../services/trials';
 import { formatDate, statusText } from '../utils/format';
-import { agentStates, applyEvent, judgeIds, replaySpeed } from '../utils/trialState';
+import { agentStates, judgeIds, replaySpeed } from '../utils/trialState';
+import { useLive } from './useLive';
 import { useLoaded } from './useLoaded';
 
 export function TrialPage() {
@@ -33,26 +33,8 @@ export function TrialPage() {
   return <TrialView key={id} caseFile={caseFile} first={trial} />;
 }
 
-function useLive(first: LoadedTrial) {
-  const [loaded, setLoaded] = useState(first);
-  const [connection, setConnection] = useState<'open' | 'reconnecting' | 'lost'>('open');
-  const { id, status } = first.trial;
-  useEffect(() => {
-    if (status !== 'running') return;
-    return followTrial(id, {
-      onConnection: setConnection,
-      onEvent: (event) => {
-        setLoaded((now) => ({ ...now, trial: applyEvent(now.trial, event) }));
-        // The finished record holds the budget and the reason for a failure, which events do not carry.
-        if (event.type === 'trial.finished') loadTrial(id).then(setLoaded, () => setConnection('lost'));
-      },
-    });
-  }, [id, status]);
-  return { loaded, connection };
-}
-
 function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial }) {
-  const { loaded, connection } = useLive(first);
+  const { loaded, connected, tryAgain } = useLive(first);
   const { trial } = loaded;
   const { agents, chargeSheet } = caseFile;
   const { hash } = useLocation();
@@ -72,16 +54,17 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
           <p>Was Jon Snow justified in killing Daenerys Targaryen?</p>
         </header>
         <div className="room verdict-room">
-          <Verdicts slots={trial.rulings} agents={agents} status={trial.status} working={judgeIds.filter((id) => states[id] === 'working')} />
+          <Verdicts slots={trial.rulings} agents={agents} status={trial.status} working={judgeIds.filter((id) => states[id] === 'working')} known={connected} />
         </div>
         {trial.scripted && <ScriptedNote />}
         {trial.failure && <p className="notice" role="alert"><strong>This trial stopped before the end.</strong> {trial.failure}</p>}
-        {connection !== 'open' && (
-          <p className="notice" role="status">
-            {connection === 'reconnecting' ? 'The connection dropped. Trying again.' : 'The connection to the live server was lost. The trial goes on there. Open this page again to follow it.'}
-          </p>
+        {!connected && (
+          <div className="notice connection" role="status">
+            <p>The connection to the live server was lost.</p>
+            <button type="button" className="button" onClick={tryAgain}>Try again</button>
+          </div>
         )}
-        <p className="trial-meta">{statusText[trial.status]}. Panel: {trial.panelName}. {formatDate(trial.startedAt)}. Each judge rules alone and sees no other ruling.</p>
+        <p className="trial-meta">{(connected || !running) && `${statusText[trial.status]}. `}Panel: {trial.panelName}. {formatDate(trial.startedAt)}. Each judge rules alone and sees no other ruling.</p>
 
         {trial.rulings.some((slot) => slot.ruling) && (
           <section aria-labelledby="reasons">
@@ -97,7 +80,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
           </section>
         )}
 
-        <Course loaded={loaded} running={running} />
+        <Course loaded={loaded} running={running} known={connected} />
 
         <section aria-labelledby="arguments">
           <h2 id="arguments">The four arguments</h2>
@@ -142,7 +125,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
 }
 
 /** How the trial went: live while it runs, and afterwards as a replay of its recorded events. */
-function Course({ loaded: { trial }, running }: { loaded: LoadedTrial; running: boolean }) {
+function Course({ loaded: { trial }, running, known }: { loaded: LoadedTrial; running: boolean; known: boolean }) {
   const [clock, setClock] = useState<number | null>(null); // null: show everything that happened
   const [playing, setPlaying] = useState(false);
   const last = useRef(0);
@@ -175,10 +158,10 @@ function Course({ loaded: { trial }, running }: { loaded: LoadedTrial; running: 
 
   return (
     <section aria-labelledby="course" className="course">
-      <div className="course-plan"><FloorPlan states={agentStates(shown)} /></div>
+      <div className="course-plan"><FloorPlan states={agentStates(shown)} known={known} /></div>
       <div className="course-words">
         <h2 id="course">How it went</h2>
-        {running ? <p>This trial is running now. New lines appear as things happen.</p> : (
+        {running ? <p>{known ? 'This trial is running now. New lines appear as things happen.' : 'These are the last lines that arrived.'}</p> : (
           <>
             <p>{speed > 1 ? `The replay runs ${speed} times faster than the trial did.` : 'The replay runs at the speed of the trial.'}</p>
             <button type="button" className="button" onClick={press}>
