@@ -66,14 +66,14 @@ const stateText: Record<AgentState, [advocate: string, judge: string]> = {
 
 /** The whole courthouse on one sheet: the way into the tour, or, with `states`, a picture of a trial at one moment. */
 export function FloorPlan({ states }: { states?: Record<AgentId, AgentState> }) {
-  const area = (slug: HaltSlug, label: string, box: Box, children: ReactNode, open = false) => {
+  const area = (slug: HaltSlug, box: Box, children: ReactNode, open = false) => {
     const inside = (
       <>
         <rect className={open ? 'plan-floor open' : 'plan-floor'} x={box.x1} y={box.y1} width={box.x2 - box.x1} height={box.y2 - box.y1} />
         {children}
       </>
     );
-    return states ? <g key={slug}>{inside}</g> : <Link key={slug + label} to={tourPath(slug)} aria-label={`${label}, open in the tour`}>{inside}</Link>;
+    return states ? <g key={slug}>{inside}</g> : <Link key={slug + box.x1} to={tourPath(slug)}>{inside}</Link>;
   };
   const says = (id: AgentId, judge: boolean) => (states ? stateText[states[id]][judge ? 1 : 0] : null);
   const working = (id: AgentId) => (states?.[id] === 'working' ? ' working' : '');
@@ -89,35 +89,35 @@ export function FloorPlan({ states }: { states?: Record<AgentId, AgentState> }) 
       <circle className="plan-tower" cx="250" cy="52" r="20" />
       <circle className="plan-tower" cx="350" cy="52" r="20" />
 
-      {area('the-gate', 'The gate', { x1: 372, y1: 60, x2: 520, y2: 96 }, <text className="plan-name" x="380" y="86">The gate</text>, true)}
-      {area('the-record', 'The record', record, (
+      {area('the-gate', { x1: 372, y1: 60, x2: 520, y2: 96 }, <text className="plan-name" x="380" y="86">The gate</text>, true)}
+      {area('the-record', record, (
         <>
-          <text className="plan-name" x="164" y="144">The record</text>
+          <text className="plan-name" x="164" y="144">The record</text>{' '}
           <text className="plan-note" x="164" y="172">Agreed, open, not evidence</text>
         </>
       ))}
-      {advocateRooms.map(({ id, slug, name, box, side }) => area(slug, name, box, (
+      {advocateRooms.map(({ id, slug, name, box, side }) => area(slug, box, (
         <g className={working(id)}>
-          <text className="plan-name" x={box.x1 + 18} y={box.y1 + 38}>{name}</text>
+          <text className="plan-name" x={box.x1 + 18} y={box.y1 + 38}>{name}</text>{' '}
           <text className="plan-note" x={box.x1 + 18} y={box.y1 + 66}>{says(id, false) ?? (side === 'defense' ? 'Defense' : 'Prosecution')}</text>
         </g>
       )))}
-      {area('the-passage', 'The passage', { x1: 40, y1: 456, x2: 190, y2: 500 }, <text className="plan-name" x="38" y="488">The passage</text>, true)}
-      {chambers.map(({ id, name, lines, box }) => area('three-chambers', name, box, (
+      {area('the-passage', { x1: 40, y1: 456, x2: 190, y2: 500 }, <text className="plan-name" x="38" y="488">The passage</text>, true)}
+      {chambers.map(({ id, name, lines, box }) => area('three-chambers', box, (
         <g className={working(id)}>
-          <text className="plan-name" x={box.x1 + 20} y={box.y1 + 56}>{name}</text>
+          <text className="plan-name" x={box.x1 + 20} y={box.y1 + 56}>{name}</text>{' '}
           {(states ? [says(id, true) ?? ''] : lines).map((line, i) => (
-            <text key={line} className="plan-note" x={box.x1 + 20} y={box.y1 + 84 + i * 23}>{line}</text>
+            <text key={line} className="plan-note" x={box.x1 + 20} y={box.y1 + 84 + i * 23}>{line}{' '}</text>
           ))}
         </g>
       )))}
-      {area('the-hall', 'The hall', hall, (
+      {area('the-hall', hall, (
         <>
-          <text className="plan-name" x="78" y="872">The hall</text>
+          <text className="plan-name" x="78" y="872">The hall</text>{' '}
           <text className="plan-note" x="184" y="871">Three verdicts, never combined</text>
         </>
       ))}
-      {area('the-ledger', 'The ledger', ledger, <text className="plan-name" x="344" y="996">The ledger</text>)}
+      {area('the-ledger', ledger, <text className="plan-name" x="344" y="996">The ledger</text>)}
 
       <g className="plan-walls">
         <path d={walls(record, [{ side: 'top', at: 128 }, { side: 'bottom', at: 128 }])} />

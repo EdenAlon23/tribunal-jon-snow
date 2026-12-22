@@ -11,7 +11,12 @@ const element = (slug: HaltSlug) => document.getElementById(slug);
  * or change the address by a link, a key or the browser's back button, and the view travels there.
  */
 export function useTravel(slug: HaltSlug) {
-  const navigate = useNavigate();
+  // The router hands out a new function after every move. A travel in progress must not stop for that.
+  const latestNavigate = useNavigate();
+  const navigate = useRef(latestNavigate);
+  useEffect(() => {
+    navigate.current = latestNavigate;
+  }, [latestNavigate]);
   const here = useRef<HaltSlug | null>(null);
   const frame = useRef(0);
 
@@ -47,8 +52,8 @@ export function useTravel(slug: HaltSlug) {
 
   const goTo = useCallback((halt: Halt) => {
     travel(halt.slug, false);
-    void navigate(tourPath(halt.slug), { preventScrollReset: true });
-  }, [navigate, travel]);
+    void navigate.current(tourPath(halt.slug), { preventScrollReset: true });
+  }, [travel]);
 
   // The address changed by itself: first arrival, or the browser's back and forward buttons.
   useEffect(() => {
@@ -72,7 +77,7 @@ export function useTravel(slug: HaltSlug) {
       const now = passed.at(-1) ?? halts[0];
       if (now.slug === here.current) return;
       here.current = now.slug;
-      void navigate(tourPath(now.slug), { replace: true, preventScrollReset: true });
+      void navigate.current(tourPath(now.slug), { replace: true, preventScrollReset: true });
     };
     const key = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -96,7 +101,7 @@ export function useTravel(slug: HaltSlug) {
       window.removeEventListener('touchstart', stopTravel);
       stopTravel();
     };
-  }, [goTo, navigate, stopTravel]);
+  }, [goTo, stopTravel]);
 
   return goTo;
 }

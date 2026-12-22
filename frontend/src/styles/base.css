@@ -141,6 +141,7 @@ details p + p { margin-top: 0.4rem; }
 
 /* The two verdicts: same size, same ink. One line or two tells them apart as well as the words do. */
 .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--column-gap, 2rem); }
+.verdicts > li { display: grid; grid-template-rows: subgrid; grid-row: span 3; }
 .judge-name { font-size: 1.75rem; }
 .judge-name span { display: block; font: 400 1.125rem/1.3 var(--text); color: var(--slate); }
 .verdict { margin: 0.9rem 0 0.8rem; padding: 0.42em 0 0.38em; font: 600 clamp(2.1rem, 3.5vw, 3.1rem)/1 var(--display); }
@@ -172,6 +173,7 @@ details p + p { margin-top: 0.4rem; }
   .position { font-size: 1.25rem; }
   .site-header nav { gap: 0 1.1rem; }
   .verdicts { grid-template-columns: 1fr; gap: 1.1rem; }
+  .verdicts > li { display: block; }
   .judge-name { font-size: 1.5rem; }
   .judge-name span { display: inline; margin-left: 0.35em; font-size: 1.0625rem; }
   .verdict, .verdict.one-line { margin: 0.35rem 0 0.4rem; font-size: 2.1rem; }

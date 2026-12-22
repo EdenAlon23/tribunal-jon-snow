@@ -1,6 +1,6 @@
 # Protocol: The killing of Daenerys Targaryen
 
-> Scripted stand-in. A person wrote these answers in advance and no model was called.
+> Scripted stand-in. These answers were written in advance. No model took part in this trial.
 
 Case TRB-JS-001, charge sheet version 1.0. Trial scripted-2026-12-22. Panel: Scripted stand-in.
 

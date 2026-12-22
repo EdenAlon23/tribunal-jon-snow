@@ -132,7 +132,7 @@ const row = (cells) => `| ${cells.join(' | ')} |`;
 const perJudge = (label, read) => row([label, ...judges.map(read)]);
 const protocol = [
   `# Protocol: ${chargeSheet.title}`, '',
-  '> Scripted stand-in. A person wrote these answers in advance and no model was called.', '',
+  '> Scripted stand-in. These answers were written in advance. No model took part in this trial.', '',
   `Case ${chargeSheet.caseId}, charge sheet version ${chargeSheet.version}. Trial ${id}. Panel: ${panel.name}.`, '',
   '## Charge sheet', '',
   `**Defendant:** ${chargeSheet.defendant}`, '', `**Deceased:** ${chargeSheet.deceased}`, '', `**Act:** ${chargeSheet.act}`, '', `**Question:** ${chargeSheet.question}`, '',

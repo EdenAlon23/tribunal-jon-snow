@@ -1,4 +1,4 @@
-// Hand-written answers for the scripted recording. No model wrote these.
+// Canned answers for the scripted recording, written while the site was built. They did not come from a trial.
 
 export const advocates = [
   {

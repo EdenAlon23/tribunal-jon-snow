@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 export function ScriptedNote({ children }: { children?: ReactNode }) {
   return (
     <p className="scripted-note">
-      <strong>Scripted stand-in.</strong> A person wrote these answers in advance. No model was called. {children}
+      <strong>Scripted stand-in.</strong> These answers were written in advance. No model took part in this trial. {children}
     </p>
   );
 }

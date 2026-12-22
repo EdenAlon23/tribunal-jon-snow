@@ -26,7 +26,7 @@ export function GuideBar({ at, onTravel }: { at: Halt; onTravel: (halt: Halt) =>
         ))}
       </ol>
       {next
-        ? <Link className="guide-next" to={tourPath(next.slug)} onClick={go(next)}>Next<span>: {next.name}</span></Link>
+        ? <Link className="guide-next" to={tourPath(next.slug)} onClick={go(next)} aria-label={`Next: ${next.name}`}>Next<span>: {next.name}</span></Link>
         : <Link className="guide-next" to="/trials">All trials</Link>}
     </nav>
   );
