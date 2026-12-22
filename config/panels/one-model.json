@@ -1,0 +1,44 @@
+{
+  "id": "one-model",
+  "name": "One model",
+  "description": "All seven roles on one model. Proves the engine, the format and the isolation.",
+  "stage": 1,
+  "maxCostUsd": 3,
+  "seats": [
+    {
+      "agentId": "jon-snow",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6"
+    },
+    {
+      "agentId": "daenerys-targaryen",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6"
+    },
+    {
+      "agentId": "tyrion-lannister",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6"
+    },
+    {
+      "agentId": "grey-worm",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6"
+    },
+    {
+      "agentId": "judge-a-duty-and-right",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6"
+    },
+    {
+      "agentId": "judge-b-harm-and-liberty",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6"
+    },
+    {
+      "agentId": "judge-c-power-and-responsibility",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6"
+    }
+  ]
+}

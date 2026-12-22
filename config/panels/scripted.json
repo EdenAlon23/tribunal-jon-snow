@@ -1,0 +1,44 @@
+{
+  "id": "scripted",
+  "name": "Scripted stand-in",
+  "description": "Canned answers, no model. For tests and for trying the site.",
+  "stage": 0,
+  "maxCostUsd": 0,
+  "seats": [
+    {
+      "agentId": "jon-snow",
+      "provider": "scripted",
+      "model": "scripted"
+    },
+    {
+      "agentId": "daenerys-targaryen",
+      "provider": "scripted",
+      "model": "scripted"
+    },
+    {
+      "agentId": "tyrion-lannister",
+      "provider": "scripted",
+      "model": "scripted"
+    },
+    {
+      "agentId": "grey-worm",
+      "provider": "scripted",
+      "model": "scripted"
+    },
+    {
+      "agentId": "judge-a-duty-and-right",
+      "provider": "scripted",
+      "model": "scripted"
+    },
+    {
+      "agentId": "judge-b-harm-and-liberty",
+      "provider": "scripted",
+      "model": "scripted"
+    },
+    {
+      "agentId": "judge-c-power-and-responsibility",
+      "provider": "scripted",
+      "model": "scripted"
+    }
+  ]
+}
