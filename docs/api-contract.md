@@ -13,7 +13,7 @@ JSON is camelCase, enums are the exact strings below, times are ISO 8601 UTC, mo
 | `GET /api/panels` | `Panel[]` |
 | `GET /api/trials` | `TrialSummary[]`, newest first |
 | `GET /api/trials/{id}` | `Trial`, or 404 |
-| `POST /api/trials` | Body `{ "panelId": string }`, header `X-Access-Code`. 202 with `{ "id": string }` and a `Location` header. 400 unknown or unusable panel, 401 code, 409 a trial is running, 429 daily limit or too many wrong codes, with `Retry-After` |
+| `POST /api/trials` | Body `{ "panelId": string }`, header `X-Access-Code`. 202 with `{ "id": string }` and a `Location` header. 400 unknown or unusable panel, 401 code, 409 a trial is running, 413 a body over 4 KB, 429 daily limit or too many wrong codes, with `Retry-After` |
 | `GET /api/trials/{id}/events` | Server-sent events, see below |
 | `GET /api/trials/{id}/protocol.md` | The protocol file, as an attachment. 409 while running |
 | `GET /api/trials/{id}/budget.json` | The budget file, as an attachment. 409 while running |
