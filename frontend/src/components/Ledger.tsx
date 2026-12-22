@@ -1,10 +1,14 @@
-import type { AgentProfile, Budget } from '../models/contract';
+import type { AgentProfile, Budget, ModelCall } from '../models/contract';
 import { formatCount, formatDuration, formatUsd, outcomeText } from '../utils/format';
+
+/** A paid provider that reported no cost may still have charged something. The stand-in never does. */
+const costUnknown = (call: ModelCall) => call.costSource === 'none' && call.provider !== 'scripted';
 
 export function Ledger({ budget, agents, scripted }: { budget: Budget; agents: AgentProfile[]; scripted: boolean }) {
   const { totals } = budget;
   const calls = budget.calls.toSorted((a, b) => a.startedAt.localeCompare(b.startedAt));
-  const listPrice = calls.some((c) => c.costSource === 'list-price-equivalent');
+  const atListPrice = calls.filter((c) => c.costSource === 'list-price-equivalent').length;
+  const someUnknown = calls.some(costUnknown);
   const name = (id: string) => agents.find((a) => a.id === id)?.name.split(':')[0] ?? id;
   return (
     <div className="ledger">
@@ -22,11 +26,13 @@ export function Ledger({ budget, agents, scripted }: { budget: Budget; agents: A
                   {call.servedModel ?? call.requestedModel}
                   {call.servedModel && call.servedModel !== call.requestedModel && ` (asked for ${call.requestedModel})`}, {formatDuration(call.durationMs)}
                 </span>
-                {call.outcome !== 'accepted' && <span className="call-problem">{outcomeText[call.outcome]}. {call.detail}</span>}
+                {(call.outcome !== 'accepted' || call.detail) && (
+                  <span className="call-problem">{call.outcome !== 'accepted' && `${outcomeText[call.outcome]}. `}{call.detail}</span>
+                )}
               </th>
               <td>{formatCount(call.inputTokens)}</td>
               <td>{formatCount(call.outputTokens)}</td>
-              <td>{formatUsd(call.costUsd)}</td>
+              <td>{costUnknown(call) ? 'unknown' : formatUsd(call.costUsd)}</td>
             </tr>
           ))}
         </tbody>
@@ -38,12 +44,12 @@ export function Ledger({ budget, agents, scripted }: { budget: Budget; agents: A
             </th>
             <td>{formatCount(totals.inputTokens)}</td>
             <td>{formatCount(totals.outputTokens)}</td>
-            <td>{formatUsd(totals.costUsd)}</td>
+            <td>{someUnknown && 'at least '}{formatUsd(totals.costUsd)}</td>
           </tr>
         </tfoot>
       </table>
       {scripted && <p>No model was called, so nothing was paid. The times and token numbers are stand-ins too.</p>}
-      {listPrice && <p>These calls were covered by a subscription. The cost is what they would have been at list price.</p>}
+      {atListPrice > 0 && <p>{atListPrice === calls.length ? 'These calls' : 'Some of these calls'} were covered by a subscription. Their cost is what they would have been at list price.</p>}
     </div>
   );
 }

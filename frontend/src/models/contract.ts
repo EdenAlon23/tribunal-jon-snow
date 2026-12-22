@@ -1,4 +1,4 @@
-// Mirrors docs/api-contract.md, version 1. Change it there first.
+// Mirrors docs/api-contract.md, version 1.1. Change it there first.
 
 export type Side = "defense" | "prosecution";
 export type Verdict = "JUSTIFIED" | "NOT JUSTIFIED";
@@ -24,14 +24,14 @@ export interface ChargeSheet {
 export interface AgentProfile {
   id: AgentId; role: "advocate" | "judge"; side: Side | null;
   name: string; tagline: string;
-  promptVersion: number; promptSha256: string; promptText: string; // the latest version, markdown without front matter
+  promptVersion: number; promptSha256: string; promptText: string; // the latest version, markdown without front matter; the hash is of this text
 }
 
 export interface Seat { agentId: AgentId; provider: Provider; model: string }
 export interface Panel {
   id: string; name: string; description: string; stage: number;
   maxCostUsd: number; seats: Seat[]; // seven, in the same order as agents
-  usable: boolean; // the server has what the panel's providers need
+  usable: boolean; // the server has what the panel's providers need; always false in a recording
 }
 
 export interface TrialSummary {
@@ -78,13 +78,13 @@ export interface ModelCall {
   startedAt: string; durationMs: number;
   inputTokens: number; cachedInputTokens: number; outputTokens: number;
   costUsd: number; costSource: "provider" | "list-price-equivalent" | "none";
-  outcome: CallOutcome; detail: string | null; // why it was not accepted
+  outcome: CallOutcome; detail: string | null; // why it was not accepted, or that an accepted call reported no cost
 }
 export interface Budget {
   trialId: string; currency: "USD"; maxCostUsd: number;
   calls: ModelCall[];
   byAgent: { agentId: AgentId; calls: number; inputTokens: number; outputTokens: number; costUsd: number }[];
-  totals: { calls: number; rejectedCalls: number; inputTokens: number; cachedInputTokens: number; outputTokens: number; costUsd: number; modelTimeMs: number; wallTimeMs: number };
+  totals: { calls: number; rejectedCalls: number; /* every call not accepted */ inputTokens: number; cachedInputTokens: number; outputTokens: number; costUsd: number; modelTimeMs: number; wallTimeMs: number };
 }
 
 export interface TrialEvent {

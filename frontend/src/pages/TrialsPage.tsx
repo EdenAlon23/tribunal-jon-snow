@@ -54,7 +54,7 @@ function TrialList({ trials }: { trials: TrialSummary[] }) {
         <li key={t.id}>
           <h2><Link to={`/trials/${t.id}`}>{t.panelName}, {formatDate(t.startedAt)}</Link></h2>
           {t.scripted && <ScriptedTag />}
-          <p>{statusText[t.status]}. {t.scripted ? 'No model was called.' : `${t.models.join(', ')}. ${formatUsd(t.totalCostUsd)}.`}</p>
+          <p>{statusText[t.status]}. {t.scripted ? 'No model was called.' : `${t.models.join(', ')}. Recorded cost ${formatUsd(t.totalCostUsd)}.`}</p>
         </li>
       ))}
     </ul>

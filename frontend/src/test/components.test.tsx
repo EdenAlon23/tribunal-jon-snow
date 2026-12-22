@@ -88,6 +88,29 @@ describe('ledger', () => {
   });
 });
 
+describe('ledger costs', () => {
+  const show = (calls: Partial<ModelCall>[], costUsd: number, scripted = false) => {
+    const full = calls.map((c, i) => ({
+      id: String(i), agentId: judgeIds[0], attempt: 1, provider: 'openrouter', requestedModel: 'm', servedModel: 'm', startedAt: `2026-12-22T09:00:0${i}Z`, durationMs: 1,
+      inputTokens: 1, cachedInputTokens: 0, outputTokens: 1, costUsd: 0, costSource: 'provider', outcome: 'accepted', detail: null, ...c,
+    }));
+    const budget = { calls: full, totals: { calls: full.length, rejectedCalls: 0, inputTokens: 1, cachedInputTokens: 0, outputTokens: 1, costUsd, modelTimeMs: 1, wallTimeMs: 1 } } as unknown as Budget;
+    render(<Ledger budget={budget} agents={agents} scripted={scripted} />);
+    return screen.getAllByRole('row').slice(1).map((r) => r.lastElementChild?.textContent);
+  };
+
+  it('AC-12 shows a cost nobody reported as unknown, with the reason, and the total as a lower bound', () => {
+    expect(show([{ costUsd: 0.25 }, { costSource: 'none', detail: 'The provider reported no cost.' }], 0.25)).toEqual(['$0.25', 'unknown', 'at least $0.25']);
+    screen.getByText('The provider reported no cost.');
+  });
+  it('shows a free or refused call as free', () => {
+    expect(show([{ costSource: 'provider' }], 0)).toEqual(['$0.00', '$0.00']);
+  });
+  it('AC-23 shows the scripted stand-in as free, because it is', () => {
+    expect(show([{ provider: 'scripted', costSource: 'none' }], 0, true)).toEqual(['$0.00', '$0.00']);
+  });
+});
+
 describe('starting a live trial', () => {
   const panels = [{ id: 'one', name: 'One model', description: 'All on one.', usable: true, maxCostUsd: 3 }, { id: 'two', name: 'Two', usable: false }] as Panel[];
 
