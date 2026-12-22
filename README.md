@@ -16,8 +16,9 @@ The three verdicts are printed side by side and never combined.
 | Stage | Run | Files |
 |---|---|---|
 | One model in all seven seats | `20261222-171726-one-model-c32d` | [protocol](runs/20261222-171726-one-model-c32d/protocol.md), [budget](runs/20261222-171726-one-model-c32d/budget.json) |
+| Two models: one for the advocates, another for the judges through OpenRouter | `20261222-175300-two-models-2be0` | [protocol](runs/20261222-175300-two-models-2be0/protocol.md), [budget](runs/20261222-175300-two-models-2be0/budget.json) |
 
-Next: two models, then several distinct models through OpenRouter.
+Next: several distinct models through OpenRouter. Why they are [free ones](docs/decisions/0001-free-models.md), and [what two runs can and cannot show](docs/decisions/0002-what-two-runs-can-show.md).
 
 ## Run it
 
