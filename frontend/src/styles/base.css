@@ -156,16 +156,16 @@ details p + p { margin-top: 0.4rem; }
 /* Ledger */
 .ledger table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .ledger caption { text-align: left; padding-bottom: 0.75rem; }
-.ledger th, .ledger td { padding: 0.65rem 0 0.65rem 1rem; text-align: right; vertical-align: top; }
+.ledger th, .ledger td { padding: 0.65rem 0 0 1rem; text-align: right; vertical-align: top; }
 .ledger td, .ledger thead th { overflow-wrap: normal; }
-.ledger th:first-child { padding-left: 0; text-align: left; font-weight: 400; }
-.ledger thead th { font-weight: 700; border-bottom: 3px solid var(--soot); vertical-align: bottom; }
-.ledger tbody tr + tr > * { border-top: 1px solid var(--ash); }
-.ledger tfoot > tr > * { border-top: 3px solid var(--soot); font-weight: 700; }
-.ledger .call-who, .ledger .call-model, .ledger .call-problem { display: block; }
-.ledger .call-who { font-weight: 700; }
-.ledger .call-model { color: var(--slate); font-size: 1.0625rem; font-weight: 400; }
-.ledger .call-problem { max-width: 56ch; font-size: 1.0625rem; }
+.ledger th:first-child { padding-left: 0; text-align: left; }
+.ledger thead th { padding-bottom: 0.4rem; border-bottom: 3px solid var(--soot); vertical-align: bottom; }
+.ledger td[colspan] { padding: 0 0 0.65rem; text-align: left; overflow-wrap: anywhere; }
+.ledger .call + .call > tr:first-child > * { border-top: 1px solid var(--ash); }
+.ledger tfoot tr:first-child > * { border-top: 3px solid var(--soot); font-weight: 700; }
+.ledger .call-model, .ledger .call-problem { display: block; font-size: 1.0625rem; }
+.ledger .call-model { color: var(--slate); }
+.ledger .call-problem { max-width: 56ch; }
 .ledger > p { margin-top: 1rem; }
 
 @media (max-width: 760px) {

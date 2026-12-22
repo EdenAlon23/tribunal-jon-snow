@@ -26,7 +26,7 @@ test('AC-18 a live trial is started with a code that is sent once and kept nowhe
   await start(page, access);
   await expect(page).toHaveURL(new RegExp(`/trials/${id}$`));
   await expect(page.locator('.verdict')).toHaveText(finalVerdicts);
-  await expect(page.locator('.ledger tbody tr')).toHaveCount(anyTrial.budget.calls.length);
+  await expect(page.locator('.ledger .call')).toHaveCount(anyTrial.budget.calls.length);
 
   const kept = await page.evaluate(() => [
     ...Object.entries({ ...localStorage }).flat(), ...Object.entries({ ...sessionStorage }).flat(),
@@ -170,7 +170,7 @@ test.describe('AC-22 when the event stream drops', () => {
       },
     });
     await page.goto(`/trials/${id}`);
-    await expect(page.locator('.ledger tbody tr')).toHaveCount(anyTrial.budget.calls.length, { timeout: 10_000 });
+    await expect(page.locator('.ledger .call')).toHaveCount(anyTrial.budget.calls.length, { timeout: 10_000 });
     await expect(page.locator('.connection')).toHaveCount(0);
   });
 });

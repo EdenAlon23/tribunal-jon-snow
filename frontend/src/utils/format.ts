@@ -11,11 +11,12 @@ export function formatUsd(n: number): string {
   return `$${n.toFixed(n === 0 || n >= 0.1 ? 2 : 4)}`;
 }
 
+/** The number and its unit are held together, so that a line never starts with a lone "s". */
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000);
-  if (ms > 0 && seconds === 0) return 'under 1 s';
-  if (seconds < 60) return `${seconds} s`;
-  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  if (ms > 0 && seconds === 0) return 'under 1\u00a0s';
+  if (seconds < 60) return `${seconds}\u00a0s`;
+  return `${Math.floor(seconds / 60)}\u00a0min ${seconds % 60}\u00a0s`;
 }
 
 export function formatClock(ms: number): string {

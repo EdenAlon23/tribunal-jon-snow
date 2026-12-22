@@ -98,7 +98,7 @@ describe('ledger costs', () => {
     }));
     const budget = { calls: full, totals: { calls: full.length, rejectedCalls: 0, inputTokens: 1, cachedInputTokens: 0, outputTokens: 1, costUsd, modelTimeMs: 1, wallTimeMs: 1 } } as unknown as Budget;
     render(<Ledger budget={budget} agents={agents} scripted={scripted} />);
-    return screen.getAllByRole('row').slice(1).map((r) => r.lastElementChild?.textContent);
+    return screen.getAllByRole('rowheader').map((h) => h.parentElement?.lastElementChild?.textContent);
   };
 
   it('AC-12 shows a cost nobody reported as unknown, with the reason, and the total as a lower bound', () => {

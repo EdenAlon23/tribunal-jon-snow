@@ -88,7 +88,7 @@ describe('markdown', () => {
 describe('format', () => {
   it('writes money, time and clock plainly', () => {
     expect([formatUsd(0), formatUsd(0.0123), formatUsd(1.5)]).toEqual(['$0.00', '$0.0123', '$1.50']);
-    expect([formatDuration(400), formatDuration(21_400), formatDuration(75_200)]).toEqual(['under 1 s', '21 s', '1 min 15 s']);
+    expect([formatDuration(400), formatDuration(21_400), formatDuration(75_200)].map((t) => t.replaceAll('\u00a0', ' '))).toEqual(['under 1 s', '21 s', '1 min 15 s']);
     expect(formatClock(65_000)).toBe('1:05');
   });
 });
