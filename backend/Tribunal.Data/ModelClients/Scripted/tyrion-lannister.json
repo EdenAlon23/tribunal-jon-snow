@@ -1,0 +1,30 @@
+{
+  "position": "The killing was justified, because every other way of stopping a ruler with a dragon was likely to fail, and failure would have been paid for in cities.",
+  "arguments": [
+    {
+      "title": "Look at the pattern, not the speech alone",
+      "point": "A city surrendered and was burned. Surrendered soldiers were executed on her authority. Then came a public promise to free other lands in the same way. Three signs that point in one direction are more than a mood.",
+      "facts": ["F2", "F3", "F4"]
+    },
+    {
+      "title": "The alternatives do not survive a second look",
+      "point": "Arrest her with what? Every soldier in the city answered to her, and so did Drogon. Pleading had been tried and, as Jon understood it, refused. Leaving would have saved Jon's conscience and nobody else.",
+      "facts": ["F1", "F5"]
+    },
+    {
+      "title": "He had little to gain",
+      "point": "Jon had a claim to the throne and had said many times that he did not want it. He killed someone he loved. That is a poor plan for an ambitious man.",
+      "facts": ["F7"]
+    }
+  ],
+  "strongestPointAgainst": {
+    "objection": "I had every reason to want her gone. I was her prisoner, and I am the one who warned Jon.",
+    "answer": "Discount my warning as much as you like. Jon had seen the city and heard the speech himself. My words told him what his own eyes had already shown him."
+  },
+  "doubt": "How soon the next attack would have come. If it was months away, there was room to try something short of killing.",
+  "guesses": [
+    { "claim": "More cities would have been attacked within a short time.", "basedOn": ["F2", "F4"] },
+    { "claim": "Her armies would have stayed loyal to her against any attempt to arrest her.", "basedOn": ["F1"] }
+  ],
+  "closing": "I advised her, and I failed, so weigh my words with care. Then weigh the choices as Jon had them. He could trust that she would stop, with nothing to support it. He could resist her openly and very likely lose. Or he could end it at the price of one life, his honour and an uncertain peace. None of these was good. He chose the one that asked the least of people who had no voice in that room."
+}

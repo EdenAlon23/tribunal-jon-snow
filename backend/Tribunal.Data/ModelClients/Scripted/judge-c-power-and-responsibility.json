@@ -1,0 +1,26 @@
+{
+  "verdict": "NOT JUSTIFIED",
+  "mainPrinciple": "Violence can stop something, but it cannot create legitimate power. Whoever uses it must leave room for others to speak and judge, and must answer for it.",
+  "reasons": [
+    {
+      "reason": "Daenerys was replacing power with terror. A city that had surrendered was destroyed, and those who lived there had no say in what was called their liberation. That is a grave charge against her, and it is why the case is close.",
+      "facts": ["F2", "F4"]
+    },
+    {
+      "reason": "Jon answered with the same kind of act: one hand, a closed room, nobody consulted. Those who had suffered most had no more voice in this decision than in hers.",
+      "facts": ["F3", "F6"]
+    },
+    {
+      "reason": "He did see the city for himself and he pleaded for mercy, so he did not merely obey Tyrion. But he brought his judgment to no one else before it became final.",
+      "facts": ["F3", "F5"]
+    }
+  ],
+  "strongestObjection": {
+    "objection": "There was no public space left in which to act. She had closed it, and only stopping her could open it again.",
+    "answer": "It was badly damaged, but there were still people: soldiers, advisers and survivors. To speak openly to any of them would have been dangerous. It would also have been the first political act since the bells."
+  },
+  "doubt": "I assume that others could still have been drawn into an open refusal. If nobody was free to join one, a single limited act may have been the only one left.",
+  "guesses": [
+    { "claim": "Some of those around her might have joined an open refusal.", "basedOn": ["F3", "F5"] }
+  ]
+}

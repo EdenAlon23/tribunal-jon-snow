@@ -1,0 +1,26 @@
+{
+  "verdict": "NOT JUSTIFIED",
+  "mainPrinciple": "A rule for action must be one that everyone could follow. A rule that lets a trusted person secretly kill a ruler over expected wrongs would destroy the trust it depends on.",
+  "reasons": [
+    {
+      "reason": "Jon's rule was roughly this: when I am convinced that someone powerful will do great harm, I may use their trust in me to kill them. If everyone followed it, no such trust could exist, and each side in a conflict could claim the same right.",
+      "facts": ["F6", "F7"]
+    },
+    {
+      "reason": "She was not attacking when she was killed. The harm he feared lay ahead, so this was closer to one person's sentence on another than to defense against an attack under way.",
+      "facts": ["F4", "F6"]
+    },
+    {
+      "reason": "The collapse of institutions explains why there was no court. It does not turn one man into one. He owed her at least an open refusal and a warning before force.",
+      "facts": ["F5", "F6"]
+    }
+  ],
+  "strongestObjection": {
+    "objection": "A duty to protect the innocent also binds everyone, and she had just shown that surrender did not protect them.",
+    "answer": "That duty is real, and it makes this a hard case. It required Jon to resist her, even at great cost to himself. It did not make deceit and a private execution the first means he was free to choose."
+  },
+  "doubt": "I assume that some form of open resistance was possible. If every open act would have led at once to another massacre, the case moves close to defense of others.",
+  "guesses": [
+    { "claim": "Open refusal by Jon would not have caused an immediate massacre.", "basedOn": ["F5", "F7"] }
+  ]
+}

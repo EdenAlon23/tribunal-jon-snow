@@ -1,6 +1,6 @@
 # Tribunal specification
 
-Version 1, 22 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
+Version 4, 22 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
 
 The charge sheet, [case/TRB-JS-001/charge-sheet.json](../case/TRB-JS-001/charge-sheet.json), is the specification of the *case*: what is agreed, what is open, what counts as evidence and which verdicts exist. This file is the specification of the *system* that tries it.
 
@@ -29,20 +29,20 @@ Each one is checkable, yes or no. The test that proves it carries the id in its 
 
 - **AC-06** An argument is accepted only with a position, exactly three points that each cite at least one real fact id, an objection with its answer, a doubt, and a closing of 1 to 120 words.
 - **AC-07** A ruling is accepted only with the exact verdict `JUSTIFIED` or `NOT JUSTIFIED`, a principle, at least two reasons that each cite at least one real fact id, an objection with its answer, and a doubt.
-- **AC-08** Guesses are listed separately with the facts behind them, and shown as guesses.
+- **AC-08** Guesses are listed separately, each with at least one fact behind it, and shown as guesses. The list may be empty.
 - **AC-09** Prose, invalid JSON, a missing field, an empty reply, a cut-off reply and a timeout are all rejected. The call is retried from scratch, three attempts at most, and every attempt is logged with its cost.
 - **AC-10** If an advocate fails three times the trial ends as `failed`, because judges must hear all four. If a judge fails three times the others still stand, the trial ends as `incomplete`, and the protocol says in that judge's column that no verdict was recorded. An invalid ruling is never stored.
 
 ### The record
 
-- **AC-11** Every trial records the charge sheet version, the panel, and for every agent the prompt version and the SHA-256 of its text.
-- **AC-12** Every model call, failed attempts included, is stored with the requested model, the model that served it, tokens in and out, cost, duration and outcome.
+- **AC-11** Every trial records the charge sheet version, the panel, and for every agent the prompt version and the SHA-256 of the text the model was given.
+- **AC-12** Every model call, failed attempts included, is stored with the requested model, the model that served it, tokens in and out, cost, duration and outcome. A call that was cut off because the trial was stopped is stored too, as an error. A run stopped from the command line still writes its two files.
 - **AC-13** The budget's totals equal the sum of its calls.
 - **AC-14** A charge sheet with no defendant, act, question, facts, or with other verdicts than the two allowed, is refused before any model is called.
 
 ### Money and safety
 
-- **AC-15** Every panel has a cost ceiling. The trial stops before a call when what it has spent has reached the ceiling.
+- **AC-15** Every panel has a cost ceiling. The trial stops before a call when what it has spent has reached the ceiling. Agents in a round run side by side, so a trial can pass the ceiling by the calls already in flight, four at most. When a call to a paid provider ends without a known cost, for example a timeout, its cost stays recorded as unknown and one seventh of the ceiling, one seat's share, counts towards the ceiling. A request the provider turns away with an HTTP error in the 400s or a 503 was never answered and costs nothing. The scripted stand-in costs nothing and has no ceiling.
 - **AC-16** Starting a trial over HTTP needs the access code. A wrong or missing code gets 401 and calls no model. With no code configured, nobody can start one.
 - **AC-17** At most one trial runs at a time over HTTP, and at most a configured number a day.
 - **AC-18** No key or access code reaches the browser bundle, a log line or a stored record.
@@ -98,3 +98,6 @@ Each stage is a file in [config/panels](../config/panels), and every stage's pro
 | Version | Date | What changed, and what showed it was needed |
 |---|---|---|
 | 1 | 2026-12-22 | First version, from the asset pack and the course page |
+| 2 | 2026-12-22 | Building the engine showed four gaps: a ceiling of zero blocked the scripted panel, parallel calls can overshoot a ceiling, "its text" did not say whether the hash covers the front matter, and nothing said a guess needs a fact |
+| 3 | 2026-12-22 | A fresh review of the backend ([findings](reviews/2026-12-22-turn-1-backend.md)) sent 12 calls past a ceiling of 0.01 because timeouts counted as free, and stopped a trial whose calls then had no record. AC-12 and AC-15 now say what happens |
+| 4 | 2026-12-22 | First probes of free models on OpenRouter: three of four answered 429 again and again. Under version 3 seven such refusals would use up the ceiling although nothing ran. AC-15 now counts them as nothing |

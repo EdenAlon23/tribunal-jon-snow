@@ -18,7 +18,7 @@ class Rules(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.git("init", "-q")
-        self.write("prompts/judges/a/v1.md", "a prompt")
+        self.write("prompts/judges/a/v1.md", "---\nversion: 1\n---\n\na prompt\n")
         sha = hashlib.sha256(b"a prompt").hexdigest()
         self.write("runs/r1/protocol.md", f"prompt {sha}")
         self.budget = {"calls": [{"inputTokens": 3, "outputTokens": 2, "costUsd": 0.5}] * 2,

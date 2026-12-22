@@ -60,10 +60,16 @@ def check_verdicts_apart(root):
     return out
 
 
+def prompt_sha(path):
+    """The hash the engine records: the text the model gets, without the front matter."""
+    text = path.read_text(encoding="utf8").replace("\r\n", "\n")
+    return hashlib.sha256(re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S).strip().encode()).hexdigest()
+
+
 def check_runs(root):
     """Each run is two files, its totals add up, and its prompts still have the text it used."""
     out, runs = [], root / "runs"
-    known = {hashlib.sha256(p.read_bytes()).hexdigest() for p in (root / "prompts").glob("*/*/v*.md")}
+    known = {prompt_sha(p) for p in (root / "prompts").glob("*/*/v*.md")}
     for run in sorted(p for p in runs.glob("*") if p.is_dir()):
         names = {p.name for p in run.iterdir()}
         if names != RUN_FILES:
