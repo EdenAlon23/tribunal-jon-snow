@@ -166,6 +166,9 @@
 .ledger-block .onward { margin-top: 2.5rem; }
 .ledger-block .aisle { margin-bottom: 1rem; }
 
+/* Keeps whatever gets the focus clear of the bar. */
+html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
+
 /* The way in short, always at hand */
 .guide-bar {
   position: sticky;

@@ -1,11 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 export function Layout() {
   const { pathname } = useLocation();
   const inTour = pathname.startsWith('/tour');
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(pathname);
+  // The tour places the view and the focus itself. Elsewhere a new page starts at its top, for the keyboard too.
   useEffect(() => {
-    if (!inTour) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    if (inTour) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    main.current?.focus({ preventScroll: true });
   }, [pathname, inTour]);
 
   return (
@@ -20,7 +27,7 @@ export function Layout() {
           <NavLink to="/how-it-was-built">How it was built</NavLink>
         </nav>
       </header>
-      <main id="main" tabIndex={-1}><Outlet /></main>
+      <main ref={main} id="main" tabIndex={-1}><Outlet /></main>
       {!inTour && (
         <footer className="site-footer">
           <p>A course project. The characters and events come from the television series Game of Thrones. This site has no link to its makers and uses no images, logo, lettering or music from it.</p>
