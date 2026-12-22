@@ -17,3 +17,21 @@ Its answer: changes needed before merging. Judge isolation, separate verdicts an
 | 9 | A body over 30 MB gives 500 instead of 413 | Executed | Fix |
 
 Not checked: the site, which is not in this diff.
+
+## What came of it
+
+All nine were fixed the same day, each with a test that was red before the fix or when the fix was broken on purpose.
+
+| # | Commit |
+|---|---|
+| 1 | `c69b5b9`, then `e80be56` for refused requests |
+| 2 | `65c1e11` |
+| 3 | `64deb69` |
+| 4 | `81d328a` |
+| 5 | `f441192` |
+| 6 | `317ae71` |
+| 7 | `d9fd953` |
+| 8 | `25fe135` |
+| 9 | `82ae554` |
+
+Known and left: closing the terminal window is not handled, `kill -9` leaves an empty run folder, and the server must run as a single instance.
