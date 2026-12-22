@@ -185,7 +185,7 @@ public class TrialEngineTests
         var model = new FakeModel((request, attempt, _) => request.AgentId == "judge-b-harm-and-liberty" && attempt == 1
             ? new TaskCompletionSource<ModelReply>().Task
             : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
-        var trial = await Given.TrialAsync(model, timeout: TimeSpan.FromMilliseconds(300));
+        var trial = await Given.TrialAsync(model, timeout: TimeSpan.FromMilliseconds(300), cleanUp: TimeSpan.FromMilliseconds(50));
 
         Assert.Equal(TrialStatus.Completed, trial.Status);
         Assert.Equal([CallOutcome.Timeout, CallOutcome.Accepted], trial.Budget.Calls.Where(call => call.AgentId == "judge-b-harm-and-liberty").Select(call => call.Outcome));
@@ -397,6 +397,30 @@ public class TrialEngineTests
         Assert.Equal(4, trial.Arguments.Count);
         Assert.Equal([RulingState.Recorded, RulingState.NotRecorded, RulingState.NotRecorded], trial.Rulings.Select(slot => slot.State));
         Assert.Equal(7, trial.Budget.Totals.Calls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_call_that_is_cut_off_gets_a_moment_to_clean_up(bool stopped)
+    {
+        var cleaned = 0;
+        var model = new FakeModel(async (_, _, token) =>
+        {
+            try
+            {
+                return await Never(token);
+            }
+            finally
+            {
+                await Task.Delay(200, CancellationToken.None); // as when a process has to be ended
+                Interlocked.Increment(ref cleaned);
+            }
+        });
+        using var stop = new CancellationTokenSource(stopped ? TimeSpan.FromMilliseconds(100) : Timeout.InfiniteTimeSpan);
+        await Given.TrialAsync(model, timeout: stopped ? null : TimeSpan.FromMilliseconds(100), stop: stop.Token);
+
+        Assert.Equal(model.Requests.Count, cleaned);
     }
 
     private static Task<ModelReply> Never(CancellationToken token) =>

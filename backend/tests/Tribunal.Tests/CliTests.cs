@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Tribunal.Cli;
 using Tribunal.Core;
@@ -151,5 +152,69 @@ public sealed class CliTests : IDisposable
         Assert.Equal(2, await CliAsync(args));
         Assert.NotEmpty(_errors.ToString());
         Assert.Empty(_output.ToString());
+    }
+}
+
+/// <summary>Runs the real program, because the fault this guards against was in how the process ends. Not for Windows.</summary>
+[System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+public sealed class CliProcessTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("tribunal-cli-process-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private string Folder(string name) => Directory.CreateDirectory(Path.Combine(_folder, name)).FullName;
+
+    private static bool IsAlive(string pid) =>
+        Directory.Exists($"/proc/{pid}") && !File.ReadAllText($"/proc/{pid}/stat").Contains(") Z ");
+
+    [Theory]
+    [InlineData("INT")]
+    [InlineData("TERM")]
+    public async Task AC12_A_signal_ends_every_claude_process_and_still_leaves_the_two_files(string signal)
+    {
+        var (bin, pids, temp, runs) = (Folder("bin"), Folder("pids"), Folder("temp"), Folder("runs"));
+        var claude = Path.Combine(bin, "claude");
+        File.WriteAllText(claude, $"""
+            #!/bin/bash
+            sleep 300 &
+            touch '{pids}'/$! '{pids}'/$$
+            wait
+            """.Replace("\r", ""));
+        File.SetUnixFileMode(claude, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        var start = new ProcessStartInfo("dotnet") { WorkingDirectory = Given.Root, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var argument in new[] { typeof(Commands).Assembly.Location, "run", "--panel", "one-model", "--out", runs }) start.ArgumentList.Add(argument);
+        start.Environment["PATH"] = $"{bin}{Path.PathSeparator}{Environment.GetEnvironmentVariable("PATH")}";
+        start.Environment["TMPDIR"] = temp;
+        using var cli = Process.Start(start)!;
+        try
+        {
+            var output = cli.StandardOutput.ReadToEndAsync();
+            var errors = cli.StandardError.ReadToEndAsync();
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            while (Directory.GetFiles(pids).Length < 8) await Task.Delay(50, limit.Token); // four advocates, each a shell and its child
+            Assert.Equal(4, Directory.GetDirectories(temp, "tribunal-*").Length);
+
+            using (var kill = Process.Start("kill", [$"-{signal}", cli.Id.ToString()])) await kill.WaitForExitAsync(limit.Token);
+            await cli.WaitForExitAsync(limit.Token);
+
+            Assert.DoesNotContain(Directory.GetFiles(pids).Select(file => Path.GetFileName(file)), IsAlive);
+            Assert.Empty(Directory.GetDirectories(temp, "tribunal-*"));
+            Assert.Equal((130, ""), (cli.ExitCode, await errors));
+            var run = Assert.Single(Directory.GetDirectories(runs));
+            Assert.Contains("The trial was stopped before it was over.", File.ReadAllText(Path.Combine(run, "protocol.md")));
+            Assert.Contains("\"calls\": 4,", File.ReadAllText(Path.Combine(run, "budget.json")));
+            Assert.Contains("Status: failed.", await output);
+        }
+        finally
+        {
+            if (!cli.HasExited) cli.Kill(entireProcessTree: true);
+            foreach (var pid in Directory.GetFiles(pids).Select(file => Path.GetFileName(file)).Where(IsAlive))
+            {
+                using var left = Process.GetProcessById(int.Parse(pid));
+                left.Kill();
+            }
+        }
     }
 }

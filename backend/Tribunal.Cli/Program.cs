@@ -1,15 +1,19 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Tribunal.Cli;
 using Tribunal.Core;
 using Tribunal.Data.ModelClients;
 using Tribunal.Services;
 
 using var stop = new CancellationTokenSource();
-Console.CancelKeyPress += (_, pressed) =>
+void Stop(PosixSignalContext signal)
 {
-    pressed.Cancel = true; // so that a running claude process is ended too
+    signal.Cancel = true; // so that running claude processes are ended and the files are written
     stop.Cancel();
-};
+}
+
+using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
 
 var seconds = Environment.GetEnvironmentVariable("Tribunal__CallTimeoutSeconds");
 var options = seconds is null ? new TrialOptions() : new TrialOptions { CallTimeout = TimeSpan.FromSeconds(double.Parse(seconds, CultureInfo.InvariantCulture)) };

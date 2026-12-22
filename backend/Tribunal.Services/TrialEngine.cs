@@ -6,6 +6,9 @@ namespace Tribunal.Services;
 public sealed record TrialOptions
 {
     public TimeSpan CallTimeout { get; init; } = TimeSpan.FromSeconds(180);
+
+    /// <summary>How long a call that was cut off may take to clean up, such as ending its process.</summary>
+    public TimeSpan CleanUpTime { get; init; } = TimeSpan.FromSeconds(5);
 }
 
 /// <summary>A trial that has been checked and may start. Only <see cref="TrialEngine.Prepare"/> makes one.</summary>
@@ -192,10 +195,12 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
 
             using var timeout = new CancellationTokenSource(engine.Options.CallTimeout, engine.Clock);
             using var either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+            Task<ModelReply>? asking = null;
             try
             {
                 // WaitAsync: a client that ignores the token must not be able to hang the trial.
-                var reply = await engine._clients[seat.Provider].AskAsync(request, either.Token).WaitAsync(either.Token);
+                asking = engine._clients[seat.Provider].AskAsync(request, either.Token);
+                var reply = await asking.WaitAsync(either.Token);
                 var result = reply.Unusable is null ? check(reply.Text) : new Checked<T>(null, reply.Unusable);
                 return result.Answer is null
                     ? (null, Call(reply.ServedModel, reply.Usage, CallOutcome.Rejected, result.Problem))
@@ -203,7 +208,9 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeout.IsCancellationRequested)
             {
-                return (null, Call(null, ModelUsage.None, CallOutcome.Timeout, $"No answer came within {engine.Options.CallTimeout.TotalSeconds:0.###} seconds. What it cost is unknown."));
+                var call = Call(null, ModelUsage.None, CallOutcome.Timeout, $"No answer came within {engine.Options.CallTimeout.TotalSeconds:0.###} seconds. What it cost is unknown.");
+                await CleanUpAsync(asking);
+                return (null, call);
             }
             catch (ModelCallException exception)
             {
@@ -211,12 +218,31 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             }
             catch (Exception) when (cancellationToken.IsCancellationRequested)
             {
-                return (null, Call(null, ModelUsage.None, CallOutcome.Error, "The trial was stopped. What it cost is unknown."));
+                var call = Call(null, ModelUsage.None, CallOutcome.Error, "The trial was stopped. What it cost is unknown.");
+                await CleanUpAsync(asking);
+                return (null, call);
             }
             catch (Exception)
             {
                 // The text of an unknown exception could hold anything, so it is not recorded.
                 return (null, Call(null, ModelUsage.None, CallOutcome.Error, "The call failed before an answer came."));
+            }
+        }
+
+        /// <summary>
+        /// Waits a moment for a client that was told to stop. It may still have a process to end, and the program
+        /// may be over as soon as the trial is.
+        /// </summary>
+        private async Task CleanUpAsync(Task? asking)
+        {
+            if (asking is null) return;
+            try
+            {
+                await asking.WaitAsync(engine.Options.CleanUpTime, engine.Clock);
+            }
+            catch (Exception)
+            {
+                // It was cut off, so how it ended says nothing. A client that does not end in time is left behind.
             }
         }
 
