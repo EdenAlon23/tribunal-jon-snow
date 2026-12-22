@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { relatesVerdicts } from '../src/test/relations';
+import { halts } from '../src/utils/halts';
 import { anyTrial, caseFile, cors, record, server } from './support';
 
 const verdicts = (page: import('@playwright/test').Page) => page.getByRole('list', { name: 'The three verdicts' }).getByRole('listitem');
@@ -24,17 +26,21 @@ test('AC-20 on a phone all three verdicts fit the first screen', async ({ page }
   await expect(verdicts(page).nth(2)).toBeInViewport({ ratio: 1 });
 });
 
-test('AC-05 no page relates the verdicts to each other', async ({ page }) => {
-  for (const path of [`/trials/${anyTrial.id}`, '/tour/the-hall', '/trials', '/']) {
+test('AC-05 no page relates the verdicts to each other, in its text, its title or its labels', async ({ page }) => {
+  for (const path of ['/', ...halts.map((h) => `/tour/${h.slug}`), '/trials', `/trials/${anyTrial.id}`, '/agents', '/how-it-was-built']) {
     await page.goto(path);
     await expect(page.getByRole('heading').first()).toBeVisible();
     await page.waitForLoadState('networkidle');
-    // What the site itself says. The agents' own words and the log may use any number.
-    const text = await page.locator('main').evaluate((main) => {
-      main.querySelectorAll('.reasons-row, .verdict-reason, .event-log, .argument, .ledger, .advocate, .charge').forEach((e) => e.remove());
-      return (main as HTMLElement).innerText;
+    const said = await page.evaluate(() => {
+      const attributes = ['title', 'alt', 'aria-label', 'aria-description', 'aria-valuetext', 'placeholder'];
+      const labels = [...document.querySelectorAll('*')].flatMap((e) => attributes.map((name) => e.getAttribute(name) ?? ''));
+      // The agents' own words, the case, the prompts and the log may use any number. Everything else is the site speaking.
+      document.querySelectorAll('.reasons-row, .verdict-reason, .event-log, .argument, .advocate .room, .charge, .prompt, .record, .chamber, .ledger tbody').forEach((e) => e.remove());
+      return [document.title, ...labels, document.body.innerText].join('\n');
     });
-    expect(text).not.toMatch(/majority|unanimous|\b(two|2|three|3|one|1) (of|out of|to) (the )?(three|3|two|2|one|1|zero|0)\b|final (verdict|result)|the court (finds|rules)/i);
+    // Names of models and panels hold digits that mean nothing here.
+    const names = [anyTrial.panelName, ...anyTrial.models];
+    expect(relatesVerdicts(names.reduce((text, name) => text.replaceAll(name, ''), said)), path).toEqual([]);
   }
 });
 

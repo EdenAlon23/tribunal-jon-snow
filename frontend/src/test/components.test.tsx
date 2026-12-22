@@ -6,6 +6,7 @@ import { Ledger } from '../components/Ledger';
 import { StartTrialForm } from '../components/StartTrialForm';
 import { Verdicts } from '../components/Verdicts';
 import type { AgentProfile, Argument, Budget, ModelCall, Panel, Ruling, RulingSlot } from '../models/contract';
+import { relatesVerdicts } from './relations';
 import { startProblem } from '../utils/startProblem';
 import { judgeIds } from '../utils/trialState';
 
@@ -34,7 +35,8 @@ describe('verdicts', () => {
 
   it('AC-05 does not call it agreement when all three are the same', () => {
     const { container } = render(<Verdicts status="completed" agents={agents} slots={[0, 1, 2].map((i) => recorded(ruling(i, 'JUSTIFIED')))} />);
-    expect(container.textContent).not.toMatch(/all|agree|unanim|three/i);
+    const said = [...container.querySelectorAll('*')].flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').concat(e.getAttribute('aria-label') ?? '', e.getAttribute('title') ?? ''));
+    expect(relatesVerdicts(said.join('\n'))).toEqual([]);
   });
 
   it('AC-10 says in the judge\'s own column that no verdict was recorded, and why', () => {
@@ -135,13 +137,26 @@ describe('a start without a clear answer', () => {
   });
 });
 
+describe('the words AC-05 forbids', () => {
+  it.each([
+    '2-1', '2–1', '3 : 0', '2/3', 'Two judges found him justified', 'The judges disagree', 'The judges agreed', 'A split tribunal', '2 of 3', 'two to one', 'Two out of three',
+    'Three judges found', 'All three verdicts', 'Both rulings', 'Most judges', 'No judge found it justified', 'By a majority', 'Overall', 'The final verdict', 'The court finds', 'Not all judges agree',
+  ])('AC-05 catches "%s"', (claim) => {
+    expect(relatesVerdicts(`Finished. ${claim}. 22 December 2026.`)).not.toEqual([]);
+  });
+
+  it.each(['Three verdicts', 'The three verdicts', 'Three judges.', 'Show agreed fact F2', 'What is agreed', '22 December 2026', 'Judge A ruled'])('leaves "%s" alone', (name) => {
+    expect(relatesVerdicts(name)).toEqual([]);
+  });
+});
+
 describe('the source', () => {
   it('AC-05 has no name for a combined result', async () => {
     const files = import.meta.glob('../{components,pages,services,models,utils,styles}/**/*.{ts,tsx,css}', { query: '?raw', import: 'default' });
     const names = Object.keys(files).filter((f) => !f.includes('.test.'));
     expect(names.length).toBeGreaterThan(20);
     for (const name of names) {
-      expect(readFileSync(name.replace('../', 'src/'), 'utf8'), name).not.toMatch(/majority|unanim|overall|tally|score|consensus|verdictCount/i);
+      expect(readFileSync(name.replace('../', 'src/'), 'utf8'), name).not.toMatch(/majority|minority|unanim|overall|tally|score|consensus|dissent|(?:verdict|ruling)s?(?:Count|Total|Split|Sum|Tie)|(?:count|total|sum|split|combine)d?(?:Of|The)?(?:Verdict|Ruling)|judgesAgree|disagrees|split-|agreement-/i);
     }
   });
 });
