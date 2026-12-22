@@ -51,6 +51,9 @@ public static class Given
     public static readonly string Root = CaseLoader.FindRoot(AppContext.BaseDirectory);
     public static readonly Docket Docket = CaseLoader.Load(Root);
 
+    /// <summary>The provider said that the call cost nothing, which is not the same as saying nothing.</summary>
+    public static readonly ModelUsage NoCharge = new(1, 0, 1, 0m, CostSource.Provider);
+
     public static PanelDefinition PaidPanel(decimal maxCost = 1m) => new(
         "test-panel", "Test panel", "For tests.", 2, maxCost,
         [.. Agents.All.Select(agent => new Seat(agent.Id, Provider.OpenRouter, "maker/model"))]);

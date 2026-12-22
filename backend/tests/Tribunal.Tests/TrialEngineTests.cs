@@ -49,7 +49,7 @@ public class TrialEngineTests
         {
             if (request.AgentId == "grey-worm") await Task.Delay(50, token);
             var text = request.AgentId == "grey-worm" && attempt == 1 ? Prose : Given.Answer(request.AgentId).ToJsonString();
-            return new ModelReply(text, null, ModelUsage.None);
+            return new ModelReply(text, null, Given.NoCharge);
         });
         var notebook = new Notebook();
         await Given.TrialAsync(model, notebook: notebook);
@@ -120,7 +120,7 @@ public class TrialEngineTests
         var model = new FakeModel(async (request, _, token) =>
         {
             if (Agents.Get(request.AgentId).Role == AgentRole.Advocate) await Task.Delay(20 * (4 - Agents.Order(request.AgentId)), token);
-            return new ModelReply(Given.Answer(request.AgentId, Given.Marker(request.AgentId)).ToJsonString(), null, ModelUsage.None);
+            return new ModelReply(Given.Answer(request.AgentId, Given.Marker(request.AgentId)).ToJsonString(), null, Given.NoCharge);
         });
         await Given.TrialAsync(model);
 
@@ -170,7 +170,7 @@ public class TrialEngineTests
     public async Task AC09_A_cut_off_reply_is_refused_even_when_it_reads_well()
     {
         var model = new FakeModel((request, attempt, _) => Task.FromResult(new ModelReply(
-            Given.Answer(request.AgentId).ToJsonString(), null, ModelUsage.None,
+            Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge,
             Unusable: request.AgentId == "grey-worm" && attempt == 1 ? "The reply was cut off." : null)));
         var trial = await Given.TrialAsync(model);
 
@@ -184,7 +184,7 @@ public class TrialEngineTests
     {
         var model = new FakeModel((request, attempt, _) => request.AgentId == "judge-b-harm-and-liberty" && attempt == 1
             ? new TaskCompletionSource<ModelReply>().Task
-            : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, ModelUsage.None)));
+            : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
         var trial = await Given.TrialAsync(model, timeout: TimeSpan.FromMilliseconds(300));
 
         Assert.Equal(TrialStatus.Completed, trial.Status);
@@ -261,9 +261,9 @@ public class TrialEngineTests
     [Fact]
     public async Task AC12_An_unknown_error_is_recorded_without_its_text()
     {
-        var model = new FakeModel((request, attempt, _) => attempt == 1
+        var model = new FakeModel((request, attempt, _) => request.AgentId == "jon-snow" && attempt == 1
             ? throw new InvalidOperationException("sk-secret-in-a-message")
-            : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, ModelUsage.None)));
+            : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
         var trial = await Given.TrialAsync(model);
 
         Assert.Equal(TrialStatus.Completed, trial.Status);
@@ -309,6 +309,44 @@ public class TrialEngineTests
         Assert.Equal(4, model.Requests.Count);
         Assert.Equal(TrialStatus.Incomplete, trial.Status);
         Assert.All(trial.Rulings, slot => Assert.Contains("cost ceiling", slot.Reason));
+    }
+
+    [Fact]
+    public async Task AC15_Seven_calls_of_unknown_cost_use_up_the_ceiling_and_stay_unknown_in_the_record()
+    {
+        // Four arguments and two rulings arrive without a cost. Judge C then loses the seventh share.
+        var model = new FakeModel(async (request, _, token) =>
+        {
+            if (request.AgentId != "judge-c-power-and-responsibility") return new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, ModelUsage.None);
+            await Task.Delay(100, token);
+            return new ModelReply(Prose, null, ModelUsage.None);
+        });
+        var trial = await Given.TrialAsync(model, Given.PaidPanel(maxCost: 2m)); // seven rounded sevenths of 2 are less than 2
+
+        Assert.Equal(7, model.Requests.Count);
+        Assert.Contains("cost ceiling", trial.Rulings[2].Reason);
+        Assert.Equal(0m, trial.TotalCostUsd);
+        Assert.All(trial.Budget.Calls, call => Assert.Equal((0m, CostSource.None), (call.CostUsd, call.CostSource)));
+    }
+
+    [Fact]
+    public async Task AC15_Timeouts_do_not_pass_the_ceiling_for_free()
+    {
+        var model = new FakeModel((_, _, token) => Task.Delay(Timeout.Infinite, token).ContinueWith<ModelReply>(_ => throw new OperationCanceledException(token), TaskScheduler.Default));
+        var trial = await Given.TrialAsync(model, Given.PaidPanel(maxCost: 0.01m), TimeSpan.FromMilliseconds(100));
+
+        Assert.InRange(model.Requests.Count, 7, 10); // seven shares, and at most three more calls already in flight
+        Assert.Contains(trial.Events, item => item.Type == TrialEventType.AgentFailed && item.Message.Contains("cost ceiling"));
+        Assert.All(trial.Budget.Calls, call => Assert.Contains("unknown", call.Detail));
+    }
+
+    [Fact]
+    public async Task AC15_The_scripted_stand_in_has_no_ceiling_even_when_it_fails()
+    {
+        var model = new FakeModel((_, _, _) => Task.FromResult(new ModelReply(Prose, null, ModelUsage.None)), Provider.Scripted);
+        await Given.TrialAsync(model, Given.Docket.Panels.Single(panel => panel.Id == "scripted"));
+
+        Assert.Equal(12, model.Requests.Count);
     }
 
     [Fact]

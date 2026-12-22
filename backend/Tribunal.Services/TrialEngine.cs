@@ -208,14 +208,19 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             }
         }
 
-        /// <summary>AC-15. The scripted stand-in costs nothing, so a ceiling of zero does not stop it.</summary>
+        /// <summary>
+        /// AC-15. The scripted stand-in costs nothing, so a ceiling of zero does not stop it. A paid call of unknown cost
+        /// counts here as one seat's share of the ceiling. That share is for this check only and is never recorded as a cost.
+        /// </summary>
         private async Task<bool> CeilingReachedAsync(TrialSeat seat, CancellationToken cancellationToken)
         {
             if (seat.Provider == Provider.Scripted) return false;
             await _record.WaitAsync(cancellationToken);
             try
             {
-                return _calls.Sum(call => call.CostUsd) >= _header.MaxCostUsd;
+                var known = _calls.Sum(call => call.CostUsd);
+                var unknown = _calls.Count(call => call.Provider != Provider.Scripted && call.CostSource == CostSource.None);
+                return known + (_header.MaxCostUsd * unknown / _header.Seats.Count) >= _header.MaxCostUsd; // multiplied first, so seven shares make a whole
             }
             finally
             {
