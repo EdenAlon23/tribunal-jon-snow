@@ -1,0 +1,25 @@
+# The live server on Render's free plan. It runs the image that main publishes, so nothing is built there.
+# Render does not notice a new image: after a merge, deploy the latest reference by hand.
+services:
+  - type: web
+    name: tribunal-api
+    runtime: image
+    plan: free
+    region: frankfurt
+    image:
+      url: ghcr.io/edenalon23/tribunal-jon-snow:latest
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: Tribunal__AllowedOrigins__0
+        value: https://tribunal-jon-snow.vercel.app
+      - key: Tribunal__TrustedProxies
+        value: 1
+      # Asked for once, when the Blueprint is created. Never written here.
+      - key: ConnectionStrings__Tribunal
+        sync: false
+      - key: Tribunal__AccessCode
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
