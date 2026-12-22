@@ -98,7 +98,7 @@ public sealed class GatedModel : IModelClient
     }
 }
 
-public sealed class ApiHost(string connectionString, GatedModel model, Dictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
+public sealed class ApiHost(string connectionString, GatedModel model, Dictionary<string, string?>? settings = null, TimeProvider? clock = null) : WebApplicationFactory<Program>
 {
     public const string Code = "the-test-access-code";
     public ConcurrentQueue<string> Logs { get; } = new();
@@ -114,6 +114,7 @@ public sealed class ApiHost(string connectionString, GatedModel model, Dictionar
         {
             services.RemoveAll<IModelClient>();
             services.AddSingleton<IModelClient>(model);
+            if (clock is not null) services.AddSingleton(clock);
         });
     }
 

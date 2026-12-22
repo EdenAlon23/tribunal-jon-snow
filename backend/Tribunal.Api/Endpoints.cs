@@ -31,7 +31,7 @@ public static class Endpoints
     }
 
     private static async Task<IResult> StartAsync(
-        HttpContext context, AccessGate gate, Docket docket, TrialEngine engine, TrialRunner runner, CancellationToken cancellationToken)
+        HttpContext context, AccessGate gate, Docket docket, TrialEngine engine, TrialRunner runner, TimeProvider time, CancellationToken cancellationToken)
     {
         // The code comes before anything else, the body included.
         switch (gate.Check(context.Request.Headers["X-Access-Code"], context.Connection.RemoteIpAddress))
@@ -58,6 +58,12 @@ public static class Endpoints
         if (!engine.CanRun(panel)) return Problem(StatusCodes.Status400BadRequest, "This server cannot run that panel.");
 
         var result = await runner.TryStartAsync(docket.Case, panel, cancellationToken);
+        if (result.Outcome == StartOutcome.DailyLimitReached)
+        {
+            var now = time.GetUtcNow().UtcDateTime; // a new day starts at midnight UTC
+            context.Response.Headers.RetryAfter = Math.Ceiling((now.Date.AddDays(1) - now).TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
+
         return result.Outcome switch
         {
             StartOutcome.AlreadyRunning => Problem(StatusCodes.Status409Conflict, "A trial is already running."),

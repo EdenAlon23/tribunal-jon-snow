@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Tribunal.Core;
 using Tribunal.Data.ModelClients;
 using Tribunal.Services;
+using Tribunal.Tests;
 
 namespace Tribunal.Api.Tests;
 
@@ -145,11 +146,14 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
     [Fact]
     public async Task AC17_Only_so_many_trials_a_day()
     {
-        await using var host = Host(null, ("Tribunal:DailyLimit", "1"));
+        var clock = new TestClock(new DateTimeOffset(2026, 12, 22, 21, 30, 0, 500, TimeSpan.Zero)); // two and a half hours before midnight
+        await using var host = new ApiHost(database.ConnectionString, new GatedModel(), new() { ["Tribunal:DailyLimit"] = "1" }, clock);
         var client = host.CreateClient();
         await EventsAsync(client, await StartedAsync(client));
 
-        await AssertProblemAsync(HttpStatusCode.TooManyRequests, await client.SendAsync(Start()));
+        using var refused = await client.SendAsync(Start());
+        await AssertProblemAsync(HttpStatusCode.TooManyRequests, refused);
+        Assert.Equal(TimeSpan.FromSeconds(9000), refused.Headers.RetryAfter?.Delta);
         await database.SqlAsync("update trials set started_at = started_at - interval '1 day'");
         await StartedAsync(client);
     }
