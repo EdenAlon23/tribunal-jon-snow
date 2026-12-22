@@ -1,10 +1,14 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Tribunal.Core;
 using Tribunal.Data.ModelClients;
+using Tribunal.Services;
 
 namespace Tribunal.Api.Tests;
 
@@ -324,5 +328,64 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         var trial = await next.CreateClient().GetFromJsonAsync<JsonElement>($"/api/trials/{id}");
         Assert.Equal("failed", trial.GetProperty("status").GetString());
         Assert.Contains("restarted", trial.GetProperty("failure").GetString());
+    }
+
+    [Fact]
+    public async Task A_stop_that_runs_out_of_time_is_logged_and_does_not_throw()
+    {
+        await using var host = Host(new GatedModel(open: false));
+        await StartedAsync(host.CreateClient());
+
+        await host.Services.GetRequiredService<TrialRunner>().StopAsync(new CancellationToken(canceled: true));
+
+        Assert.Contains(host.Logs, line => line.Contains("did not end in time"));
+    }
+
+    /// <summary>Runs the real program: a test host does not stop the way a server does. Not for Windows.</summary>
+    [Fact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task Stopping_the_server_ends_the_trial_and_tells_whoever_is_watching()
+    {
+        var start = new ProcessStartInfo("dotnet", [typeof(Program).Assembly.Location]) { WorkingDirectory = AppContext.BaseDirectory, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:0";
+        start.Environment["ConnectionStrings__Tribunal"] = database.ConnectionString;
+        start.Environment["Tribunal__AccessCode"] = ApiHost.Code;
+        start.Environment["Tribunal__ScriptedPauseMs"] = "60000";
+        using var server = Process.Start(start)!;
+        try
+        {
+            var log = new ConcurrentQueue<string>();
+            var address = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Read(object _, DataReceivedEventArgs line)
+            {
+                log.Enqueue(line.Data ?? "");
+                if (Regex.Match(line.Data ?? "", @"listening on: (\S+)") is { Success: true } match) address.TrySetResult(match.Groups[1].Value);
+            }
+
+            server.OutputDataReceived += Read;
+            server.ErrorDataReceived += Read;
+            server.BeginOutputReadLine();
+            server.BeginErrorReadLine();
+            using var client = new HttpClient { BaseAddress = new Uri(await address.Task.WaitAsync(TimeSpan.FromSeconds(20))) };
+            var id = await StartedAsync(client);
+            var watching = EventsAsync(client, id);
+            await Task.Delay(500);
+            Assert.False(watching.IsCompleted);
+
+            using (var kill = Process.Start("kill", ["-TERM", server.Id.ToString()])) await kill.WaitForExitAsync();
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10)); // a host kills a server that takes longer
+            await server.WaitForExitAsync(limit.Token);
+
+            var last = (await watching)[^1];
+            Assert.Equal(("trial.finished", "failed"), (last.Type, last.Data.GetProperty("status").GetString()));
+            Assert.True(server.ExitCode == 0, string.Join('\n', log));
+            Assert.DoesNotContain(log, line => line.Contains("Exception"));
+            var trial = TrialAssembler.ToTrial((await database.Store().FindAsync(id, CancellationToken.None))!);
+            Assert.Equal((TrialStatus.Failed, 4), (trial.Status, trial.Budget.Totals.Calls));
+        }
+        finally
+        {
+            if (!server.HasExited) server.Kill(entireProcessTree: true);
+        }
     }
 }

@@ -31,6 +31,8 @@ services.AddSingleton<AccessGate>();
 services.AddSingleton<TrialSignal>();
 services.AddSingleton<TrialRunner>();
 services.AddHostedService(provider => provider.GetRequiredService<TrialRunner>());
+// The web server waits for open event streams, and those wait for the trial. So the trial has to stop at the same time, not after.
+services.Configure<HostOptions>(host => host.ServicesStopConcurrently = true);
 
 services.ConfigureHttpJsonOptions(json => TribunalJson.Apply(json.SerializerOptions));
 services.AddProblemDetails();

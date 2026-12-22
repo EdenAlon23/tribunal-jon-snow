@@ -42,10 +42,18 @@ public sealed class TrialRunner(
     public Task StartAsync(CancellationToken cancellationToken) =>
         store.FailRunningAsync("The server restarted while this trial was running.", time.GetUtcNow().UtcDateTime, cancellationToken);
 
+    /// <summary>Ends the trial, so that whoever is watching hears of it and the server can close their connection.</summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await _stopping.CancelAsync();
-        await _current.WaitAsync(cancellationToken);
+        try
+        {
+            await _current.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            log.LogWarning("The trial did not end in time. The next start will mark it as failed.");
+        }
     }
 
     public async Task<StartResult> TryStartAsync(CaseFile caseFile, PanelDefinition panel, CancellationToken cancellationToken)
@@ -85,12 +93,10 @@ public sealed class TrialRunner(
         }
         catch (Exception exception)
         {
-            var stopped = _stopping.IsCancellationRequested;
-            if (!stopped) log.LogError(exception, "Trial {TrialId} broke off", prepared.Header.Id);
-            var reason = stopped ? "The server stopped while this trial was running." : "The trial stopped because of a problem on the server.";
+            log.LogError(exception, "Trial {TrialId} broke off", prepared.Header.Id);
             try
             {
-                await store.FailRunningAsync(reason, time.GetUtcNow().UtcDateTime, CancellationToken.None);
+                await store.FailRunningAsync("The trial stopped because of a problem on the server.", time.GetUtcNow().UtcDateTime, CancellationToken.None);
             }
             catch (Exception second)
             {
