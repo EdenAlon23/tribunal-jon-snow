@@ -32,6 +32,7 @@ export function BuiltPage() {
 
       <h2>Two agents wrote the code</h2>
       <p>One coding agent built the server and one built this site. They shared a single document, the contract that says what the two halves send each other, and never touched each other&rsquo;s files. The rules, the contract, the checks and the merging stayed outside both.</p>
+      <p><a href="https://github.com/EdenAlon23/tribunal-jon-snow">The repository</a> holds the code, the prompts, both files of every run and the whole history of how it was made.</p>
 
       <h2>What the checks do not tell you</h2>
       <p>They prove that a ruling is complete, traceable to the facts and made alone. They do not prove that it is wise. That part is yours to judge.</p>
