@@ -64,7 +64,7 @@ function Tour({ caseFile, trial, halt }: { caseFile: CaseFile; trial: Trial; hal
         </section>
         <TourRoad plan={plan} />
       </div>
-      <GuideBar at={halt} onTravel={goTo} />
+      <GuideBar at={halt} scripted={trial.scripted} onTravel={goTo} />
     </FactProvider>
   );
 }

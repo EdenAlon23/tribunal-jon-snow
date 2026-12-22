@@ -1,9 +1,10 @@
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
+import { ScriptedTag } from './Notices';
 import { neighbours, stops, tourPath, type Halt } from '../utils/halts';
 
 /** The road in short: seven stops, where you are, and the way on. */
-export function GuideBar({ at, onTravel }: { at: Halt; onTravel: (halt: Halt) => void }) {
+export function GuideBar({ at, scripted, onTravel }: { at: Halt; scripted: boolean; onTravel: (halt: Halt) => void }) {
   const { previous, next } = neighbours(at.slug);
   const go = (halt: Halt) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -12,6 +13,7 @@ export function GuideBar({ at, onTravel }: { at: Halt; onTravel: (halt: Halt) =>
   };
   return (
     <nav className="guide-bar" aria-label="Tour stops">
+      {scripted && <ScriptedTag />}
       {previous
         ? <Link className="guide-back" to={tourPath(previous.slug)} onClick={go(previous)} aria-label={`Back to ${previous.name}`}>Back</Link>
         : <span className="guide-back" />}
