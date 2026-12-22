@@ -88,5 +88,50 @@
       }
     ],
     "usable": false
+  },
+  {
+    "id": "two-models",
+    "name": "Two models",
+    "description": "One model argues, another rules. No model rules on its own argument.",
+    "stage": 2,
+    "maxCostUsd": 3,
+    "seats": [
+      {
+        "agentId": "jon-snow",
+        "provider": "claude-code",
+        "model": "claude-sonnet-5-6"
+      },
+      {
+        "agentId": "daenerys-targaryen",
+        "provider": "claude-code",
+        "model": "claude-sonnet-5-6"
+      },
+      {
+        "agentId": "tyrion-lannister",
+        "provider": "claude-code",
+        "model": "claude-sonnet-5-6"
+      },
+      {
+        "agentId": "grey-worm",
+        "provider": "claude-code",
+        "model": "claude-sonnet-5-6"
+      },
+      {
+        "agentId": "judge-a-duty-and-right",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free"
+      },
+      {
+        "agentId": "judge-b-harm-and-liberty",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free"
+      },
+      {
+        "agentId": "judge-c-power-and-responsibility",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free"
+      }
+    ],
+    "usable": false
   }
 ]
