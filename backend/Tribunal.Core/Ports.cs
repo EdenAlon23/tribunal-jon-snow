@@ -40,13 +40,17 @@ public interface ITrialJournal
     Task EventHappenedAsync(string trialId, TrialEvent trialEvent, CancellationToken cancellationToken);
 }
 
+/// <summary>When <see cref="Running"/> is false no event will follow these.</summary>
+public sealed record EventPage(bool Running, IReadOnlyList<TrialEvent> Events);
+
 public interface ITrialStore : ITrialJournal
 {
     /// <summary>Stores a trial that is about to run. False when another one is already running.</summary>
     Task<bool> TryCreateAsync(TrialHeader header, CancellationToken cancellationToken);
     Task<IReadOnlyList<TrialSummary>> ListAsync(CancellationToken cancellationToken);
     Task<TrialRecord?> FindAsync(string trialId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<TrialEvent>?> EventsAfterAsync(string trialId, int seq, CancellationToken cancellationToken);
+    /// <summary>Null when there is no such trial.</summary>
+    Task<EventPage?> EventsAfterAsync(string trialId, int seq, CancellationToken cancellationToken);
     Task<int> CountStartedSinceAsync(DateTime since, CancellationToken cancellationToken);
 
     /// <summary>Ends every trial still marked as running, because nothing is running it any more.</summary>
