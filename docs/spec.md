@@ -36,13 +36,13 @@ Each one is checkable, yes or no. The test that proves it carries the id in its 
 ### The record
 
 - **AC-11** Every trial records the charge sheet version, the panel, and for every agent the prompt version and the SHA-256 of the text the model was given.
-- **AC-12** Every model call, failed attempts included, is stored with the requested model, the model that served it, tokens in and out, cost, duration and outcome.
+- **AC-12** Every model call, failed attempts included, is stored with the requested model, the model that served it, tokens in and out, cost, duration and outcome. A call that was cut off because the trial was stopped is stored too, as an error. A run stopped from the command line still writes its two files.
 - **AC-13** The budget's totals equal the sum of its calls.
 - **AC-14** A charge sheet with no defendant, act, question, facts, or with other verdicts than the two allowed, is refused before any model is called.
 
 ### Money and safety
 
-- **AC-15** Every panel has a cost ceiling. The trial stops before a call when what it has spent has reached the ceiling. Agents in a round run side by side, so a trial can pass the ceiling by the calls already in flight, four at most. The scripted stand-in costs nothing and has no ceiling.
+- **AC-15** Every panel has a cost ceiling. The trial stops before a call when what it has spent has reached the ceiling. Agents in a round run side by side, so a trial can pass the ceiling by the calls already in flight, four at most. When a call to a paid provider ends without a known cost, for example a timeout, its cost stays recorded as unknown and one seventh of the ceiling, one seat's share, counts towards the ceiling. The scripted stand-in costs nothing and has no ceiling.
 - **AC-16** Starting a trial over HTTP needs the access code. A wrong or missing code gets 401 and calls no model. With no code configured, nobody can start one.
 - **AC-17** At most one trial runs at a time over HTTP, and at most a configured number a day.
 - **AC-18** No key or access code reaches the browser bundle, a log line or a stored record.
@@ -99,3 +99,4 @@ Each stage is a file in [config/panels](../config/panels), and every stage's pro
 |---|---|---|
 | 1 | 2026-12-22 | First version, from the asset pack and the course page |
 | 2 | 2026-12-22 | Building the engine showed four gaps: a ceiling of zero blocked the scripted panel, parallel calls can overshoot a ceiling, "its text" did not say whether the hash covers the front matter, and nothing said a guess needs a fact |
+| 3 | 2026-12-22 | A fresh review of the backend ([findings](reviews/2026-12-22-turn-1-backend.md)) sent 12 calls past a ceiling of 0.01 because timeouts counted as free, and stopped a trial whose calls then had no record. AC-12 and AC-15 now say what happens |
