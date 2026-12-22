@@ -35,7 +35,7 @@ export function relatesVerdicts(text: string): string[] {
   return text.split('\n').flatMap((line) => {
     let rest = line;
     for (const sentence of allowedSentences) rest = rest.replace(sentence, '');
-    for (const name of allowedNames) rest = rest.replace(new RegExp(String.raw`\b${name}(?=\s*(?:$|[.,;:]))`, 'gi'), '');
+    for (const name of allowedNames) rest = rest.replace(new RegExp(String.raw`(?<!\ball )\b${name}(?=\s*(?:$|[.,;:]))`, 'gi'), '');
     return relations.map((pattern) => pattern.exec(rest)?.[0]).filter((hit) => hit !== undefined).map((hit) => `"${hit}" in "${line.trim()}"`);
   });
 }
