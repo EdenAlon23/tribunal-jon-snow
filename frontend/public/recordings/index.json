@@ -1,0 +1,16 @@
+[
+  {
+    "id": "scripted-2026-12-22",
+    "caseId": "TRB-JS-001",
+    "panelId": "scripted",
+    "panelName": "Scripted stand-in",
+    "status": "completed",
+    "startedAt": "2026-12-22T09:00:00.000Z",
+    "finishedAt": "2026-12-22T09:01:15.200Z",
+    "scripted": true,
+    "models": [
+      "scripted"
+    ],
+    "totalCostUsd": 0
+  }
+]
