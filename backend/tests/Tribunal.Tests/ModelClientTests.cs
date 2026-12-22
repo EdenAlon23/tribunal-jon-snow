@@ -147,6 +147,47 @@ public sealed class OpenRouterModelClientTests
         Assert.Equal(seconds, exception.RetryAfter?.TotalSeconds);
     }
 
+    private const string Refusal = "{\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"provider_name\":\"Some Host\",\"is_byok\":false}}}";
+
+    [Theory]
+    [InlineData(400, Refusal, true)]
+    [InlineData(429, Refusal, true)]
+    [InlineData(499, "", true)]
+    [InlineData(503, "<html>", true)]
+    [InlineData(500, Refusal, false)] // the status counts, not what the body says
+    [InlineData(502, "", false)]
+    [InlineData(504, "", false)]
+    [InlineData(200, Refusal, true)]
+    [InlineData(200, "{\"error\":{\"code\":503},\"choices\":[]}", true)]
+    [InlineData(200, "{\"choices\":[{\"error\":{\"code\":429},\"message\":{\"content\":\"\"}}]}", true)]
+    [InlineData(200, "{\"error\":{\"code\":502}}", false)]
+    [InlineData(200, "{\"error\":{\"message\":\"no code\"}}", false)]
+    [InlineData(200, "{\"error\":{\"code\":429},\"usage\":{\"completion_tokens\":9}}", false)] // something ran
+    [InlineData(200, "{\"choices\":[{\"error\":{\"code\":429},\"message\":{\"content\":\"Half an ans\"}}]}", false)]
+    [InlineData(200, "{\"choices\":[]}", false)]
+    public async Task AC15_A_request_that_was_turned_away_is_known_to_cost_nothing(int status, string body, bool free)
+    {
+        var exception = await Assert.ThrowsAsync<ModelCallException>(() => Stub(body, (HttpStatusCode)status).Client.AskAsync(Request, CancellationToken.None));
+
+        Assert.Equal((0m, free ? CostSource.Provider : CostSource.None), (exception.Usage.CostUsd, exception.Usage.CostSource));
+        Assert.Equal(free, exception.Message.Contains("cost nothing"));
+        Assert.DoesNotContain("Provider returned error", exception.Message);
+        Assert.DoesNotContain("Some Host", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, false)]
+    [InlineData(HttpStatusCode.BadGateway, true)]
+    public async Task AC15_Refused_requests_do_not_use_up_the_ceiling_and_failed_ones_do(HttpStatusCode status, bool reached)
+    {
+        var (client, _) = Stub(Refusal, status);
+        var trial = await Given.TrialAsync(client, timeout: TimeSpan.FromSeconds(180), clock: new TestClock());
+
+        Assert.Equal(reached, trial.Events.Any(item => item.Message.Contains("cost ceiling")));
+        Assert.Equal(!reached, trial.Budget.Totals.Calls == 12);
+        Assert.All(trial.Budget.Calls, call => Assert.Equal((CallOutcome.Error, 0m), (call.Outcome, call.CostUsd)));
+    }
+
     [Fact]
     public void Without_a_key_it_is_not_ready() =>
         Assert.False(new OpenRouterModelClient(new HttpClient(), " ", TimeProvider.System).IsReady);

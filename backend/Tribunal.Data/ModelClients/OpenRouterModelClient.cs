@@ -50,7 +50,13 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
             using var response = await http.SendAsync(message, cancellationToken);
             retryAfter = RetryAfter(response);
             if (!response.IsSuccessStatusCode)
-                throw new ModelCallException($"OpenRouter answered with HTTP status {(int)response.StatusCode}.", retryAfter: retryAfter);
+            {
+                var status = (int)response.StatusCode;
+                throw IsRefusal(status)
+                    ? new ModelCallException($"OpenRouter turned the request away with HTTP status {status}{Meaning(status)}. It cost nothing.", usage: NothingRan, retryAfter: retryAfter)
+                    : new ModelCallException($"OpenRouter answered with HTTP status {status}.", retryAfter: retryAfter);
+            }
+
             text = await response.Content.ReadAsStringAsync(cancellationToken);
         }
         catch (HttpRequestException)
@@ -60,6 +66,21 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
 
         return Read(text, retryAfter);
     }
+
+    /// <summary>AC-15: a request turned away like this was never answered, so its cost is known to be zero.</summary>
+    private static bool IsRefusal(long code) => code is (>= 400 and < 500) or 503;
+
+    private static readonly ModelUsage NothingRan = ModelUsage.None with { CostSource = CostSource.Provider };
+
+    private static string Meaning(long code) => code switch
+    {
+        401 => ", key not accepted",
+        402 => ", not enough credit",
+        404 => ", no such model or no fitting provider",
+        429 => ", too many requests",
+        503 => ", no provider available",
+        _ => "",
+    };
 
     /// <summary>The header holds seconds or a date. A date that has passed means now.</summary>
     private TimeSpan? RetryAfter(HttpResponseMessage response)
@@ -83,15 +104,21 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
             cost ?? 0m,
             cost is null ? CostSource.None : CostSource.Provider);
 
-        ModelCallException Failure(JsonElement error) =>
-            new($"OpenRouter reported an error{(error.Long("code") is > 0 and var code ? $" with code {code}" : "")}.", served, usage, retryAfter);
+        ModelCallException Failure(JsonElement error, string? answer)
+        {
+            var code = error.Long("code");
+            return IsRefusal(code) && string.IsNullOrEmpty(answer) && tokens.ValueKind == JsonValueKind.Undefined
+                ? new($"OpenRouter turned the request away with code {code}{Meaning(code)}. It cost nothing.", served, NothingRan, retryAfter)
+                : new($"OpenRouter reported an error{(code > 0 ? $" with code {code}" : "")}.", served, usage, retryAfter);
+        }
 
-        if (root.Object("error") is { ValueKind: JsonValueKind.Object } topError) throw Failure(topError);
-        if (!root.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)
+        var choice = root.TryGetProperty("choices", out var choices) && choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() > 0 ? choices[0] : default;
+        var content = choice.Object("message").Text("content");
+        if (root.Object("error") is { ValueKind: JsonValueKind.Object } topError) throw Failure(topError, content);
+        if (choice.ValueKind == JsonValueKind.Undefined)
             throw new ModelCallException("OpenRouter sent a reply with no answer in it.", served, usage);
 
-        var choice = choices[0];
-        if (choice.Object("error") is { ValueKind: JsonValueKind.Object } error) throw Failure(error);
+        if (choice.Object("error") is { ValueKind: JsonValueKind.Object } error) throw Failure(error, content);
 
         var unusable = choice.Text("finish_reason") switch
         {
@@ -101,7 +128,7 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
             _ => null,
         };
         return new ModelReply(
-            choice.Object("message").Text("content") ?? "",
+            content ?? "",
             served,
             usage,
             unusable,
