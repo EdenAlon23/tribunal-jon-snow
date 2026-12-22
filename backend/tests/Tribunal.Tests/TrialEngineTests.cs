@@ -332,7 +332,7 @@ public class TrialEngineTests
     [Fact]
     public async Task AC15_Timeouts_do_not_pass_the_ceiling_for_free()
     {
-        var model = new FakeModel((_, _, token) => Task.Delay(Timeout.Infinite, token).ContinueWith<ModelReply>(_ => throw new OperationCanceledException(token), TaskScheduler.Default));
+        var model = new FakeModel((_, _, token) => Never(token));
         var trial = await Given.TrialAsync(model, Given.PaidPanel(maxCost: 0.01m), TimeSpan.FromMilliseconds(100));
 
         Assert.InRange(model.Requests.Count, 7, 10); // seven shares, and at most three more calls already in flight
@@ -364,13 +364,41 @@ public class TrialEngineTests
     }
 
     [Fact]
-    public async Task Cancelling_a_trial_stops_it_instead_of_counting_as_a_timeout()
+    public async Task AC12_Stopping_a_trial_records_the_calls_in_flight_as_errors_and_not_as_timeouts()
     {
-        var model = new FakeModel((_, _, token) => Task.Delay(Timeout.Infinite, token).ContinueWith<ModelReply>(_ => throw new OperationCanceledException(token), TaskScheduler.Default));
-        var engine = new TrialEngine([model], new TrialOptions(), TimeProvider.System);
+        var model = new FakeModel((_, _, token) => Never(token));
+        var notebook = new Notebook();
         using var stop = new CancellationTokenSource(100);
+        var trial = await Given.TrialAsync(model, notebook: notebook, stop: stop.Token);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            engine.RunAsync(engine.Prepare(Given.Docket.Case, Given.PaidPanel()), new Notebook(), stop.Token));
+        Assert.Equal(4, model.Requests.Count);
+        Assert.Equal(4, notebook.Calls.Count);
+        Assert.All(notebook.Calls, call => Assert.Equal(
+            (CallOutcome.Error, "The trial was stopped. What it cost is unknown.", CostSource.None), (call.Outcome, call.Detail, call.CostSource)));
+        Assert.Equal((TrialStatus.Failed, "The trial was stopped before it was over."), (trial.Status, trial.Failure));
+        Assert.Equal(trial.Events, notebook.Events);
+        Assert.Equal(TrialEventType.TrialFinished, trial.Events[^1].Type);
     }
+
+    [Fact]
+    public async Task AC12_A_trial_stopped_among_the_judges_keeps_what_was_ruled()
+    {
+        using var stop = new CancellationTokenSource();
+        var notebook = new Notebook();
+        var model = new FakeModel((request, _, token) => request.AgentId.StartsWith("judge-b", StringComparison.Ordinal) || request.AgentId.StartsWith("judge-c", StringComparison.Ordinal)
+            ? Never(token)
+            : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
+        var running = Given.TrialAsync(model, notebook: notebook, stop: stop.Token);
+        while (model.Requests.Count < 7 || !notebook.Events.ToArray().Any(item => item.Ruling is not null)) await Task.Delay(10);
+        await stop.CancelAsync();
+        var trial = await running;
+
+        Assert.Equal(TrialStatus.Failed, trial.Status);
+        Assert.Equal(4, trial.Arguments.Count);
+        Assert.Equal([RulingState.Recorded, RulingState.NotRecorded, RulingState.NotRecorded], trial.Rulings.Select(slot => slot.State));
+        Assert.Equal(7, trial.Budget.Totals.Calls);
+    }
+
+    private static Task<ModelReply> Never(CancellationToken token) =>
+        Task.Delay(Timeout.Infinite, token).ContinueWith<ModelReply>(_ => throw new OperationCanceledException(token), TaskScheduler.Default);
 }

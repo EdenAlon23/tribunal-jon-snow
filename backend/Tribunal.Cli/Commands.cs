@@ -14,7 +14,7 @@ public sealed class Commands(string root, IReadOnlyList<IModelClient> clients, T
             Writes case.json, panels.json and index.json beside the recordings.
         tribunal check
             Checks the case, the prompts and the panels.
-        Exit codes: 0 good, 1 the trial or the check did not succeed, 2 the command was wrong.
+        Exit codes: 0 good, 1 the trial or the check did not succeed, 2 the command was wrong, 130 it was stopped.
         """;
 
     private static readonly string[] ExportedFiles = ["case.json", "panels.json", "index.json"];
@@ -54,17 +54,15 @@ public sealed class Commands(string root, IReadOnlyList<IModelClient> clients, T
             throw new UsageException($"This machine cannot run panel {id}. OpenRouter needs OPENROUTER_API_KEY, claude-code needs the claude command.");
 
         var prepared = engine.Prepare(docket.Case, panel);
+        var folders = new List<string> { Path.Combine(given.GetValueOrDefault("--out") ?? Path.Combine(root, "runs"), prepared.Header.Id) };
+        if (given.TryGetValue("--recordings", out var recordings)) folders.Add(Path.Combine(recordings, prepared.Header.Id));
+        foreach (var folder in folders) CreateFolder(folder); // before the first call, so that no paid run ends without a place for its files
+
         output.WriteLine($"Trial {prepared.Header.Id}");
         var trial = TrialAssembler.ToTrial(await engine.RunAsync(prepared, new Narrator(output), cancellationToken));
 
         var protocol = ProtocolWriter.Write(docket.Case.ChargeSheet, trial);
-        var folders = new List<string> { Path.Combine(given.GetValueOrDefault("--out") ?? Path.Combine(root, "runs"), trial.Id) };
-        if (given.TryGetValue("--recordings", out var recordings))
-        {
-            folders.Add(Path.Combine(recordings, trial.Id));
-            Write(Path.Combine(recordings, $"{trial.Id}.json"), trial);
-        }
-
+        if (recordings is not null) Write(Path.Combine(recordings, $"{trial.Id}.json"), trial);
         foreach (var folder in folders)
         {
             Write(Path.Combine(folder, "budget.json"), trial.Budget);
@@ -73,7 +71,20 @@ public sealed class Commands(string root, IReadOnlyList<IModelClient> clients, T
         }
 
         output.WriteLine($"{trial.Budget.Totals.Calls} calls, {trial.TotalCostUsd} USD. Status: {Wire.Name(trial.Status)}.");
-        return trial.Status == TrialStatus.Completed ? 0 : 1;
+        if (trial.Status == TrialStatus.Completed) return 0;
+        return cancellationToken.IsCancellationRequested ? 130 : 1;
+    }
+
+    private static void CreateFolder(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new UsageException($"The folder {folder} cannot be created, so nothing was started.");
+        }
     }
 
     private int Export(Dictionary<string, string> given)

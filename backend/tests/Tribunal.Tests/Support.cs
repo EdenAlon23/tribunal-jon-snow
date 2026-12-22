@@ -28,6 +28,7 @@ public sealed class FakeModel(Func<ModelRequest, int, CancellationToken, Task<Mo
     }
 }
 
+/// <summary>Keeps what it is told. Like a database, it writes nothing for a caller that has given up.</summary>
 public sealed class Notebook : ITrialJournal
 {
     public List<ModelCall> Calls { get; } = [];
@@ -35,12 +36,14 @@ public sealed class Notebook : ITrialJournal
 
     public Task CallMadeAsync(string trialId, ModelCall call, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Calls.Add(call);
         return Task.CompletedTask;
     }
 
     public Task EventHappenedAsync(string trialId, TrialEvent trialEvent, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Events.Add(trialEvent);
         return Task.CompletedTask;
     }
@@ -75,10 +78,10 @@ public static class Given
 
     public static string Marker(string agentId) => $"MARKER-{agentId}-MARKER";
 
-    public static async Task<Trial> TrialAsync(IModelClient model, PanelDefinition? panel = null, TimeSpan? timeout = null, Notebook? notebook = null)
+    public static async Task<Trial> TrialAsync(IModelClient model, PanelDefinition? panel = null, TimeSpan? timeout = null, Notebook? notebook = null, CancellationToken stop = default)
     {
         var engine = new TrialEngine([model], new TrialOptions { CallTimeout = timeout ?? TimeSpan.FromSeconds(30) }, TimeProvider.System);
-        var record = await engine.RunAsync(engine.Prepare(Docket.Case, panel ?? PaidPanel()), notebook ?? new Notebook(), CancellationToken.None);
+        var record = await engine.RunAsync(engine.Prepare(Docket.Case, panel ?? PaidPanel()), notebook ?? new Notebook(), stop);
         return TrialAssembler.ToTrial(record);
     }
 

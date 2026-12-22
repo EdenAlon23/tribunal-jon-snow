@@ -50,6 +50,7 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             caseFile);
     }
 
+    /// <summary>Runs a trial to its end. Cancelling stops it: it then ends as failed, with everything it did on the record.</summary>
     public Task<TrialRecord> RunAsync(PreparedTrial trial, ITrialJournal journal, CancellationToken cancellationToken) =>
         new Session(this, trial, journal).RunAsync(cancellationToken);
 
@@ -72,26 +73,38 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
 
         public async Task<TrialRecord> RunAsync(CancellationToken cancellationToken)
         {
-            await LogAsync(new(TrialEventType.TrialStarted, "The trial has opened."), cancellationToken);
+            try
+            {
+                return await HoldAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return await FinishAsync(TrialStatus.Failed, "The trial was stopped before it was over.");
+            }
+        }
 
-            await LogAsync(new(TrialEventType.RoundStarted, "Round one: the four advocates prepare their arguments, each alone.", Round: 1), cancellationToken);
+        // Cancelling cuts short a call or a wait. What has happened is always written down, so no write takes the token.
+        private async Task<TrialRecord> HoldAsync(CancellationToken cancellationToken)
+        {
+            await LogAsync(new(TrialEventType.TrialStarted, "The trial has opened."));
+
+            await LogAsync(new(TrialEventType.RoundStarted, "Round one: the four advocates prepare their arguments, each alone.", Round: 1));
             var arguments = await TogetherAsync(Agents.Advocates, ArgueAsync, cancellationToken);
             if (arguments.Any(argument => argument is null))
             {
                 var missing = Agents.Advocates.Where((_, index) => arguments[index] is null).Select(agent => agent.ShortName);
                 return await FinishAsync(
                     TrialStatus.Failed,
-                    $"The trial ended without judges, who must hear all four advocates. No valid argument came from {string.Join(" and ", missing)}.",
-                    cancellationToken);
+                    $"The trial ended without judges, who must hear all four advocates. No valid argument came from {string.Join(" and ", missing)}.");
             }
 
             var four = new FourArguments(arguments!);
-            await LogAsync(new(TrialEventType.RoundStarted, "Round two: each judge reads the same four arguments and rules alone.", Round: 2), cancellationToken);
+            await LogAsync(new(TrialEventType.RoundStarted, "Round two: each judge reads the same four arguments and rules alone.", Round: 2));
             var rulings = await TogetherAsync(Agents.Judges, (judge, token) => RuleAsync(judge, four, token), cancellationToken);
 
             return rulings.All(ruling => ruling is not null)
-                ? await FinishAsync(TrialStatus.Completed, "The trial is over. Every judge has ruled.", cancellationToken)
-                : await FinishAsync(TrialStatus.Incomplete, "The trial is over, but not every judge gave a valid ruling.", cancellationToken);
+                ? await FinishAsync(TrialStatus.Completed, "The trial is over. Every judge has ruled.")
+                : await FinishAsync(TrialStatus.Incomplete, "The trial is over, but not every judge gave a valid ruling.");
         }
 
         private Task<Argument?> ArgueAsync(AgentRoleDefinition agent, CancellationToken cancellationToken) => AskAsync(
@@ -130,40 +143,35 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
 
             for (var attempt = 1; attempt <= MaxAttempts; attempt++)
             {
-                if (await CeilingReachedAsync(seat, cancellationToken))
+                cancellationToken.ThrowIfCancellationRequested();
+                if (await CeilingReachedAsync(seat))
                 {
-                    await LogAsync(
-                        new(TrialEventType.AgentFailed, $"{agent.ShortName} was not asked, because the trial reached its cost ceiling.", agent.Id, round, attempt),
-                        cancellationToken);
+                    await LogAsync(new(TrialEventType.AgentFailed, $"{agent.ShortName} was not asked, because the trial reached its cost ceiling.", agent.Id, round, attempt));
                     return null;
                 }
 
                 var doing = round == 1 ? "is preparing an argument" : "is reading the four arguments";
-                await LogAsync(
-                    new(TrialEventType.AgentStarted, attempt == 1 ? $"{agent.ShortName} {doing}." : $"{agent.ShortName} {doing} again, attempt {attempt}.", agent.Id, round, attempt),
-                    cancellationToken);
+                await LogAsync(new(
+                    TrialEventType.AgentStarted, attempt == 1 ? $"{agent.ShortName} {doing}." : $"{agent.ShortName} {doing} again, attempt {attempt}.", agent.Id, round, attempt));
 
                 var request = new ModelRequest(agent.Id, seat.Model, prompt.System, user, schema);
                 var (answer, call) = await CallAsync(seat, attempt, request, check, cancellationToken);
-                await RecordAsync(call, cancellationToken);
+                await RecordAsync(call);
                 if (answer is not null)
                 {
-                    await LogAsync(completed(answer) with { AgentId = agent.Id, Round = round, Attempt = attempt }, cancellationToken);
+                    await LogAsync(completed(answer) with { AgentId = agent.Id, Round = round, Attempt = attempt });
                     return answer;
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 problem = call.Detail!;
-                await LogAsync(
-                    new(TrialEventType.AgentRejected, $"The answer from {agent.ShortName} did not count. {problem}", agent.Id, round, attempt),
-                    cancellationToken);
+                await LogAsync(new(TrialEventType.AgentRejected, $"The answer from {agent.ShortName} did not count. {problem}", agent.Id, round, attempt));
                 // Only an answer that arrived can have something wrong with it.
                 user = call.Outcome == CallOutcome.Rejected ? PromptBuilder.WithProblem(prompt.User, problem) : prompt.User;
             }
 
             var lost = round == 1 ? "No argument was recorded" : "No verdict was recorded";
-            await LogAsync(
-                new(TrialEventType.AgentFailed, $"{lost} for {agent.ShortName} after {MaxAttempts} attempts. The last problem: {problem}", agent.Id, round, MaxAttempts),
-                cancellationToken);
+            await LogAsync(new(TrialEventType.AgentFailed, $"{lost} for {agent.ShortName} after {MaxAttempts} attempts. The last problem: {problem}", agent.Id, round, MaxAttempts));
             return null;
         }
 
@@ -201,7 +209,11 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             {
                 return (null, Call(exception.ServedModel, exception.Usage, CallOutcome.Error, exception.Message));
             }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception) when (cancellationToken.IsCancellationRequested)
+            {
+                return (null, Call(null, ModelUsage.None, CallOutcome.Error, "The trial was stopped. What it cost is unknown."));
+            }
+            catch (Exception)
             {
                 // The text of an unknown exception could hold anything, so it is not recorded.
                 return (null, Call(null, ModelUsage.None, CallOutcome.Error, "The call failed before an answer came."));
@@ -212,10 +224,10 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
         /// AC-15. The scripted stand-in costs nothing, so a ceiling of zero does not stop it. A paid call of unknown cost
         /// counts here as one seat's share of the ceiling. That share is for this check only and is never recorded as a cost.
         /// </summary>
-        private async Task<bool> CeilingReachedAsync(TrialSeat seat, CancellationToken cancellationToken)
+        private async Task<bool> CeilingReachedAsync(TrialSeat seat)
         {
             if (seat.Provider == Provider.Scripted) return false;
-            await _record.WaitAsync(cancellationToken);
+            await _record.WaitAsync();
             try
             {
                 var known = _calls.Sum(call => call.CostUsd);
@@ -228,13 +240,13 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             }
         }
 
-        private async Task RecordAsync(ModelCall call, CancellationToken cancellationToken)
+        private async Task RecordAsync(ModelCall call)
         {
-            await _record.WaitAsync(cancellationToken);
+            await _record.WaitAsync();
             try
             {
                 _calls.Add(call);
-                await journal.CallMadeAsync(_header.Id, call, cancellationToken);
+                await journal.CallMadeAsync(_header.Id, call, CancellationToken.None);
             }
             finally
             {
@@ -242,9 +254,9 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             }
         }
 
-        private async Task LogAsync(Entry entry, CancellationToken cancellationToken)
+        private async Task LogAsync(Entry entry)
         {
-            await _record.WaitAsync(cancellationToken);
+            await _record.WaitAsync();
             try
             {
                 var trialEvent = new TrialEvent(
@@ -252,7 +264,7 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
                     (long)engine.Clock.GetElapsedTime(_start).TotalMilliseconds,
                     entry.Type, entry.AgentId, entry.Round, entry.Attempt, entry.Message, entry.Argument, entry.Ruling, entry.Status);
                 _events.Add(trialEvent);
-                await journal.EventHappenedAsync(_header.Id, trialEvent, cancellationToken);
+                await journal.EventHappenedAsync(_header.Id, trialEvent, CancellationToken.None);
             }
             finally
             {
@@ -260,9 +272,9 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             }
         }
 
-        private async Task<TrialRecord> FinishAsync(TrialStatus status, string message, CancellationToken cancellationToken)
+        private async Task<TrialRecord> FinishAsync(TrialStatus status, string message)
         {
-            await LogAsync(new(TrialEventType.TrialFinished, message, Status: status), cancellationToken);
+            await LogAsync(new(TrialEventType.TrialFinished, message, Status: status));
             return new TrialRecord(_header, _calls, _events);
         }
 

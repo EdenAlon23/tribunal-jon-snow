@@ -8,17 +8,22 @@ namespace Tribunal.Tests;
 public sealed class CliTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("tribunal-cli-").FullName;
+    private readonly CancellationTokenSource _stop = new();
     private readonly StringWriter _output = new();
     private readonly StringWriter _errors = new();
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose()
+    {
+        _stop.Dispose();
+        Directory.Delete(_folder, recursive: true);
+    }
 
     private string Recordings => Path.Combine(_folder, "recordings");
 
     private Task<int> CliAsync(params string[] args) => CliAsync(new ScriptedModelClient(TimeSpan.Zero), args);
 
     private Task<int> CliAsync(IModelClient model, params string[] args) =>
-        new Commands(Given.Root, [model], new(), _output, _errors).RunAsync(args, CancellationToken.None);
+        new Commands(Given.Root, [model], new(), _output, _errors).RunAsync(args, _stop.Token);
 
     private static T Read<T>(params string[] path) => JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(path)), TribunalJson.Options)!;
 
@@ -48,6 +53,45 @@ public sealed class CliTests : IDisposable
         var run = Assert.Single(Directory.GetDirectories(_folder));
         Assert.Equal(12, Read<Budget>(run, "budget.json").Totals.Calls);
         Assert.Contains("**The trial failed.**", File.ReadAllText(Path.Combine(run, "protocol.md")));
+    }
+
+    [Fact]
+    public async Task AC12_A_stopped_run_still_writes_its_two_files_and_says_why()
+    {
+        var folders = 0;
+        var model = new FakeModel(async (_, attempt, token) =>
+        {
+            Interlocked.Add(ref folders, Directory.GetDirectories(_folder).Length); // the place for the files is there before the first call
+            await _stop.CancelAsync();
+            await Task.Delay(Timeout.Infinite, token);
+            throw new InvalidOperationException();
+        }, Provider.Scripted);
+
+        Assert.Equal(130, await CliAsync(model, "run", "--panel", "scripted", "--out", _folder));
+
+        var run = Assert.Single(Directory.GetDirectories(_folder));
+        Assert.True(folders > 0);
+        Assert.Equal(["budget.json", "protocol.md"], Directory.GetFiles(run).Select(Path.GetFileName).Order());
+        Assert.Contains("Status: failed.", File.ReadAllText(Path.Combine(run, "protocol.md")));
+        Assert.Contains("The trial was stopped before it was over.", File.ReadAllText(Path.Combine(run, "protocol.md")));
+        var budget = Read<Budget>(run, "budget.json");
+        Assert.Equal(model.Requests.Count, budget.Totals.Calls);
+        Assert.All(budget.Calls, call => Assert.Equal((CallOutcome.Error, CostSource.None), (call.Outcome, call.CostSource)));
+    }
+
+    [Theory]
+    [InlineData("--out")]
+    [InlineData("--recordings")]
+    public async Task A_place_that_cannot_be_written_is_refused_before_any_call(string option)
+    {
+        var file = Path.Combine(_folder, "a-file");
+        File.WriteAllText(file, "");
+        var scripted = new FakeModel((_, _, _) => Task.FromResult(new ModelReply("", null, ModelUsage.None)), Provider.Scripted);
+
+        string[] rest = option == "--out" ? [] : ["--out", Path.Combine(_folder, "runs")];
+        Assert.Equal(2, await CliAsync(scripted, ["run", "--panel", "scripted", option, file, .. rest]));
+        Assert.Empty(scripted.Requests);
+        Assert.NotEmpty(_errors.ToString());
     }
 
     [Fact]

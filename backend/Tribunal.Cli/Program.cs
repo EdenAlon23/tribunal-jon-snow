@@ -30,8 +30,3 @@ catch (CaseRefusedException exception)
     Console.Error.WriteLine(exception.Message);
     return 1;
 }
-catch (OperationCanceledException)
-{
-    Console.Error.WriteLine("Stopped. Nothing was written.");
-    return 130;
-}
