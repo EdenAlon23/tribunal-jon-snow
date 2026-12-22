@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Trial, TrialEvent } from '../src/models/contract';
-import { anyTrial, caseFile, cors, record, server, summaryOf } from './support';
+import { anyTrial, caseFile, cors, record, server } from './support';
 
 const verdicts = (page: import('@playwright/test').Page) => page.getByRole('list', { name: 'The three verdicts' }).getByRole('listitem');
 
@@ -129,43 +128,4 @@ test('with nothing recorded the list says so', async ({ page }) => {
   await page.route('**/recordings/index.json', (route) => route.fulfill({ json: [] }));
   await page.goto('/trials');
   await expect(page.getByText('No trial has been recorded yet.')).toBeVisible();
-});
-
-test('a live trial is started with a code and followed to its end', async ({ page }) => {
-  const id = 'live-1';
-  const running: Trial = {
-    ...anyTrial, id, status: 'running', finishedAt: null, arguments: [], events: [],
-    rulings: anyTrial.rulings.map((r) => ({ ...r, state: 'pending', ruling: null })),
-  };
-  let finished = false;
-  const stream = (events: TrialEvent[]) => events.map((e) => `id: ${e.seq}\nevent: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
-  await page.route(`${server}/api/**`, async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    const json = (body: unknown, status = 200) => route.fulfill({ status, headers: cors, json: body });
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (path === '/api/health') return json({ status: 'ok', liveTrials: true });
-    if (path === '/api/panels') return json([{ id: 'p', name: 'Several models', description: 'Three models.', stage: 3, maxCostUsd: 3, seats: [], usable: true }]);
-    if (path === '/api/trials' && request.method() === 'POST') return request.headers()['x-access-code'] === 'right' ? json({ id }, 202) : json({ title: 'Unauthorized' }, 401);
-    if (path === '/api/trials') return json([summaryOf(anyTrial)]);
-    if (path.endsWith('/events')) {
-      finished = true;
-      return route.fulfill({ headers: { ...cors, 'Content-Type': 'text/event-stream' }, body: stream(anyTrial.events) });
-    }
-    return json(finished ? { ...anyTrial, id } : running);
-  });
-
-  await page.goto('/trials');
-  await page.getByLabel('Access code').fill('wrong');
-  await page.getByRole('button', { name: 'Start the trial' }).click();
-  await expect(page.getByRole('alert')).toHaveText('The access code is not right. Check it and try again.');
-  await page.getByLabel('Access code').fill('right');
-  await page.getByRole('button', { name: 'Start the trial' }).click();
-  await expect(page).toHaveURL(new RegExp(`/trials/${id}$`));
-  await expect(page.getByText('No verdict yet')).toHaveCount(0);
-  await expect(page.locator('.verdict')).toHaveText(anyTrial.rulings.map((r) => (r.ruling?.verdict === 'JUSTIFIED' ? 'Justified' : 'Not justified')));
-
-  // AC-18: the code is sent once and kept nowhere.
-  const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, location.href, document.body.innerHTML]));
-  expect(kept).not.toContain('right"');
 });

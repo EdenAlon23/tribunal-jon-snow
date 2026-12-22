@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { anyTrial, record } from './support';
 import { halts, stops } from '../src/utils/halts';
 
 const inView = (page: Page, slug: string) =>
@@ -50,6 +51,11 @@ test('AC-21 a visitor can leave and come back at any stop', async ({ page }) => 
     await page.goto(`/tour/${slug}`);
     await expect(page.locator(`#${slug}`)).toBeInViewport();
     await expect(page.getByRole('navigation', { name: 'Tour stops' }).locator('[aria-current=step]')).toContainText(stops[stop - 1]?.name ?? '');
+    // The keyboard goes on from the stop, not from the top of the page.
+    await expect(page.locator(`#${slug} [data-arrive]`).first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.site-header, .skip').locator(':focus')).toHaveCount(0);
+    await expect(page.locator(`#${slug}`)).toBeInViewport();
   }
   await page.goto('/');
   await page.getByRole('link', { name: 'Go back to where you were: The ledger' }).click();
@@ -102,5 +108,41 @@ for (const width of [390, 1440]) {
       return [...found];
     });
     expect(hits).toEqual([]);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`AC-24 the tour bar never hides what has focus at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/tour/the-gate');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i += 1) {
+      await page.keyboard.press('Tab');
+      const now = await page.evaluate(() => {
+        const e = document.activeElement as HTMLElement;
+        const bar = document.querySelector('.guide-bar') as HTMLElement;
+        if (!e.closest('.tour')) return null;
+        return { text: e.textContent, hidden: e.getBoundingClientRect().bottom > bar.getBoundingClientRect().top };
+      });
+      if (!now) continue;
+      seen.add(now.text ?? '');
+      expect(now.hidden, now.text ?? '').toBe(false);
+    }
+    expect(seen.size).toBeGreaterThan(5);
+  });
+
+  test(`AC-23 every stop of a scripted trial shows the label on its first screen at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await record(page, { ...anyTrial, scripted: true });
+    for (const { slug } of halts) {
+      await page.goto(`/tour/${slug}`);
+      await expect(page.locator('.guide-bar').getByText('Scripted, no model')).toBeInViewport({ ratio: 1 });
+    }
+    await page.unrouteAll();
+    await record(page, { ...anyTrial, scripted: false });
+    await page.goto('/tour/the-hall');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    await expect(page.getByText(/scripted/i)).toHaveCount(0);
   });
 }
