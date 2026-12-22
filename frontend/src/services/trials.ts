@@ -21,11 +21,11 @@ export async function loadTrial(id: string): Promise<LoadedTrial> {
 export const trialFileUrl = (loaded: LoadedTrial, file: 'protocol.md' | 'budget.json') =>
   (loaded.origin === 'recording' ? recordedFileUrl : liveFileUrl)(loaded.trial.id, file);
 
-/** The tour walks one trial: the newest that ran to its end, by real models when there is one. */
+/** The tour walks one trial: real models before the stand-in, all rulings before a missing one, the most different models, and then the newest. */
 export function pickTourTrial(trials: TrialSummary[]): TrialSummary | null {
   const rank = (t: TrialSummary) => (t.scripted ? 2 : 0) + (t.status === 'completed' ? 0 : 1);
   const walkable = trials.filter((t) => t.status === 'completed' || t.status === 'incomplete');
-  return walkable.toSorted((a, b) => rank(a) - rank(b) || b.startedAt.localeCompare(a.startedAt))[0] ?? null;
+  return walkable.toSorted((a, b) => rank(a) - rank(b) || b.models.length - a.models.length || b.startedAt.localeCompare(a.startedAt))[0] ?? null;
 }
 
 export async function loadTourTrial(): Promise<Trial> {

@@ -28,7 +28,7 @@ export const countWords = (text: string) => text.split(/\s+/).filter(Boolean).le
 export const statusText: Record<TrialStatus, string> = {
   running: 'Running now',
   completed: 'Finished',
-  incomplete: 'Finished with a verdict missing',
+  incomplete: 'Finished, but not every judge ruled',
   failed: 'Stopped before the end',
 };
 

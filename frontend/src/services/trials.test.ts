@@ -3,7 +3,7 @@ import type { TrialSummary } from '../models/contract';
 import { UnreachableError } from './http';
 import { loadTrial, pickTourTrial } from './trials';
 
-const summary = (id: string, rest: Partial<TrialSummary> = {}) => ({ id, status: 'completed', scripted: false, startedAt: `2026-12-${id}T00:00:00Z`, ...rest }) as TrialSummary;
+const summary = (id: string, rest: Partial<TrialSummary> = {}) => ({ id, status: 'completed', scripted: false, models: ['a'], startedAt: `2026-12-${id}T00:00:00Z`, ...rest }) as TrialSummary;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -13,6 +13,12 @@ describe('choosing the trial for the tour', () => {
   });
   it('prefers a trial with all rulings over a newer one without', () => {
     expect(pickTourTrial([summary('24', { status: 'incomplete' }), summary('22')])?.id).toBe('22');
+  });
+  it('prefers the most different models, and then the newest', () => {
+    const several = { models: ['a', 'b', 'c'] };
+    expect(pickTourTrial([summary('25'), summary('24', several), summary('23', several), summary('22', { models: ['a', 'b'] })])?.id).toBe('24');
+    expect(pickTourTrial([summary('26', { scripted: true, models: ['a', 'b', 'c', 'd'] }), summary('25')])?.id).toBe('25');
+    expect(pickTourTrial([summary('26', { status: 'incomplete', models: ['a', 'b', 'c', 'd'] }), summary('25')])?.id).toBe('25');
   });
   it('never walks through a trial that stopped', () => {
     expect(pickTourTrial([summary('24', { status: 'failed' })])).toBeNull();
