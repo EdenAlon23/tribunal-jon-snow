@@ -7,7 +7,7 @@ import { hasLiveServer, liveHealth, livePanels, liveTrials, startTrial } from '.
 import { HttpError } from '../services/http';
 import { recordedTrials } from '../services/recordings';
 import { formatDate, formatUsd, statusText } from '../utils/format';
-import { startIsUncertain, startProblem } from '../utils/startProblem';
+import { isSendableCode, startIsUncertain, startProblem, unsendableCode } from '../utils/startProblem';
 import { useLoaded, type Loaded } from './useLoaded';
 
 interface Live { liveTrials: boolean; panels: Awaited<ReturnType<typeof livePanels>>; trials: TrialSummary[] }
@@ -64,6 +64,7 @@ function TrialList({ trials }: { trials: TrialSummary[] }) {
 function LiveState({ live, onUncertain }: { live: Loaded<Live | null>; onUncertain: () => void }) {
   const navigate = useNavigate();
   const start = async (panelId: string, accessCode: string) => {
+    if (!isSendableCode(accessCode)) return unsendableCode;
     try {
       const { id } = await startTrial(panelId, accessCode);
       void navigate(`/trials/${id}`);
