@@ -13,8 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "e2e": "playwright test",
-    "recording:scripted": "node scripts/write-scripted-recording.mjs"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",

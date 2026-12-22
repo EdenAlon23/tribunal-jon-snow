@@ -21,14 +21,13 @@ describe('recorded files fit the contract', () => {
     expect(caseFile.agents.map((a) => a.id)).toEqual([...advocateIds, ...judgeIds]);
   });
 
-  it('every prompt is the latest version on disk, with the hash of its whole file', () => {
+  it('every prompt is the latest version on disk, with the hash of the text the model is given', () => {
     for (const agent of caseFile.agents) {
       const agentFolder = `../prompts/${agent.role}s/${agent.id}`;
       expect(agent.promptVersion).toBe(Math.max(...readdirSync(agentFolder).map((f) => Number(/^v(\d+)\.md$/.exec(f)?.[1] ?? 0))));
-      const file = readFileSync(join(agentFolder, `v${agent.promptVersion}.md`));
-      expect(agent.promptSha256).toBe(createHash('sha256').update(file).digest('hex'));
-      expect(agent.promptText).not.toMatch(/^---/);
-      expect(file.toString('utf8')).toContain(agent.promptText);
+      const file = readFileSync(join(agentFolder, `v${agent.promptVersion}.md`), 'utf8');
+      expect(agent.promptText).toBe(file.replace(/^---\n[\s\S]*?\n---\n/, '').trim());
+      expect(agent.promptSha256).toBe(createHash('sha256').update(agent.promptText).digest('hex'));
     }
   });
 
