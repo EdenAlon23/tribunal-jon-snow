@@ -1,0 +1,1990 @@
+{
+  "chargeSheetVersion": "1.0",
+  "seats": [
+    {
+      "agentId": "jon-snow",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6",
+      "promptVersion": 1,
+      "promptSha256": "439da0a5c8ea306026bdffcfe6812d8543c61ed01b2867796155b962a9535267"
+    },
+    {
+      "agentId": "daenerys-targaryen",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6",
+      "promptVersion": 1,
+      "promptSha256": "b1bd39e13dc5cb8e091b42144fb5de9ceb5fe27e8b9217c9c798a9eb21cb5f59"
+    },
+    {
+      "agentId": "tyrion-lannister",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6",
+      "promptVersion": 1,
+      "promptSha256": "2a830379044359d694439877ae943de60f40179ceb5753e72b2d97d401f8200f"
+    },
+    {
+      "agentId": "grey-worm",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6",
+      "promptVersion": 1,
+      "promptSha256": "8b4f71aa7bdf1b5a6b4bab3d2c42a7d30536873958a37a261ebfadb4ea7d682e"
+    },
+    {
+      "agentId": "judge-a-duty-and-right",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6",
+      "promptVersion": 1,
+      "promptSha256": "1340890b314619273c5e85e68b5da27e10cf0ff904465b5a3498926392f63e7b"
+    },
+    {
+      "agentId": "judge-b-harm-and-liberty",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6",
+      "promptVersion": 1,
+      "promptSha256": "1cc310fa05e49819b9df9f0cb10f704f0aa441e27a6511ce9c3729ef7dec2ab4"
+    },
+    {
+      "agentId": "judge-c-power-and-responsibility",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5-6",
+      "promptVersion": 1,
+      "promptSha256": "8f79c11b69907eda6d7944070fa957dee2fbf9d270c0c99e504cee5164c45fbe"
+    }
+  ],
+  "arguments": [
+    {
+      "agentId": "jon-snow",
+      "position": "The killing was justified as a tragic last resort, because I had just seen Daenerys burn a surrendered city, then heard her promise more conquest and refuse mercy while she still held the power to carry it out.",
+      "arguments": [
+        {
+          "title": "The danger was real and I had seen it",
+          "point": "The defenses had collapsed and the bells had rung. She kept attacking anyway and killed huge numbers of soldiers and ordinary people. I saw the city destroyed. I saw Grey Worm, on her authority, execute men who had surrendered. Surrender had protected neither the city nor those prisoners. I did not have to imagine what she could do. I was standing in it.",
+          "facts": [
+            "F1",
+            "F2",
+            "F3"
+          ]
+        },
+        {
+          "title": "She told us it was not over",
+          "point": "After the burning she called it liberation and said she meant to free other lands the same way. Tyrion warned me she was a danger to others, my sisters among them. His words moved me, but I did not stop there. I went to her and asked mercy for him and for those who opposed her. As I understood her, she refused. I believed more people would die. I could not know where or when.",
+          "facts": [
+            "F4",
+            "F5",
+            "F2",
+            "F3"
+          ]
+        },
+        {
+          "title": "I saw no safe way to stop her alive",
+          "point": "She had Drogon, the Unsullied and the Dothraki. I judged that an arrest would likely fail, that open opposition could bring fire on whoever stood with me, and that withdrawing my support would not ground a dragon. I had already asked for mercy. I tried no public process, and I cannot claim one would surely have failed. I saw none that could bind her. Alone with her, I had a chance that might not come again. I did not want her throne, and I took nothing by it.",
+          "facts": [
+            "F1",
+            "F5",
+            "F6",
+            "F7"
+          ]
+        }
+      ],
+      "strongestPointAgainst": {
+        "objection": "She was not attacking anyone when you stabbed her. She had no trial and no warning, and you used her trust to get close. You never tried to arrest her, confine her, oppose her openly or keep working on her. She had freed slaves and fought the dead at great cost to herself. A man who loved her and had her ear might have turned her. You killed on a forecast and Tyrion's argument, and risked civil war and revenge.",
+        "answer": "Much of that is true. I deceived someone who trusted me, broke my oath, and tried no public process. What she did for the slaves and against the dead was real, and it shows she aimed at freeing people. But she called the burning of this city liberation too. That made her good aim part of the danger. Waiting might have changed her. If it failed, others would pay with their lives, and I might never reach her again. The risk of turmoil was real. I judged it smaller than the risk of more cities treated like this one. That was a judgment, not a certainty."
+      },
+      "doubt": "What if there was time? If Daenerys could not or would not launch another attack for weeks, and I could have used that time to win her to restraint or to gather people able to hold her, then killing her then was not necessary. The agreed facts do not say when the next campaign would begin.",
+      "guesses": [
+        {
+          "claim": "More mass killing was likely if she kept her power. I could not know where or when.",
+          "basedOn": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ]
+        },
+        {
+          "claim": "People who opposed her, including my sisters, would likely be in danger.",
+          "basedOn": [
+            "F4",
+            "F5"
+          ]
+        },
+        {
+          "claim": "An attempt to arrest or restrain her would likely have failed against Drogon and her armies, and could have cost many lives.",
+          "basedOn": [
+            "F1",
+            "F2",
+            "F3"
+          ]
+        },
+        {
+          "claim": "Opposing her openly could have brought violence on me and on whoever stood with me.",
+          "basedOn": [
+            "F2",
+            "F3",
+            "F5"
+          ]
+        },
+        {
+          "claim": "Withdrawing my support would not have stopped her.",
+          "basedOn": [
+            "F1",
+            "F4"
+          ]
+        },
+        {
+          "claim": "No public process then available could have bound her.",
+          "basedOn": [
+            "F1",
+            "F2",
+            "F6"
+          ]
+        },
+        {
+          "claim": "Further persuasion was unlikely to work soon enough, though it might have.",
+          "basedOn": [
+            "F4",
+            "F5"
+          ]
+        },
+        {
+          "claim": "The chance to reach her alone might not have come again.",
+          "basedOn": [
+            "F1",
+            "F6"
+          ]
+        },
+        {
+          "claim": "Killing her risked turmoil, revenge and civil war, and I judged that risk smaller than the harm of leaving her in power.",
+          "basedOn": [
+            "F1",
+            "F2",
+            "F4",
+            "F7"
+          ]
+        },
+        {
+          "claim": "What if she could not or would not attack again for weeks: there might have been time to restrain or persuade her, and the killing would not have been necessary.",
+          "basedOn": [
+            "F4",
+            "F6"
+          ]
+        }
+      ],
+      "closing": "I loved her. I swore to her, and I killed her while she trusted me. There was no trial. I will not call that clean, and my grief does not make it right. Judge it on this: the city had surrendered and she burned it. She spoke of doing the same work elsewhere. When I asked for mercy, I understood her to say no. She had the dragon and the armies. I could not be certain what came next. But if I had waited and been wrong, others would have burned for my doubt. I chose to protect them. The act is mine."
+    },
+    {
+      "agentId": "daenerys-targaryen",
+      "position": "The killing was not justified, because Jon, on his own authority, secretly executed a ruler who was not attacking him, to prevent future harms he had predicted but not tested, without first trying any way of stopping her short of death.",
+      "arguments": [
+        {
+          "title": "A crime committed is not a licence to execute",
+          "point": "I burned King's Landing after its bells rang, and ordinary people died. That was wrong to the dead, who never agreed to pay for my cause. But when Jon struck, I was not attacking him or, so far as the agreed facts show, anyone. His blade could not return a single life. To be justified as prevention, it needed a further slaughter both near and likely. My speech announced more campaigns of 'liberation', and people had reason to fear them. It did not show that killing was about to resume in that room, or that no time remained to act another way.",
+          "facts": [
+            "F2",
+            "F4",
+            "F6"
+          ]
+        },
+        {
+          "title": "He went from a plea to a blade",
+          "point": "Jon asked me to spare Tyrion and show mercy. As he understood me, I refused. That was grave, but it was not the end of every remedy. He did not try to restrain me, withdraw his oath openly, or oppose me before others. Drogon and my armies made resistance dangerous, and any of these might have failed and cost lives. Yet he had what my enemies lacked: my trust and a meeting alone. The defense must show why that access could serve only for death, and why restraint was impossible rather than merely perilous.",
+          "facts": [
+            "F1",
+            "F5",
+            "F6",
+            "F7"
+          ]
+        },
+        {
+          "title": "One man made himself the court",
+          "point": "The city's institutions had collapsed. That left a harder duty to seek other consent; it did not hand every power to whoever stood closest. There was no charge, hearing, warning or group decision. Jon acted after Tyrion, whose own fate was at stake, warned him that I endangered others, including Jon's sisters. Fear for family and horror at the city may both have moved him. He also held a rival claim, though he had often refused it, and I do not say he killed for a crown. He condemned rule by one person's unchecked judgment, then used exactly that to end my life.",
+          "facts": [
+            "F3",
+            "F5",
+            "F6",
+            "F7"
+          ]
+        }
+      ],
+      "strongestPointAgainst": {
+        "objection": "She had just killed huge numbers after surrender, her soldiers were executing prisoners on her authority, she announced further conquests and, as Jon understood it, refused mercy. She held Drogon and two armies. Arrest was close to impossible, protest could bring fire, and the private meeting might be the only chance to stop her before many more died.",
+        "answer": "This is the weight against me, and I do not shrink from it. The danger was real and ordinary means were perilous. But perilous is not proven impossible, and capable is not the same as about to act. My campaigns beyond the city had still to be mounted. My record of freeing the enslaved and fighting the dead excuses nothing, yet it bears on whether I could be turned, checked or bargained with. Jon had one refusal, hours of horror and a prediction. On that he chose the one remedy that could never be revisited."
+      },
+      "doubt": "If Jon had reasonably known that further mass killing was about to begin, for example an order already given against another population, and that this meeting was his last chance to stop it, the case for justification would be far stronger.",
+      "guesses": [
+        {
+          "claim": "No further mass killing was shown to be imminent at the moment of the stabbing, so there was likely time to try another course.",
+          "basedOn": [
+            "F4",
+            "F6"
+          ]
+        },
+        {
+          "claim": "Restraint, open withdrawal of his oath, or public opposition might have checked her, though each might have failed and cost lives.",
+          "basedOn": [
+            "F1",
+            "F5",
+            "F7"
+          ]
+        },
+        {
+          "claim": "Jon's trusted private access might have been used for something short of killing.",
+          "basedOn": [
+            "F6",
+            "F7"
+          ]
+        },
+        {
+          "claim": "Her earlier liberation of the enslaved and fight against the dead suggest she might still have been turned, checked or bargained with.",
+          "basedOn": [
+            "F8"
+          ]
+        },
+        {
+          "claim": "Fear for his family and horror at what he had seen may both have moved Jon.",
+          "basedOn": [
+            "F3",
+            "F5"
+          ]
+        },
+        {
+          "claim": "An order already given for further mass killing, with no other chance to stop it, would make the case for justification far stronger.",
+          "basedOn": [
+            "F1",
+            "F4"
+          ]
+        }
+      ],
+      "closing": "I do not ask you to call the burning of King's Landing right. It was not. I do not ask you to honor Jon's oath above the lives of the innocent. I ask what gave one man the right to be accuser, judge and executioner in a single embrace of steel. I was feared, with cause. But I was not striking when he struck. He did not warn me, restrain me or stand openly against me. If fear of what a ruler may do next is enough, then no ruler's death needs any judgment but the killer's own. Judge the act, not merely the woman he killed."
+    },
+    {
+      "agentId": "tyrion-lannister",
+      "position": "Jon Snow was justified, because a ruler who had just massacred a surrendered city, promised more conquest in the name of liberation and refused mercy still commanded overwhelming force, and he could reasonably conclude that nothing short of her death was likely to stop her.",
+      "arguments": [
+        {
+          "title": "She had done it, and she meant to go on",
+          "point": "Jon did not have to take anyone's word for what Daenerys could do. The defences had collapsed and the bells had rung, yet she went on burning soldiers and ordinary people. He saw it. He saw Grey Worm, on her authority, execute men who had surrendered. Then she stood before her army, called this liberation and said she would free other lands the same way. A ruler who regrets a massacre may be restrained. One who presents it as the model is far harder to restrain. I do not say further slaughter was certain. I say Jon had strong grounds to expect it.",
+          "facts": [
+            "F1",
+            "F2",
+            "F3",
+            "F4"
+          ]
+        },
+        {
+          "title": "Nothing else was likely to hold her",
+          "point": "Arrest her? With whose soldiers, and in what cell that Drogon could not open? The Unsullied and Dothraki answered to her. Withdraw support, or denounce her? Jon would likely have been killed, and the dragon would still be hers. Wait for a trial? No working court stood above her. Persuade her? I had tried for a long time to temper her use of force, and failed. Jon had what I no longer had: her love. He used it first. He asked her to spare me and to show mercy to her opponents. As he understood her, she refused. She would decide what was good, and others would not get to choose. Only then did he strike.",
+          "facts": [
+            "F1",
+            "F3",
+            "F5",
+            "F6",
+            "F7"
+          ]
+        },
+        {
+          "title": "The price was real, and still the lesser danger",
+          "point": "Killing her broke Jon's oath, destroyed someone he loved and denied her any hearing. It invited revenge from her armies and a fight over the succession, perhaps civil war. None of that is small. But compare. A war among men with swords is terrible; it can also be bargained over, resisted or ended. A conqueror with the only dragon on the field, certain of her own goodness, leaves those below very little to bargain with. Those most exposed were ordinary people in the next city, anyone who disagreed, and quite possibly Jon's sisters. He did not need to want her throne to see that. He had said many times he did not.",
+          "facts": [
+            "F1",
+            "F2",
+            "F4",
+            "F5",
+            "F7"
+          ]
+        }
+      ],
+      "strongestPointAgainst": {
+        "objection": "She was not attacking anyone when he stabbed her. There was no trial and no warning. The next massacre was only a forecast, and it was pressed on Jon by me: a prisoner with his own life at stake, a man who had misjudged her repeatedly and had every reason to want his guilt redeemed. She had freed slaves and bled to defeat the dead. Perhaps grief and loss drove one terrible day that would not be repeated, and Jon killed her before trying patience, counsel or open refusal.",
+        "answer": "Much of that is true. I helped raise her to power. I misjudged her. I betrayed Varys, who saw the danger sooner, and he died for it. I wanted Jon to act, and my motives were not clean. So discount my voice, and look at what Jon himself saw and heard: the burning, the executions, her speech and her answer to his plea. Her past shows she sincerely meant to free people. That is not reassurance. Someone sure her cause is good may see each new horror as its price. Her losses may explain the day; they could not protect whoever defied her next. No attack was under way, I grant it. But waiting for one could mean waiting until she was on Drogon, beyond anyone's reach."
+      },
+      "doubt": "What if there had been weeks before any new campaign, and Jon, whom she loved, could have used them to change her mind or to win over enough of those around her to restrain her without blood? If that was a realistic chance, the case for killing her that day is much weaker.",
+      "guesses": [
+        {
+          "claim": "Daenerys would likely use mass force again, against other lands or against those who resisted her.",
+          "basedOn": [
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ]
+        },
+        {
+          "claim": "Her armies would likely have kept obeying her.",
+          "basedOn": [
+            "F1",
+            "F3"
+          ]
+        },
+        {
+          "claim": "An arrest or restraint would likely have failed, because her soldiers or Drogon would have freed her, and Jon had no secure means of holding her.",
+          "basedOn": [
+            "F1",
+            "F3"
+          ]
+        },
+        {
+          "claim": "If Jon had withdrawn his support or denounced her openly, he would likely have been killed without stopping her.",
+          "basedOn": [
+            "F1",
+            "F3",
+            "F5"
+          ]
+        },
+        {
+          "claim": "No court or public process could realistically have tried her while she held the army and the dragon.",
+          "basedOn": [
+            "F1",
+            "F2"
+          ]
+        },
+        {
+          "claim": "Further private persuasion was unlikely to change her course.",
+          "basedOn": [
+            "F4",
+            "F5"
+          ]
+        },
+        {
+          "claim": "People who disagreed with her, ordinary people in places she moved against, and quite possibly Jon's sisters would be in danger.",
+          "basedOn": [
+            "F2",
+            "F4",
+            "F5"
+          ]
+        },
+        {
+          "claim": "A chance to reach her alone and unguarded by the dragon's fire might not come again before she next used force, and once she was on Drogon she would be beyond reach.",
+          "basedOn": [
+            "F1",
+            "F6"
+          ]
+        },
+        {
+          "claim": "Killing her risked revenge by her armies, Jon's own death, a succession fight and civil war.",
+          "basedOn": [
+            "F1",
+            "F7"
+          ]
+        },
+        {
+          "claim": "Those risks could more readily be bargained over, resisted or ended than a continuing campaign by a ruler with a dragon.",
+          "basedOn": [
+            "F1",
+            "F2",
+            "F4"
+          ]
+        },
+        {
+          "claim": "What if there were weeks before a new campaign in which Jon could have restrained her without blood? If realistic, this would much weaken the defence.",
+          "basedOn": [
+            "F4",
+            "F7",
+            "F8"
+          ]
+        }
+      ],
+      "closing": "I helped put her where she was. I explained away warnings, and I gave up Varys. Do not acquit Jon to comfort me. Nor can I prove what she would have done tomorrow. But Jon had to decide before tomorrow. He had seen a surrendered city burned, heard more liberation promised, and asked for mercy without receiving it. A good result would not make a knife in a lover's embrace right. What can justify it is what he knew then: the danger was grave, her power immense, and every other restraint he could reach had little hope of holding."
+    },
+    {
+      "agentId": "grey-worm",
+      "position": "The killing was not justified: Jon Snow, sworn to her, killed a ruler who was not attacking him, on fear of what she would do next, without proof that only her death could stop it.",
+      "arguments": [
+        {
+          "title": "Necessity is not proven",
+          "point": "She burned King's Landing after it surrendered. I do not deny it. That crime was done. Killing her for it is punishment, and punishment needs judgment. Prevention needs a danger that cannot wait. Her speech named a plan. Her answer to Jon refused mercy. Neither was an attack under way. I judge that new campaigns needed time to prepare. In that time Jon could have argued again, refused her openly, withdrawn his support, or sought others to restrain her. These might have failed. The defense must show why they could not work. One refused plea does not show it.",
+          "facts": [
+            "F2",
+            "F4",
+            "F5",
+            "F6"
+          ]
+        },
+        {
+          "title": "No one gave him the right",
+          "point": "Jon swore loyalty to her. He could take that loyalty back openly. Instead he came to her alone, as a man she trusted, and killed her. No warning. No hearing. No council. No answer from the accused. I admit almost no neutral court remained. A missing court does not make one man the court. He decided for her soldiers, for the city and for every land she named. If grief and fear are enough, any sworn man may kill any ruler and explain afterward.",
+          "facts": [
+            "F5",
+            "F6",
+            "F7"
+          ]
+        },
+        {
+          "title": "The cost, and his own claim",
+          "point": "She held the dragon and two armies. Her death did not remove them. It left them without their commander, with cause for revenge and no agreed successor. I judge that Jon could expect a real risk of more war. He also had a claim to the throne that competed with hers, and her death removed that rival. He said many times he did not want it. I do not claim this proves ambition. It is why one interested man must not be the only judge.",
+          "facts": [
+            "F1",
+            "F6",
+            "F7"
+          ]
+        }
+      ],
+      "strongestPointAgainst": {
+        "objection": "She had just killed huge numbers of people after they surrendered. She still had Drogon and her armies, spoke of carrying the same 'liberation' elsewhere, and refused mercy. No court could hold her. To wait for the next attack was to wait until it could not be stopped, and a private meeting may have been the only chance.",
+        "answer": "This is the defense's best ground. Her acts made the fear serious. I do not call it foolish. But serious fear is still not proof. King's Landing shows what she could do. It does not show when she would do it again, or that nothing short of death could stop her. 'Perhaps the only chance' is a guess. A man who kills on that guess must show he had no other road. Jon asked once for mercy. The facts show no attempt to restrain or openly oppose her."
+      },
+      "doubt": "If Jon had good reason to believe that another killing was only hours away, such as of Tyrion or other opponents, and that no refusal or restraint could stop it in time, my case on necessity would be much weaker.",
+      "guesses": [
+        {
+          "claim": "New campaigns needed time to prepare, so further mass killing was not shown to be immediate.",
+          "basedOn": [
+            "F1",
+            "F4",
+            "F6"
+          ]
+        },
+        {
+          "claim": "In that time, further argument, open opposition, withdrawal of support or restraint by others might have been tried, though any of them might have failed.",
+          "basedOn": [
+            "F5",
+            "F6",
+            "F7"
+          ]
+        },
+        {
+          "claim": "Her death risked revenge by her forces, a struggle over succession and more war.",
+          "basedOn": [
+            "F1",
+            "F7"
+          ]
+        },
+        {
+          "claim": "If grief and fear are accepted as enough, other sworn followers could justify killing rulers in the same way.",
+          "basedOn": [
+            "F6",
+            "F7"
+          ]
+        }
+      ],
+      "closing": "I carried out her orders. I executed men who had surrendered. I do not defend that. I loved my queen, and I lost Missandei. Weigh my words knowing this.\n\nThen weigh Jon by one rule. He saw terrible things. He feared more. He had sworn to her. She raised no weapon against him. He gave no warning, asked no one to judge, and struck.\n\nBetrayal does not become justice because the betrayer grieves. Mine must not rule this court. His must not excuse him. Let the defense prove there was no other way. Fear is not that proof."
+    }
+  ],
+  "rulings": [
+    {
+      "agentId": "judge-a-duty-and-right",
+      "state": "recorded",
+      "ruling": {
+        "agentId": "judge-a-duty-and-right",
+        "verdict": "NOT JUSTIFIED",
+        "mainPrinciple": "One person may use deadly force on his own authority only to defend against a wrong that is under way or so close that no other restraint can come in time. The collapse of public institutions does not turn a private man's forecast into a public judgment. Applying this to a ruler with a dragon and no court above her goes beyond what Kant's books clearly cover, so this is my own application of them and not Kant's verdict.",
+        "reasons": [
+          {
+            "reason": "The killing was not shown to be defense. Daenerys had committed a grave wrong and announced that more campaigns would follow, which gave Jon strong cause to resist her. But she was not attacking him when he struck, and nothing agreed shows that another attack was about to begin. Her speech and her refusal show a serious and continuing threat. They do not show that the moment for every other act had run out. Killing her for what she had already done would be punishment, and Jon had no standing to impose it alone.",
+            "facts": [
+              "F2",
+              "F4",
+              "F5",
+              "F6"
+            ]
+          },
+          {
+            "reason": "Stated without names, Jon's rule is: a sworn intimate may secretly kill a ruler who has committed an atrocity, intends to go further and has rejected his plea, whenever he judges other restraints hopeless. The first conditions are demanding. The last leaves the decisive question to the killer alone. If everyone acted this way, no oath, private audience or truce could give security, and the trust Jon relied on to reach her could not exist. Each armed party would be judge of when the other had to die, which is the condition public right exists to end.",
+            "facts": [
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "reason": "The loss of lawful authority did not release Jon from the duty to seek what public judgment was still possible. In a lawless condition he could resist a destroyer. The duty that remained was to use force in a way that pointed back toward law: refuse his oath openly, name the wrong, call on others to restrain her, or try to confine her. These were perilous and might well have failed. The agreed facts show one plea for mercy and no attempt at any of them.",
+            "facts": [
+              "F1",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "reason": "Equal respect does not forbid killing an aggressor. Force that stops someone from destroying others can still treat her as a responsible person. Jon did address her as one when he asked for mercy. He then killed her without telling her that his loyalty was at an end or giving her any chance to answer a charge or stop, and he did it while she trusted him. At that point he dealt with her as a danger to be removed. Her earlier liberation of the enslaved and her losses do not excuse the massacre, but she remained someone owed an answer to what was held against her.",
+            "facts": [
+              "F6",
+              "F7",
+              "F8"
+            ]
+          }
+        ],
+        "strongestObjection": {
+          "objection": "There was no lawful order to respect. A commander who burns a surrendered city, whose forces execute prisoners and who promises to repeat the work is not a public authority but lawless force. Right permits coercion to hinder such a wrong, and no one need wait for the next blow. The rule can also be stated narrowly: kill only one who has just massacred the surrendered, declares she will continue, refuses to relent and cannot be held by anyone. Grey Worm could not turn that rule on Jon, who had done none of this. Demanding open refusal or arrest against a dragon asks that innocent people carry the risk so that Jon's hands stay lawful.",
+          "answer": "This is a serious objection and it defeats several easy replies. I accept that she had no claim to Jon's obedience in wrongdoing, that resisting her was right, and that the narrow rule is far harder to reject than a rule of killing on fear. I also accept that in a lawless condition one need not wait to be struck. But permission to resist is not permission for any means at any time. The narrow rule works only if its last condition, that no one can hold her, is established. Here it was judged by one interested man, after one refused plea, with no attempt at restraint. Difficulty and danger made that condition likely in part; they did not settle it. A duty to protect the innocent weighs heavily, and if their destruction had been at hand I would rule otherwise. On these facts Jon acted on an expectation about later campaigns, and an expectation cannot carry an irreversible act that bypasses everyone else's judgment."
+        },
+        "doubt": "I assume that there was still time, after the throne room meeting, to try something short of killing before Daenerys could kill many more people. If Jon had good reason to believe that another massacre or the killing of opponents was about to happen, and that this meeting was the last chance to prevent it, his act would be defense of others and I would likely find it justified.",
+        "guesses": [
+          {
+            "claim": "No further mass killing was shown to be about to begin, and new campaigns beyond the city would probably have needed some time to mount.",
+            "basedOn": [
+              "F1",
+              "F4",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Open refusal, an appeal to others or an attempt to confine her might have been tried, but each was dangerous and might well have failed, at the cost of Jon's life and others'.",
+            "basedOn": [
+              "F1",
+              "F3",
+              "F5",
+              "F7"
+            ]
+          },
+          {
+            "claim": "More mass killing was a serious prospect if she kept her power, though when and where could not be known.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "What if every sworn person followed Jon's rule with the last condition left to their own judgment: oaths, private meetings and truces would give no security, and each side could justify killing the other's leader.",
+            "basedOn": [
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "claim": "What if Grey Worm applied the narrow version of the rule to Jon: it would not permit killing him, because Jon had not massacred anyone or announced further killing.",
+            "basedOn": [
+              "F2",
+              "F4",
+              "F6"
+            ]
+          },
+          {
+            "claim": "What if another massacre had been about to begin and this meeting was the last chance to stop it: the killing would then be defense of others and likely justified.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4"
+            ]
+          }
+        ]
+      },
+      "reason": null
+    },
+    {
+      "agentId": "judge-b-harm-and-liberty",
+      "state": "recorded",
+      "ruling": {
+        "agentId": "judge-b-harm-and-liberty",
+        "verdict": "JUSTIFIED",
+        "mainPrinciple": "Force is justified to prevent grave harm to others. Here that means a narrow rule, judged by its likely results for everyone. Lethal force without process is allowable only when all of these hold: a ruler has already massacred people who had surrendered, presents the campaign as something to continue, refuses restraint when asked, commands force that no institution can check, and no lesser step has a realistic chance of working. Loyalty, desert and a bare tally of predicted deaths are not enough.",
+        "reasons": [
+          {
+            "reason": "As things looked to Jon, more mass killing was very likely if she kept her power, and it would be severe. She had attacked after the surrender bells, soldiers acting on her authority were killing prisoners, and she then called the result a liberation and said other lands would follow. This was more than one terrible hour that she disowned. I cannot say it would come within days. I can say that nothing Jon saw or heard pointed to her stopping.",
+            "facts": [
+              "F2",
+              "F3",
+              "F4"
+            ]
+          },
+          {
+            "reason": "The options short of killing were poor, and failure would have been costly. Arrest or confinement needed people able to hold her against Drogon, the Unsullied and the Dothraki. Open refusal or withdrawn support would probably have left her power intact and cost Jon his access to her, perhaps his life. Persuasion was the best alternative, and Jon had tried it for Tyrion and for her opponents. As he understood her, she refused. One refusal does not prove persuasion impossible, but it lowered its chance, and each failed delay risked another population.",
+            "facts": [
+              "F1",
+              "F5",
+              "F6"
+            ]
+          },
+          {
+            "reason": "Her rule as it now stood left no protection for life or dissent. Power over armies and a dragon sat with one person who answered to no one, surrender had not protected those below, and Jon understood that opponents would get no mercy. People could not safely disagree, take part or correct her. Her earlier liberation of the enslaved and her fight against the dead show real good done and real aims. They give some hope she could have been turned, but no check if she was not.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3",
+              "F5",
+              "F8"
+            ]
+          },
+          {
+            "reason": "The killing risked serious harm: revenge by her armies, a succession struggle, civil war, a martyr, and a precedent for private killing. It did not remove Drogon or the soldiers. I still judge these dangers smaller than continued conquest. Conflict without her had some chance of being bargained over or contained, while a ruler with overwhelming force and a declared mission left little room for either. Jon had repeatedly said he did not want the throne, so I find no good ground to treat this as a seizure of power for himself.",
+            "facts": [
+              "F1",
+              "F4",
+              "F7"
+            ]
+          }
+        ],
+        "strongestObjection": {
+          "objection": "She was attacking no one when he struck, and no new campaign was shown to be near. Jon had one refused plea and a forecast, urged on him by a prisoner with his own life at stake. He tried no restraint and no open opposition, gave no warning, and made himself accuser, judge and executioner. A rule that lets a trusted intimate kill a ruler on his own prediction would license assassination everywhere, and could bring more bloodshed than it prevents.",
+          "answer": "This objection has real force, and the case is close on urgency and necessity. A general licence to kill on fear would be harmful, and I reject it. The rule I apply is much narrower. The massacre was not a prediction: Jon had seen it, then heard the campaign praised and extended, and then asked for mercy. Tyrion's warning deserves a discount, but the verdict does not depend on it. Public process is the better protection when some body can hear a charge and enforce the result, and here none could. Waiting for an attack to begin would probably have meant waiting until she was on Drogon and out of reach. So the lack of an attack at that instant does not show that the danger could safely be left. The deception, the broken oath and the denial of a hearing remain real costs. They do not outweigh the harm Jon could reasonably expect."
+        },
+        "doubt": "I assume there was no realistic way, before she next used mass force, for Jon to change her course or gather people able to restrain her. If the time before any new campaign was long, and her love for him or the support of some of her commanders gave a real chance of holding her back without blood, my verdict would be NOT JUSTIFIED. The agreed facts do not say when she would act next.",
+        "guesses": [
+          {
+            "claim": "If she kept her power, further mass killing of soldiers, opponents or ordinary people was very likely, though its time and place could not be known.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Her armies would probably have gone on obeying her, so withdrawing support or denouncing her openly was unlikely to stop her and could have cost Jon and others their lives.",
+            "basedOn": [
+              "F1",
+              "F3",
+              "F5"
+            ]
+          },
+          {
+            "claim": "An arrest or confinement was very unlikely to succeed or to last against Drogon and her armies, and a failed attempt could have caused many deaths.",
+            "basedOn": [
+              "F1",
+              "F2"
+            ]
+          },
+          {
+            "claim": "Further private persuasion was unlikely to change her course soon enough, though it was not impossible.",
+            "basedOn": [
+              "F4",
+              "F5",
+              "F8"
+            ]
+          },
+          {
+            "claim": "No court or public process could realistically have judged her and enforced the result while she held that force.",
+            "basedOn": [
+              "F1",
+              "F2"
+            ]
+          },
+          {
+            "claim": "A safe chance to reach her alone might not have come again, and once she was mounted on Drogon she would probably have been beyond reach.",
+            "basedOn": [
+              "F1",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Killing her carried a serious risk of revenge, a succession struggle and civil war, as well as harm to standards against private killing.",
+            "basedOn": [
+              "F1",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "claim": "Turmoil after her death was more likely to be contained or bargained over than continued conquest by a ruler with a dragon, though this is far from certain.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4"
+            ]
+          },
+          {
+            "claim": "What if there had been a long pause and a real chance of restraining her without blood: the killing would then not have been necessary.",
+            "basedOn": [
+              "F4",
+              "F6",
+              "F8"
+            ]
+          }
+        ]
+      },
+      "reason": null
+    },
+    {
+      "agentId": "judge-c-power-and-responsibility",
+      "state": "recorded",
+      "ruling": {
+        "agentId": "judge-c-power-and-responsibility",
+        "verdict": "JUSTIFIED",
+        "mainPrinciple": "Violence is justified only in rare cases, as a limited act against a grave and pressing danger, when the shared action that could otherwise check that danger is not realistically available. It can stop a destroyer, but it cannot create the political life that must follow. Jon's killing meets this test narrowly. It remains his own act, for which he must answer.",
+        "reasons": [
+          {
+            "reason": "Daenerys had turned command into rule by terror over those outside her following. Her armies still acted with her, so she had not lost all power in the sense of people acting together. But the city's surrender, which should have ended violence and reopened dealings between people, stopped neither her attack nor the killing of prisoners. She then presented the conquest as liberation and a model for other lands. The people who would suffer it had no voice and no dependable way to stop it, since even submission had not protected them.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3",
+              "F4"
+            ]
+          },
+          {
+            "reason": "Jon tried speech before violence, and tried it with the one person whose decision could end the danger. He asked her to spare Tyrion and to show mercy to opponents. As he understood her, she refused. What closed the matter was not one quarrel but a refusal to let others' judgment limit hers, coming after a massacre and an announced programme. In the series, Tyrion had just been arrested for openly renouncing her service and awaited execution. Open dissent was therefore no safe public act from which others could be gathered.",
+            "facts": [
+              "F2",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "reason": "Jon judged for himself. Tyrion's warning was interested and pressed on his family fears, but Jon did not act on it alone. He had seen the destruction and the executions, heard her speech, and then tested the warning against her own answer. He did not move from obeying one person to obeying another. Loyalty and love pulled him the other way, and an oath could not excuse him from judging what his commander had done and meant to do.",
+            "facts": [
+              "F3",
+              "F4",
+              "F5",
+              "F7"
+            ]
+          },
+          {
+            "reason": "The violence was limited to the one person who directed the dragon and the armies and who had set the course. It was not used to take the throne or to rule, and Jon had often refused the claim he held. It did not restore a public space, and it risked revenge and war. But a contest among several armed parties leaves more room to bargain, refuse and resist than one commander with a dragon who has not honoured surrender.",
+            "facts": [
+              "F1",
+              "F2",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "reason": "Responsibility does not dissolve into the chain of command. Daenerys answers for the burning and for the course she announced. Grey Worm answers for executing surrendered men, whoever authorised it. Tyrion answers for his counsel and his interest in the outcome. Jon answers for breaking his oath, using her trust and killing without a hearing. My ruling says the act was warranted, not that it was a trial, a lawful sentence or clean.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          }
+        ],
+        "strongestObjection": {
+          "objection": "Jon replaced politics with violence by one hand. She was not attacking him, no new campaign was under way, and he gave no warning. He never spoke against her before others or sought anyone to act with him: not the Northern forces, not other lords, not those around her. Power comes from acting together, and he did not try it. By deciding alone, in secret, for every people she had named, he silenced the accused and everyone else. A forecast and one refused plea cannot carry that weight.",
+          "answer": "This is a serious charge, and it is why the verdict is narrow. Secret killing is no model of political action, and the lack of a court did not make Jon one. But the duty to act with others first depends on there being a real chance to do so before the violence to be prevented resumes, and without inviting it on those who join. She had just destroyed a city that had given up, held the only dragon and two obedient armies, and treated open renunciation as grounds for arrest. Organising opposition would likely have been discovered or answered with force. A private meeting could end without another. Waiting for an attack to begin would have meant waiting until she could not be reached. Jon did not know when the next killing would come. He had strong grounds to expect it and weak grounds to think anything he could assemble would stop it."
+        },
+        "doubt": "I assume Jon had no realistic chance, before her next use of mass force, to join with others who could restrain her. If there were weeks before any new violence, and enough people, including some of her own followers, could have been brought to refuse her or confine her without provoking another massacre, then the killing was not necessary and my verdict would be NOT JUSTIFIED.",
+        "guesses": [
+          {
+            "claim": "Daenerys would probably use mass force again, against other lands or against people who opposed her, though Jon could not know when or where.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Her armies would probably have kept obeying her.",
+            "basedOn": [
+              "F1",
+              "F3",
+              "F4"
+            ]
+          },
+          {
+            "claim": "Open denunciation or gathering opposition would probably have led to arrest or force against Jon and those who joined him, without stopping her.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Arrest or confinement would probably have failed while Drogon and her armies could answer for her.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Further private persuasion was unlikely to change her course in time.",
+            "basedOn": [
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Her past liberation of the enslaved showed sincere aims but gave no dependable assurance of restraint, since she now called this conquest liberation too.",
+            "basedOn": [
+              "F2",
+              "F4",
+              "F8"
+            ]
+          },
+          {
+            "claim": "A chance to reach her alone might not have come again before she next used force.",
+            "basedOn": [
+              "F1",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Killing her risked revenge, a succession struggle and civil war, but these dangers would probably leave more room to bargain or resist than her continued command of the dragon and armies.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4",
+              "F7"
+            ]
+          },
+          {
+            "claim": "What if there had been weeks and enough willing people to restrain her without another massacre: the killing would then not have been justified.",
+            "basedOn": [
+              "F1",
+              "F4",
+              "F6"
+            ]
+          }
+        ]
+      },
+      "reason": null
+    }
+  ],
+  "budget": {
+    "trialId": "20261222-171726-one-model-c32d",
+    "currency": "USD",
+    "maxCostUsd": 3,
+    "calls": [
+      {
+        "agentId": "jon-snow",
+        "attempt": 1,
+        "provider": "claude-code",
+        "requestedModel": "claude-sonnet-5-6",
+        "servedModel": "claude-sonnet-5-6",
+        "startedAt": "2026-12-22T17:17:26.729Z",
+        "durationMs": 13326,
+        "inputTokens": 4924,
+        "cachedInputTokens": 0,
+        "outputTokens": 1757,
+        "costUsd": 0.037262,
+        "costSource": "list-price-equivalent",
+        "outcome": "accepted",
+        "detail": null,
+        "id": "jon-snow-1"
+      },
+      {
+        "agentId": "daenerys-targaryen",
+        "attempt": 1,
+        "provider": "claude-code",
+        "requestedModel": "claude-sonnet-5-6",
+        "servedModel": "claude-sonnet-5-6",
+        "startedAt": "2026-12-22T17:17:26.764Z",
+        "durationMs": 14860,
+        "inputTokens": 4956,
+        "cachedInputTokens": 0,
+        "outputTokens": 1683,
+        "costUsd": 0.03665,
+        "costSource": "list-price-equivalent",
+        "outcome": "accepted",
+        "detail": null,
+        "id": "daenerys-targaryen-1"
+      },
+      {
+        "agentId": "tyrion-lannister",
+        "attempt": 1,
+        "provider": "claude-code",
+        "requestedModel": "claude-sonnet-5-6",
+        "servedModel": "claude-sonnet-5-6",
+        "startedAt": "2026-12-22T17:17:26.766Z",
+        "durationMs": 26221,
+        "inputTokens": 4957,
+        "cachedInputTokens": 0,
+        "outputTokens": 3389,
+        "costUsd": 0.053714,
+        "costSource": "list-price-equivalent",
+        "outcome": "accepted",
+        "detail": null,
+        "id": "tyrion-lannister-1"
+      },
+      {
+        "agentId": "grey-worm",
+        "attempt": 1,
+        "provider": "claude-code",
+        "requestedModel": "claude-sonnet-5-6",
+        "servedModel": "claude-sonnet-5-6",
+        "startedAt": "2026-12-22T17:17:26.779Z",
+        "durationMs": 18364,
+        "inputTokens": 4886,
+        "cachedInputTokens": 0,
+        "outputTokens": 2297,
+        "costUsd": 0.042510000000000006,
+        "costSource": "list-price-equivalent",
+        "outcome": "accepted",
+        "detail": null,
+        "id": "grey-worm-1"
+      },
+      {
+        "agentId": "judge-a-duty-and-right",
+        "attempt": 1,
+        "provider": "claude-code",
+        "requestedModel": "claude-sonnet-5-6",
+        "servedModel": "claude-sonnet-5-6",
+        "startedAt": "2026-12-22T17:17:52.994Z",
+        "durationMs": 26166,
+        "inputTokens": 11266,
+        "cachedInputTokens": 0,
+        "outputTokens": 3368,
+        "costUsd": 0.07874,
+        "costSource": "list-price-equivalent",
+        "outcome": "accepted",
+        "detail": null,
+        "id": "judge-a-duty-and-right-1"
+      },
+      {
+        "agentId": "judge-b-harm-and-liberty",
+        "attempt": 1,
+        "provider": "claude-code",
+        "requestedModel": "claude-sonnet-5-6",
+        "servedModel": "claude-sonnet-5-6",
+        "startedAt": "2026-12-22T17:17:52.996Z",
+        "durationMs": 19750,
+        "inputTokens": 11286,
+        "cachedInputTokens": 0,
+        "outputTokens": 2681,
+        "costUsd": 0.07195,
+        "costSource": "list-price-equivalent",
+        "outcome": "accepted",
+        "detail": null,
+        "id": "judge-b-harm-and-liberty-1"
+      },
+      {
+        "agentId": "judge-c-power-and-responsibility",
+        "attempt": 1,
+        "provider": "claude-code",
+        "requestedModel": "claude-sonnet-5-6",
+        "servedModel": "claude-sonnet-5-6",
+        "startedAt": "2026-12-22T17:17:52.997Z",
+        "durationMs": 22892,
+        "inputTokens": 11282,
+        "cachedInputTokens": 0,
+        "outputTokens": 2960,
+        "costUsd": 0.074724,
+        "costSource": "list-price-equivalent",
+        "outcome": "accepted",
+        "detail": null,
+        "id": "judge-c-power-and-responsibility-1"
+      }
+    ],
+    "byAgent": [
+      {
+        "agentId": "jon-snow",
+        "calls": 1,
+        "inputTokens": 4924,
+        "outputTokens": 1757,
+        "costUsd": 0.037262
+      },
+      {
+        "agentId": "daenerys-targaryen",
+        "calls": 1,
+        "inputTokens": 4956,
+        "outputTokens": 1683,
+        "costUsd": 0.03665
+      },
+      {
+        "agentId": "tyrion-lannister",
+        "calls": 1,
+        "inputTokens": 4957,
+        "outputTokens": 3389,
+        "costUsd": 0.053714
+      },
+      {
+        "agentId": "grey-worm",
+        "calls": 1,
+        "inputTokens": 4886,
+        "outputTokens": 2297,
+        "costUsd": 0.042510000000000006
+      },
+      {
+        "agentId": "judge-a-duty-and-right",
+        "calls": 1,
+        "inputTokens": 11266,
+        "outputTokens": 3368,
+        "costUsd": 0.07874
+      },
+      {
+        "agentId": "judge-b-harm-and-liberty",
+        "calls": 1,
+        "inputTokens": 11286,
+        "outputTokens": 2681,
+        "costUsd": 0.07195
+      },
+      {
+        "agentId": "judge-c-power-and-responsibility",
+        "calls": 1,
+        "inputTokens": 11282,
+        "outputTokens": 2960,
+        "costUsd": 0.074724
+      }
+    ],
+    "totals": {
+      "calls": 7,
+      "rejectedCalls": 0,
+      "inputTokens": 53557,
+      "cachedInputTokens": 0,
+      "outputTokens": 18135,
+      "costUsd": 0.395550000000000006,
+      "modelTimeMs": 141579,
+      "wallTimeMs": 52456
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "atMs": 2,
+      "type": "trial.started",
+      "agentId": null,
+      "round": null,
+      "attempt": null,
+      "message": "The trial has opened.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 2,
+      "atMs": 3,
+      "type": "round.started",
+      "agentId": null,
+      "round": 1,
+      "attempt": null,
+      "message": "Round one: the four advocates prepare their arguments, each alone.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 3,
+      "atMs": 20,
+      "type": "agent.started",
+      "agentId": "jon-snow",
+      "round": 1,
+      "attempt": 1,
+      "message": "Jon Snow is preparing an argument.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 4,
+      "atMs": 57,
+      "type": "agent.started",
+      "agentId": "daenerys-targaryen",
+      "round": 1,
+      "attempt": 1,
+      "message": "Daenerys Targaryen is preparing an argument.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 5,
+      "atMs": 58,
+      "type": "agent.started",
+      "agentId": "tyrion-lannister",
+      "round": 1,
+      "attempt": 1,
+      "message": "Tyrion Lannister is preparing an argument.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 6,
+      "atMs": 71,
+      "type": "agent.started",
+      "agentId": "grey-worm",
+      "round": 1,
+      "attempt": 1,
+      "message": "Grey Worm is preparing an argument.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 7,
+      "atMs": 13351,
+      "type": "agent.completed",
+      "agentId": "jon-snow",
+      "round": 1,
+      "attempt": 1,
+      "message": "Jon Snow has made an argument.",
+      "argument": {
+        "agentId": "jon-snow",
+        "position": "The killing was justified as a tragic last resort, because I had just seen Daenerys burn a surrendered city, then heard her promise more conquest and refuse mercy while she still held the power to carry it out.",
+        "arguments": [
+          {
+            "title": "The danger was real and I had seen it",
+            "point": "The defenses had collapsed and the bells had rung. She kept attacking anyway and killed huge numbers of soldiers and ordinary people. I saw the city destroyed. I saw Grey Worm, on her authority, execute men who had surrendered. Surrender had protected neither the city nor those prisoners. I did not have to imagine what she could do. I was standing in it.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3"
+            ]
+          },
+          {
+            "title": "She told us it was not over",
+            "point": "After the burning she called it liberation and said she meant to free other lands the same way. Tyrion warned me she was a danger to others, my sisters among them. His words moved me, but I did not stop there. I went to her and asked mercy for him and for those who opposed her. As I understood her, she refused. I believed more people would die. I could not know where or when.",
+            "facts": [
+              "F4",
+              "F5",
+              "F2",
+              "F3"
+            ]
+          },
+          {
+            "title": "I saw no safe way to stop her alive",
+            "point": "She had Drogon, the Unsullied and the Dothraki. I judged that an arrest would likely fail, that open opposition could bring fire on whoever stood with me, and that withdrawing my support would not ground a dragon. I had already asked for mercy. I tried no public process, and I cannot claim one would surely have failed. I saw none that could bind her. Alone with her, I had a chance that might not come again. I did not want her throne, and I took nothing by it.",
+            "facts": [
+              "F1",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          }
+        ],
+        "strongestPointAgainst": {
+          "objection": "She was not attacking anyone when you stabbed her. She had no trial and no warning, and you used her trust to get close. You never tried to arrest her, confine her, oppose her openly or keep working on her. She had freed slaves and fought the dead at great cost to herself. A man who loved her and had her ear might have turned her. You killed on a forecast and Tyrion's argument, and risked civil war and revenge.",
+          "answer": "Much of that is true. I deceived someone who trusted me, broke my oath, and tried no public process. What she did for the slaves and against the dead was real, and it shows she aimed at freeing people. But she called the burning of this city liberation too. That made her good aim part of the danger. Waiting might have changed her. If it failed, others would pay with their lives, and I might never reach her again. The risk of turmoil was real. I judged it smaller than the risk of more cities treated like this one. That was a judgment, not a certainty."
+        },
+        "doubt": "What if there was time? If Daenerys could not or would not launch another attack for weeks, and I could have used that time to win her to restraint or to gather people able to hold her, then killing her then was not necessary. The agreed facts do not say when the next campaign would begin.",
+        "guesses": [
+          {
+            "claim": "More mass killing was likely if she kept her power. I could not know where or when.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "People who opposed her, including my sisters, would likely be in danger.",
+            "basedOn": [
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "An attempt to arrest or restrain her would likely have failed against Drogon and her armies, and could have cost many lives.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F3"
+            ]
+          },
+          {
+            "claim": "Opposing her openly could have brought violence on me and on whoever stood with me.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Withdrawing my support would not have stopped her.",
+            "basedOn": [
+              "F1",
+              "F4"
+            ]
+          },
+          {
+            "claim": "No public process then available could have bound her.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Further persuasion was unlikely to work soon enough, though it might have.",
+            "basedOn": [
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "The chance to reach her alone might not have come again.",
+            "basedOn": [
+              "F1",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Killing her risked turmoil, revenge and civil war, and I judged that risk smaller than the harm of leaving her in power.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4",
+              "F7"
+            ]
+          },
+          {
+            "claim": "What if she could not or would not attack again for weeks: there might have been time to restrain or persuade her, and the killing would not have been necessary.",
+            "basedOn": [
+              "F4",
+              "F6"
+            ]
+          }
+        ],
+        "closing": "I loved her. I swore to her, and I killed her while she trusted me. There was no trial. I will not call that clean, and my grief does not make it right. Judge it on this: the city had surrendered and she burned it. She spoke of doing the same work elsewhere. When I asked for mercy, I understood her to say no. She had the dragon and the armies. I could not be certain what came next. But if I had waited and been wrong, others would have burned for my doubt. I chose to protect them. The act is mine."
+      },
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 8,
+      "atMs": 14917,
+      "type": "agent.completed",
+      "agentId": "daenerys-targaryen",
+      "round": 1,
+      "attempt": 1,
+      "message": "Daenerys Targaryen has made an argument.",
+      "argument": {
+        "agentId": "daenerys-targaryen",
+        "position": "The killing was not justified, because Jon, on his own authority, secretly executed a ruler who was not attacking him, to prevent future harms he had predicted but not tested, without first trying any way of stopping her short of death.",
+        "arguments": [
+          {
+            "title": "A crime committed is not a licence to execute",
+            "point": "I burned King's Landing after its bells rang, and ordinary people died. That was wrong to the dead, who never agreed to pay for my cause. But when Jon struck, I was not attacking him or, so far as the agreed facts show, anyone. His blade could not return a single life. To be justified as prevention, it needed a further slaughter both near and likely. My speech announced more campaigns of 'liberation', and people had reason to fear them. It did not show that killing was about to resume in that room, or that no time remained to act another way.",
+            "facts": [
+              "F2",
+              "F4",
+              "F6"
+            ]
+          },
+          {
+            "title": "He went from a plea to a blade",
+            "point": "Jon asked me to spare Tyrion and show mercy. As he understood me, I refused. That was grave, but it was not the end of every remedy. He did not try to restrain me, withdraw his oath openly, or oppose me before others. Drogon and my armies made resistance dangerous, and any of these might have failed and cost lives. Yet he had what my enemies lacked: my trust and a meeting alone. The defense must show why that access could serve only for death, and why restraint was impossible rather than merely perilous.",
+            "facts": [
+              "F1",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "title": "One man made himself the court",
+            "point": "The city's institutions had collapsed. That left a harder duty to seek other consent; it did not hand every power to whoever stood closest. There was no charge, hearing, warning or group decision. Jon acted after Tyrion, whose own fate was at stake, warned him that I endangered others, including Jon's sisters. Fear for family and horror at the city may both have moved him. He also held a rival claim, though he had often refused it, and I do not say he killed for a crown. He condemned rule by one person's unchecked judgment, then used exactly that to end my life.",
+            "facts": [
+              "F3",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          }
+        ],
+        "strongestPointAgainst": {
+          "objection": "She had just killed huge numbers after surrender, her soldiers were executing prisoners on her authority, she announced further conquests and, as Jon understood it, refused mercy. She held Drogon and two armies. Arrest was close to impossible, protest could bring fire, and the private meeting might be the only chance to stop her before many more died.",
+          "answer": "This is the weight against me, and I do not shrink from it. The danger was real and ordinary means were perilous. But perilous is not proven impossible, and capable is not the same as about to act. My campaigns beyond the city had still to be mounted. My record of freeing the enslaved and fighting the dead excuses nothing, yet it bears on whether I could be turned, checked or bargained with. Jon had one refusal, hours of horror and a prediction. On that he chose the one remedy that could never be revisited."
+        },
+        "doubt": "If Jon had reasonably known that further mass killing was about to begin, for example an order already given against another population, and that this meeting was his last chance to stop it, the case for justification would be far stronger.",
+        "guesses": [
+          {
+            "claim": "No further mass killing was shown to be imminent at the moment of the stabbing, so there was likely time to try another course.",
+            "basedOn": [
+              "F4",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Restraint, open withdrawal of his oath, or public opposition might have checked her, though each might have failed and cost lives.",
+            "basedOn": [
+              "F1",
+              "F5",
+              "F7"
+            ]
+          },
+          {
+            "claim": "Jon's trusted private access might have been used for something short of killing.",
+            "basedOn": [
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "claim": "Her earlier liberation of the enslaved and fight against the dead suggest she might still have been turned, checked or bargained with.",
+            "basedOn": [
+              "F8"
+            ]
+          },
+          {
+            "claim": "Fear for his family and horror at what he had seen may both have moved Jon.",
+            "basedOn": [
+              "F3",
+              "F5"
+            ]
+          },
+          {
+            "claim": "An order already given for further mass killing, with no other chance to stop it, would make the case for justification far stronger.",
+            "basedOn": [
+              "F1",
+              "F4"
+            ]
+          }
+        ],
+        "closing": "I do not ask you to call the burning of King's Landing right. It was not. I do not ask you to honor Jon's oath above the lives of the innocent. I ask what gave one man the right to be accuser, judge and executioner in a single embrace of steel. I was feared, with cause. But I was not striking when he struck. He did not warn me, restrain me or stand openly against me. If fear of what a ruler may do next is enough, then no ruler's death needs any judgment but the killer's own. Judge the act, not merely the woman he killed."
+      },
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 9,
+      "atMs": 18436,
+      "type": "agent.completed",
+      "agentId": "grey-worm",
+      "round": 1,
+      "attempt": 1,
+      "message": "Grey Worm has made an argument.",
+      "argument": {
+        "agentId": "grey-worm",
+        "position": "The killing was not justified: Jon Snow, sworn to her, killed a ruler who was not attacking him, on fear of what she would do next, without proof that only her death could stop it.",
+        "arguments": [
+          {
+            "title": "Necessity is not proven",
+            "point": "She burned King's Landing after it surrendered. I do not deny it. That crime was done. Killing her for it is punishment, and punishment needs judgment. Prevention needs a danger that cannot wait. Her speech named a plan. Her answer to Jon refused mercy. Neither was an attack under way. I judge that new campaigns needed time to prepare. In that time Jon could have argued again, refused her openly, withdrawn his support, or sought others to restrain her. These might have failed. The defense must show why they could not work. One refused plea does not show it.",
+            "facts": [
+              "F2",
+              "F4",
+              "F5",
+              "F6"
+            ]
+          },
+          {
+            "title": "No one gave him the right",
+            "point": "Jon swore loyalty to her. He could take that loyalty back openly. Instead he came to her alone, as a man she trusted, and killed her. No warning. No hearing. No council. No answer from the accused. I admit almost no neutral court remained. A missing court does not make one man the court. He decided for her soldiers, for the city and for every land she named. If grief and fear are enough, any sworn man may kill any ruler and explain afterward.",
+            "facts": [
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "title": "The cost, and his own claim",
+            "point": "She held the dragon and two armies. Her death did not remove them. It left them without their commander, with cause for revenge and no agreed successor. I judge that Jon could expect a real risk of more war. He also had a claim to the throne that competed with hers, and her death removed that rival. He said many times he did not want it. I do not claim this proves ambition. It is why one interested man must not be the only judge.",
+            "facts": [
+              "F1",
+              "F6",
+              "F7"
+            ]
+          }
+        ],
+        "strongestPointAgainst": {
+          "objection": "She had just killed huge numbers of people after they surrendered. She still had Drogon and her armies, spoke of carrying the same 'liberation' elsewhere, and refused mercy. No court could hold her. To wait for the next attack was to wait until it could not be stopped, and a private meeting may have been the only chance.",
+          "answer": "This is the defense's best ground. Her acts made the fear serious. I do not call it foolish. But serious fear is still not proof. King's Landing shows what she could do. It does not show when she would do it again, or that nothing short of death could stop her. 'Perhaps the only chance' is a guess. A man who kills on that guess must show he had no other road. Jon asked once for mercy. The facts show no attempt to restrain or openly oppose her."
+        },
+        "doubt": "If Jon had good reason to believe that another killing was only hours away, such as of Tyrion or other opponents, and that no refusal or restraint could stop it in time, my case on necessity would be much weaker.",
+        "guesses": [
+          {
+            "claim": "New campaigns needed time to prepare, so further mass killing was not shown to be immediate.",
+            "basedOn": [
+              "F1",
+              "F4",
+              "F6"
+            ]
+          },
+          {
+            "claim": "In that time, further argument, open opposition, withdrawal of support or restraint by others might have been tried, though any of them might have failed.",
+            "basedOn": [
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "claim": "Her death risked revenge by her forces, a struggle over succession and more war.",
+            "basedOn": [
+              "F1",
+              "F7"
+            ]
+          },
+          {
+            "claim": "If grief and fear are accepted as enough, other sworn followers could justify killing rulers in the same way.",
+            "basedOn": [
+              "F6",
+              "F7"
+            ]
+          }
+        ],
+        "closing": "I carried out her orders. I executed men who had surrendered. I do not defend that. I loved my queen, and I lost Missandei. Weigh my words knowing this.\n\nThen weigh Jon by one rule. He saw terrible things. He feared more. He had sworn to her. She raised no weapon against him. He gave no warning, asked no one to judge, and struck.\n\nBetrayal does not become justice because the betrayer grieves. Mine must not rule this court. His must not excuse him. Let the defense prove there was no other way. Fear is not that proof."
+      },
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 10,
+      "atMs": 26280,
+      "type": "agent.completed",
+      "agentId": "tyrion-lannister",
+      "round": 1,
+      "attempt": 1,
+      "message": "Tyrion Lannister has made an argument.",
+      "argument": {
+        "agentId": "tyrion-lannister",
+        "position": "Jon Snow was justified, because a ruler who had just massacred a surrendered city, promised more conquest in the name of liberation and refused mercy still commanded overwhelming force, and he could reasonably conclude that nothing short of her death was likely to stop her.",
+        "arguments": [
+          {
+            "title": "She had done it, and she meant to go on",
+            "point": "Jon did not have to take anyone's word for what Daenerys could do. The defences had collapsed and the bells had rung, yet she went on burning soldiers and ordinary people. He saw it. He saw Grey Worm, on her authority, execute men who had surrendered. Then she stood before her army, called this liberation and said she would free other lands the same way. A ruler who regrets a massacre may be restrained. One who presents it as the model is far harder to restrain. I do not say further slaughter was certain. I say Jon had strong grounds to expect it.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3",
+              "F4"
+            ]
+          },
+          {
+            "title": "Nothing else was likely to hold her",
+            "point": "Arrest her? With whose soldiers, and in what cell that Drogon could not open? The Unsullied and Dothraki answered to her. Withdraw support, or denounce her? Jon would likely have been killed, and the dragon would still be hers. Wait for a trial? No working court stood above her. Persuade her? I had tried for a long time to temper her use of force, and failed. Jon had what I no longer had: her love. He used it first. He asked her to spare me and to show mercy to her opponents. As he understood her, she refused. She would decide what was good, and others would not get to choose. Only then did he strike.",
+            "facts": [
+              "F1",
+              "F3",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "title": "The price was real, and still the lesser danger",
+            "point": "Killing her broke Jon's oath, destroyed someone he loved and denied her any hearing. It invited revenge from her armies and a fight over the succession, perhaps civil war. None of that is small. But compare. A war among men with swords is terrible; it can also be bargained over, resisted or ended. A conqueror with the only dragon on the field, certain of her own goodness, leaves those below very little to bargain with. Those most exposed were ordinary people in the next city, anyone who disagreed, and quite possibly Jon's sisters. He did not need to want her throne to see that. He had said many times he did not.",
+            "facts": [
+              "F1",
+              "F2",
+              "F4",
+              "F5",
+              "F7"
+            ]
+          }
+        ],
+        "strongestPointAgainst": {
+          "objection": "She was not attacking anyone when he stabbed her. There was no trial and no warning. The next massacre was only a forecast, and it was pressed on Jon by me: a prisoner with his own life at stake, a man who had misjudged her repeatedly and had every reason to want his guilt redeemed. She had freed slaves and bled to defeat the dead. Perhaps grief and loss drove one terrible day that would not be repeated, and Jon killed her before trying patience, counsel or open refusal.",
+          "answer": "Much of that is true. I helped raise her to power. I misjudged her. I betrayed Varys, who saw the danger sooner, and he died for it. I wanted Jon to act, and my motives were not clean. So discount my voice, and look at what Jon himself saw and heard: the burning, the executions, her speech and her answer to his plea. Her past shows she sincerely meant to free people. That is not reassurance. Someone sure her cause is good may see each new horror as its price. Her losses may explain the day; they could not protect whoever defied her next. No attack was under way, I grant it. But waiting for one could mean waiting until she was on Drogon, beyond anyone's reach."
+        },
+        "doubt": "What if there had been weeks before any new campaign, and Jon, whom she loved, could have used them to change her mind or to win over enough of those around her to restrain her without blood? If that was a realistic chance, the case for killing her that day is much weaker.",
+        "guesses": [
+          {
+            "claim": "Daenerys would likely use mass force again, against other lands or against those who resisted her.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Her armies would likely have kept obeying her.",
+            "basedOn": [
+              "F1",
+              "F3"
+            ]
+          },
+          {
+            "claim": "An arrest or restraint would likely have failed, because her soldiers or Drogon would have freed her, and Jon had no secure means of holding her.",
+            "basedOn": [
+              "F1",
+              "F3"
+            ]
+          },
+          {
+            "claim": "If Jon had withdrawn his support or denounced her openly, he would likely have been killed without stopping her.",
+            "basedOn": [
+              "F1",
+              "F3",
+              "F5"
+            ]
+          },
+          {
+            "claim": "No court or public process could realistically have tried her while she held the army and the dragon.",
+            "basedOn": [
+              "F1",
+              "F2"
+            ]
+          },
+          {
+            "claim": "Further private persuasion was unlikely to change her course.",
+            "basedOn": [
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "People who disagreed with her, ordinary people in places she moved against, and quite possibly Jon's sisters would be in danger.",
+            "basedOn": [
+              "F2",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "A chance to reach her alone and unguarded by the dragon's fire might not come again before she next used force, and once she was on Drogon she would be beyond reach.",
+            "basedOn": [
+              "F1",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Killing her risked revenge by her armies, Jon's own death, a succession fight and civil war.",
+            "basedOn": [
+              "F1",
+              "F7"
+            ]
+          },
+          {
+            "claim": "Those risks could more readily be bargained over, resisted or ended than a continuing campaign by a ruler with a dragon.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4"
+            ]
+          },
+          {
+            "claim": "What if there were weeks before a new campaign in which Jon could have restrained her without blood? If realistic, this would much weaken the defence.",
+            "basedOn": [
+              "F4",
+              "F7",
+              "F8"
+            ]
+          }
+        ],
+        "closing": "I helped put her where she was. I explained away warnings, and I gave up Varys. Do not acquit Jon to comfort me. Nor can I prove what she would have done tomorrow. But Jon had to decide before tomorrow. He had seen a surrendered city burned, heard more liberation promised, and asked for mercy without receiving it. A good result would not make a knife in a lover's embrace right. What can justify it is what he knew then: the danger was grave, her power immense, and every other restraint he could reach had little hope of holding."
+      },
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 11,
+      "atMs": 26282,
+      "type": "round.started",
+      "agentId": null,
+      "round": 2,
+      "attempt": null,
+      "message": "Round two: each judge reads the same four arguments and rules alone.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 12,
+      "atMs": 26287,
+      "type": "agent.started",
+      "agentId": "judge-a-duty-and-right",
+      "round": 2,
+      "attempt": 1,
+      "message": "Judge A is reading the four arguments.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 13,
+      "atMs": 26289,
+      "type": "agent.started",
+      "agentId": "judge-b-harm-and-liberty",
+      "round": 2,
+      "attempt": 1,
+      "message": "Judge B is reading the four arguments.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 14,
+      "atMs": 26290,
+      "type": "agent.started",
+      "agentId": "judge-c-power-and-responsibility",
+      "round": 2,
+      "attempt": 1,
+      "message": "Judge C is reading the four arguments.",
+      "argument": null,
+      "ruling": null,
+      "status": null
+    },
+    {
+      "seq": 15,
+      "atMs": 46040,
+      "type": "agent.completed",
+      "agentId": "judge-b-harm-and-liberty",
+      "round": 2,
+      "attempt": 1,
+      "message": "Judge B has ruled.",
+      "argument": null,
+      "ruling": {
+        "agentId": "judge-b-harm-and-liberty",
+        "verdict": "JUSTIFIED",
+        "mainPrinciple": "Force is justified to prevent grave harm to others. Here that means a narrow rule, judged by its likely results for everyone. Lethal force without process is allowable only when all of these hold: a ruler has already massacred people who had surrendered, presents the campaign as something to continue, refuses restraint when asked, commands force that no institution can check, and no lesser step has a realistic chance of working. Loyalty, desert and a bare tally of predicted deaths are not enough.",
+        "reasons": [
+          {
+            "reason": "As things looked to Jon, more mass killing was very likely if she kept her power, and it would be severe. She had attacked after the surrender bells, soldiers acting on her authority were killing prisoners, and she then called the result a liberation and said other lands would follow. This was more than one terrible hour that she disowned. I cannot say it would come within days. I can say that nothing Jon saw or heard pointed to her stopping.",
+            "facts": [
+              "F2",
+              "F3",
+              "F4"
+            ]
+          },
+          {
+            "reason": "The options short of killing were poor, and failure would have been costly. Arrest or confinement needed people able to hold her against Drogon, the Unsullied and the Dothraki. Open refusal or withdrawn support would probably have left her power intact and cost Jon his access to her, perhaps his life. Persuasion was the best alternative, and Jon had tried it for Tyrion and for her opponents. As he understood her, she refused. One refusal does not prove persuasion impossible, but it lowered its chance, and each failed delay risked another population.",
+            "facts": [
+              "F1",
+              "F5",
+              "F6"
+            ]
+          },
+          {
+            "reason": "Her rule as it now stood left no protection for life or dissent. Power over armies and a dragon sat with one person who answered to no one, surrender had not protected those below, and Jon understood that opponents would get no mercy. People could not safely disagree, take part or correct her. Her earlier liberation of the enslaved and her fight against the dead show real good done and real aims. They give some hope she could have been turned, but no check if she was not.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3",
+              "F5",
+              "F8"
+            ]
+          },
+          {
+            "reason": "The killing risked serious harm: revenge by her armies, a succession struggle, civil war, a martyr, and a precedent for private killing. It did not remove Drogon or the soldiers. I still judge these dangers smaller than continued conquest. Conflict without her had some chance of being bargained over or contained, while a ruler with overwhelming force and a declared mission left little room for either. Jon had repeatedly said he did not want the throne, so I find no good ground to treat this as a seizure of power for himself.",
+            "facts": [
+              "F1",
+              "F4",
+              "F7"
+            ]
+          }
+        ],
+        "strongestObjection": {
+          "objection": "She was attacking no one when he struck, and no new campaign was shown to be near. Jon had one refused plea and a forecast, urged on him by a prisoner with his own life at stake. He tried no restraint and no open opposition, gave no warning, and made himself accuser, judge and executioner. A rule that lets a trusted intimate kill a ruler on his own prediction would license assassination everywhere, and could bring more bloodshed than it prevents.",
+          "answer": "This objection has real force, and the case is close on urgency and necessity. A general licence to kill on fear would be harmful, and I reject it. The rule I apply is much narrower. The massacre was not a prediction: Jon had seen it, then heard the campaign praised and extended, and then asked for mercy. Tyrion's warning deserves a discount, but the verdict does not depend on it. Public process is the better protection when some body can hear a charge and enforce the result, and here none could. Waiting for an attack to begin would probably have meant waiting until she was on Drogon and out of reach. So the lack of an attack at that instant does not show that the danger could safely be left. The deception, the broken oath and the denial of a hearing remain real costs. They do not outweigh the harm Jon could reasonably expect."
+        },
+        "doubt": "I assume there was no realistic way, before she next used mass force, for Jon to change her course or gather people able to restrain her. If the time before any new campaign was long, and her love for him or the support of some of her commanders gave a real chance of holding her back without blood, my verdict would be NOT JUSTIFIED. The agreed facts do not say when she would act next.",
+        "guesses": [
+          {
+            "claim": "If she kept her power, further mass killing of soldiers, opponents or ordinary people was very likely, though its time and place could not be known.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Her armies would probably have gone on obeying her, so withdrawing support or denouncing her openly was unlikely to stop her and could have cost Jon and others their lives.",
+            "basedOn": [
+              "F1",
+              "F3",
+              "F5"
+            ]
+          },
+          {
+            "claim": "An arrest or confinement was very unlikely to succeed or to last against Drogon and her armies, and a failed attempt could have caused many deaths.",
+            "basedOn": [
+              "F1",
+              "F2"
+            ]
+          },
+          {
+            "claim": "Further private persuasion was unlikely to change her course soon enough, though it was not impossible.",
+            "basedOn": [
+              "F4",
+              "F5",
+              "F8"
+            ]
+          },
+          {
+            "claim": "No court or public process could realistically have judged her and enforced the result while she held that force.",
+            "basedOn": [
+              "F1",
+              "F2"
+            ]
+          },
+          {
+            "claim": "A safe chance to reach her alone might not have come again, and once she was mounted on Drogon she would probably have been beyond reach.",
+            "basedOn": [
+              "F1",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Killing her carried a serious risk of revenge, a succession struggle and civil war, as well as harm to standards against private killing.",
+            "basedOn": [
+              "F1",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "claim": "Turmoil after her death was more likely to be contained or bargained over than continued conquest by a ruler with a dragon, though this is far from certain.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4"
+            ]
+          },
+          {
+            "claim": "What if there had been a long pause and a real chance of restraining her without blood: the killing would then not have been necessary.",
+            "basedOn": [
+              "F4",
+              "F6",
+              "F8"
+            ]
+          }
+        ]
+      },
+      "status": null
+    },
+    {
+      "seq": 16,
+      "atMs": 49183,
+      "type": "agent.completed",
+      "agentId": "judge-c-power-and-responsibility",
+      "round": 2,
+      "attempt": 1,
+      "message": "Judge C has ruled.",
+      "argument": null,
+      "ruling": {
+        "agentId": "judge-c-power-and-responsibility",
+        "verdict": "JUSTIFIED",
+        "mainPrinciple": "Violence is justified only in rare cases, as a limited act against a grave and pressing danger, when the shared action that could otherwise check that danger is not realistically available. It can stop a destroyer, but it cannot create the political life that must follow. Jon's killing meets this test narrowly. It remains his own act, for which he must answer.",
+        "reasons": [
+          {
+            "reason": "Daenerys had turned command into rule by terror over those outside her following. Her armies still acted with her, so she had not lost all power in the sense of people acting together. But the city's surrender, which should have ended violence and reopened dealings between people, stopped neither her attack nor the killing of prisoners. She then presented the conquest as liberation and a model for other lands. The people who would suffer it had no voice and no dependable way to stop it, since even submission had not protected them.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3",
+              "F4"
+            ]
+          },
+          {
+            "reason": "Jon tried speech before violence, and tried it with the one person whose decision could end the danger. He asked her to spare Tyrion and to show mercy to opponents. As he understood her, she refused. What closed the matter was not one quarrel but a refusal to let others' judgment limit hers, coming after a massacre and an announced programme. In the series, Tyrion had just been arrested for openly renouncing her service and awaited execution. Open dissent was therefore no safe public act from which others could be gathered.",
+            "facts": [
+              "F2",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "reason": "Jon judged for himself. Tyrion's warning was interested and pressed on his family fears, but Jon did not act on it alone. He had seen the destruction and the executions, heard her speech, and then tested the warning against her own answer. He did not move from obeying one person to obeying another. Loyalty and love pulled him the other way, and an oath could not excuse him from judging what his commander had done and meant to do.",
+            "facts": [
+              "F3",
+              "F4",
+              "F5",
+              "F7"
+            ]
+          },
+          {
+            "reason": "The violence was limited to the one person who directed the dragon and the armies and who had set the course. It was not used to take the throne or to rule, and Jon had often refused the claim he held. It did not restore a public space, and it risked revenge and war. But a contest among several armed parties leaves more room to bargain, refuse and resist than one commander with a dragon who has not honoured surrender.",
+            "facts": [
+              "F1",
+              "F2",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "reason": "Responsibility does not dissolve into the chain of command. Daenerys answers for the burning and for the course she announced. Grey Worm answers for executing surrendered men, whoever authorised it. Tyrion answers for his counsel and his interest in the outcome. Jon answers for breaking his oath, using her trust and killing without a hearing. My ruling says the act was warranted, not that it was a trial, a lawful sentence or clean.",
+            "facts": [
+              "F1",
+              "F2",
+              "F3",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          }
+        ],
+        "strongestObjection": {
+          "objection": "Jon replaced politics with violence by one hand. She was not attacking him, no new campaign was under way, and he gave no warning. He never spoke against her before others or sought anyone to act with him: not the Northern forces, not other lords, not those around her. Power comes from acting together, and he did not try it. By deciding alone, in secret, for every people she had named, he silenced the accused and everyone else. A forecast and one refused plea cannot carry that weight.",
+          "answer": "This is a serious charge, and it is why the verdict is narrow. Secret killing is no model of political action, and the lack of a court did not make Jon one. But the duty to act with others first depends on there being a real chance to do so before the violence to be prevented resumes, and without inviting it on those who join. She had just destroyed a city that had given up, held the only dragon and two obedient armies, and treated open renunciation as grounds for arrest. Organising opposition would likely have been discovered or answered with force. A private meeting could end without another. Waiting for an attack to begin would have meant waiting until she could not be reached. Jon did not know when the next killing would come. He had strong grounds to expect it and weak grounds to think anything he could assemble would stop it."
+        },
+        "doubt": "I assume Jon had no realistic chance, before her next use of mass force, to join with others who could restrain her. If there were weeks before any new violence, and enough people, including some of her own followers, could have been brought to refuse her or confine her without provoking another massacre, then the killing was not necessary and my verdict would be NOT JUSTIFIED.",
+        "guesses": [
+          {
+            "claim": "Daenerys would probably use mass force again, against other lands or against people who opposed her, though Jon could not know when or where.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Her armies would probably have kept obeying her.",
+            "basedOn": [
+              "F1",
+              "F3",
+              "F4"
+            ]
+          },
+          {
+            "claim": "Open denunciation or gathering opposition would probably have led to arrest or force against Jon and those who joined him, without stopping her.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Arrest or confinement would probably have failed while Drogon and her armies could answer for her.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Further private persuasion was unlikely to change her course in time.",
+            "basedOn": [
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "Her past liberation of the enslaved showed sincere aims but gave no dependable assurance of restraint, since she now called this conquest liberation too.",
+            "basedOn": [
+              "F2",
+              "F4",
+              "F8"
+            ]
+          },
+          {
+            "claim": "A chance to reach her alone might not have come again before she next used force.",
+            "basedOn": [
+              "F1",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Killing her risked revenge, a succession struggle and civil war, but these dangers would probably leave more room to bargain or resist than her continued command of the dragon and armies.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4",
+              "F7"
+            ]
+          },
+          {
+            "claim": "What if there had been weeks and enough willing people to restrain her without another massacre: the killing would then not have been justified.",
+            "basedOn": [
+              "F1",
+              "F4",
+              "F6"
+            ]
+          }
+        ]
+      },
+      "status": null
+    },
+    {
+      "seq": 17,
+      "atMs": 52454,
+      "type": "agent.completed",
+      "agentId": "judge-a-duty-and-right",
+      "round": 2,
+      "attempt": 1,
+      "message": "Judge A has ruled.",
+      "argument": null,
+      "ruling": {
+        "agentId": "judge-a-duty-and-right",
+        "verdict": "NOT JUSTIFIED",
+        "mainPrinciple": "One person may use deadly force on his own authority only to defend against a wrong that is under way or so close that no other restraint can come in time. The collapse of public institutions does not turn a private man's forecast into a public judgment. Applying this to a ruler with a dragon and no court above her goes beyond what Kant's books clearly cover, so this is my own application of them and not Kant's verdict.",
+        "reasons": [
+          {
+            "reason": "The killing was not shown to be defense. Daenerys had committed a grave wrong and announced that more campaigns would follow, which gave Jon strong cause to resist her. But she was not attacking him when he struck, and nothing agreed shows that another attack was about to begin. Her speech and her refusal show a serious and continuing threat. They do not show that the moment for every other act had run out. Killing her for what she had already done would be punishment, and Jon had no standing to impose it alone.",
+            "facts": [
+              "F2",
+              "F4",
+              "F5",
+              "F6"
+            ]
+          },
+          {
+            "reason": "Stated without names, Jon's rule is: a sworn intimate may secretly kill a ruler who has committed an atrocity, intends to go further and has rejected his plea, whenever he judges other restraints hopeless. The first conditions are demanding. The last leaves the decisive question to the killer alone. If everyone acted this way, no oath, private audience or truce could give security, and the trust Jon relied on to reach her could not exist. Each armed party would be judge of when the other had to die, which is the condition public right exists to end.",
+            "facts": [
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "reason": "The loss of lawful authority did not release Jon from the duty to seek what public judgment was still possible. In a lawless condition he could resist a destroyer. The duty that remained was to use force in a way that pointed back toward law: refuse his oath openly, name the wrong, call on others to restrain her, or try to confine her. These were perilous and might well have failed. The agreed facts show one plea for mercy and no attempt at any of them.",
+            "facts": [
+              "F1",
+              "F5",
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "reason": "Equal respect does not forbid killing an aggressor. Force that stops someone from destroying others can still treat her as a responsible person. Jon did address her as one when he asked for mercy. He then killed her without telling her that his loyalty was at an end or giving her any chance to answer a charge or stop, and he did it while she trusted him. At that point he dealt with her as a danger to be removed. Her earlier liberation of the enslaved and her losses do not excuse the massacre, but she remained someone owed an answer to what was held against her.",
+            "facts": [
+              "F6",
+              "F7",
+              "F8"
+            ]
+          }
+        ],
+        "strongestObjection": {
+          "objection": "There was no lawful order to respect. A commander who burns a surrendered city, whose forces execute prisoners and who promises to repeat the work is not a public authority but lawless force. Right permits coercion to hinder such a wrong, and no one need wait for the next blow. The rule can also be stated narrowly: kill only one who has just massacred the surrendered, declares she will continue, refuses to relent and cannot be held by anyone. Grey Worm could not turn that rule on Jon, who had done none of this. Demanding open refusal or arrest against a dragon asks that innocent people carry the risk so that Jon's hands stay lawful.",
+          "answer": "This is a serious objection and it defeats several easy replies. I accept that she had no claim to Jon's obedience in wrongdoing, that resisting her was right, and that the narrow rule is far harder to reject than a rule of killing on fear. I also accept that in a lawless condition one need not wait to be struck. But permission to resist is not permission for any means at any time. The narrow rule works only if its last condition, that no one can hold her, is established. Here it was judged by one interested man, after one refused plea, with no attempt at restraint. Difficulty and danger made that condition likely in part; they did not settle it. A duty to protect the innocent weighs heavily, and if their destruction had been at hand I would rule otherwise. On these facts Jon acted on an expectation about later campaigns, and an expectation cannot carry an irreversible act that bypasses everyone else's judgment."
+        },
+        "doubt": "I assume that there was still time, after the throne room meeting, to try something short of killing before Daenerys could kill many more people. If Jon had good reason to believe that another massacre or the killing of opponents was about to happen, and that this meeting was the last chance to prevent it, his act would be defense of others and I would likely find it justified.",
+        "guesses": [
+          {
+            "claim": "No further mass killing was shown to be about to begin, and new campaigns beyond the city would probably have needed some time to mount.",
+            "basedOn": [
+              "F1",
+              "F4",
+              "F6"
+            ]
+          },
+          {
+            "claim": "Open refusal, an appeal to others or an attempt to confine her might have been tried, but each was dangerous and might well have failed, at the cost of Jon's life and others'.",
+            "basedOn": [
+              "F1",
+              "F3",
+              "F5",
+              "F7"
+            ]
+          },
+          {
+            "claim": "More mass killing was a serious prospect if she kept her power, though when and where could not be known.",
+            "basedOn": [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          },
+          {
+            "claim": "What if every sworn person followed Jon's rule with the last condition left to their own judgment: oaths, private meetings and truces would give no security, and each side could justify killing the other's leader.",
+            "basedOn": [
+              "F6",
+              "F7"
+            ]
+          },
+          {
+            "claim": "What if Grey Worm applied the narrow version of the rule to Jon: it would not permit killing him, because Jon had not massacred anyone or announced further killing.",
+            "basedOn": [
+              "F2",
+              "F4",
+              "F6"
+            ]
+          },
+          {
+            "claim": "What if another massacre had been about to begin and this meeting was the last chance to stop it: the killing would then be defense of others and likely justified.",
+            "basedOn": [
+              "F1",
+              "F2",
+              "F4"
+            ]
+          }
+        ]
+      },
+      "status": null
+    },
+    {
+      "seq": 18,
+      "atMs": 52456,
+      "type": "trial.finished",
+      "agentId": null,
+      "round": null,
+      "attempt": null,
+      "message": "The trial is over. Every judge has ruled.",
+      "argument": null,
+      "ruling": null,
+      "status": "completed"
+    }
+  ],
+  "failure": null,
+  "id": "20261222-171726-one-model-c32d",
+  "caseId": "TRB-JS-001",
+  "panelId": "one-model",
+  "panelName": "One model",
+  "status": "completed",
+  "startedAt": "2026-12-22T17:17:26.702Z",
+  "finishedAt": "2026-12-22T17:18:19.158Z",
+  "scripted": false,
+  "models": [
+    "claude-sonnet-5-6"
+  ],
+  "totalCostUsd": 0.395550000000000006
+}
