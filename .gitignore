@@ -12,3 +12,4 @@ playwright-report/
 !.env.example
 *.user
 .vercel/
+__pycache__/
