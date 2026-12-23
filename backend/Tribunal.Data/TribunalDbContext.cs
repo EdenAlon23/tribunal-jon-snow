@@ -45,7 +45,7 @@ public sealed partial class TribunalDbContext(DbContextOptions<TribunalDbContext
             trial.HasMany<EventRow>().WithOne().HasForeignKey(row => row.TrialId);
         });
         model.Entity<SeatRow>().ToTable("seats").HasKey(row => new { row.TrialId, row.AgentId });
-        model.Entity<ModelCallRow>().ToTable("model_calls").HasKey(row => new { row.TrialId, row.AgentId, row.Attempt });
+        model.Entity<ModelCallRow>().ToTable("model_calls").HasKey(row => new { row.TrialId, row.Id });
         model.Entity<EventRow>().ToTable("events").HasKey(row => new { row.TrialId, row.Seq });
 
         // The key makes (trial, agent) unique: one argument per advocate, one ruling per judge.

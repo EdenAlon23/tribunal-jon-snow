@@ -197,7 +197,7 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             var start = engine.Clock.GetTimestamp();
 
             ModelCall Call(string? servedModel, ModelUsage usage, CallOutcome outcome, string? detail) => new(
-                seat.AgentId, attempt, seat.Provider, seat.Model, servedModel, startedAt,
+                ModelCall.IdFor(seat.AgentId, attempt, 1), seat.AgentId, attempt, seat.Provider, seat.Model, servedModel, startedAt,
                 (long)engine.Clock.GetElapsedTime(start).TotalMilliseconds,
                 usage.InputTokens, usage.CachedInputTokens, usage.OutputTokens, usage.CostUsd, usage.CostSource, outcome, detail);
 
