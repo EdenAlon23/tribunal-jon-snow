@@ -235,11 +235,16 @@ public class TrialEngineTests
         Assert.Equal(7, trial.Seats.Count);
         foreach (var (seat, agent) in trial.Seats.Zip(Given.Docket.Case.Agents))
         {
-            Assert.Equal((agent.Id, 1), (seat.AgentId, seat.PromptVersion));
+            Assert.Equal((agent.Id, LatestVersion(agent)), (seat.AgentId, seat.PromptVersion));
             var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(agent.PromptText));
             Assert.Equal(Convert.ToHexString(hash), seat.PromptSha256, ignoreCase: true);
         }
     }
+
+    /// <summary>Read from the names of the files, so that a new prompt version does not break this test.</summary>
+    private static int LatestVersion(AgentProfile agent) => Directory
+        .GetFiles(Path.Combine(Given.Root, "prompts", agent.Role == AgentRole.Judge ? "judges" : "advocates", agent.Id), "v*.md")
+        .Max(file => int.Parse(Path.GetFileNameWithoutExtension(file)[1..]));
 
     [Fact]
     public async Task AC12_Every_call_is_recorded_failed_ones_included()
