@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
 using Tribunal.Cli;
@@ -164,6 +165,32 @@ public sealed class CliTests : IDisposable
 
         Assert.NotEmpty(Given.Docket.SchemaInPrompt);
         Assert.All(Given.Docket.SchemaInPrompt, model => Assert.Contains($"{model}: schema in the prompt", _output.ToString()));
+    }
+
+    /// <summary>Keeps every request and answers in prose, which is refused without a wait.</summary>
+    private sealed class Listener : HttpMessageHandler
+    {
+        public ConcurrentQueue<string> Bodies { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Bodies.Enqueue(await request.Content!.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage { Content = new StringContent("""{"choices":[{"finish_reason":"stop","message":{"content":"Prose."}}],"usage":{"cost":0}}""") };
+        }
+    }
+
+    [Fact]
+    public async Task AC26_A_run_takes_the_list_from_the_models_file()
+    {
+        using var network = new Listener();
+        var commands = new Commands(Given.Root, docket => MachineClients.For(docket, network, "sk-or-the-test-key"), new(), _output, _errors);
+        Assert.Equal(1, await commands.RunAsync(["run", "--panel", "free-models", "--out", _folder], CancellationToken.None));
+
+        var strict = network.Bodies.Select(body => JsonSerializer.Deserialize<JsonElement>(body))
+            .ToLookup(body => body.GetProperty("model").GetString()!, body => body.TryGetProperty("response_format", out _));
+        Assert.Equal([false], strict["nvidia/nemotron-3-ultra-550b-a55b:free"].Distinct());
+        Assert.Equal([false], strict["nvidia/nemotron-3.5-lightning:free"].Distinct());
+        Assert.Equal([true], strict["particle-ai/particle-1:free"].Distinct());
     }
 
     [Theory]
