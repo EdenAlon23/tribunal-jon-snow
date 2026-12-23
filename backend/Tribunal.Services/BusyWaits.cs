@@ -40,7 +40,8 @@ internal sealed class BusyWaits
         {
             1 => "1 second",
             < 120 => $"{seconds:0} seconds",
-            _ => $"{Math.Ceiling(seconds / 60):0} minutes",
+            < 7200 => $"{Math.Ceiling(seconds / 60):0} minutes",
+            _ => $"{Math.Ceiling(seconds / 3600):0} hours",
         };
     }
 }

@@ -13,7 +13,7 @@ public sealed class OpenRouterModelClientTests
     private const string Key = "sk-or-test-key";
     private static readonly ModelRequest Request = new("jon-snow", "maker/model", "SYSTEM", "USER", "{\"type\":\"object\"}");
 
-    private sealed class StubHandler(HttpStatusCode status, string body, string? retryAfter) : HttpMessageHandler
+    private sealed class StubHandler(HttpStatusCode status, string body, string? retryAfter, string? reset = null) : HttpMessageHandler
     {
         public HttpRequestMessage? Seen { get; private set; }
         public JsonNode? SeenBody { get; private set; }
@@ -24,6 +24,7 @@ public sealed class OpenRouterModelClientTests
             SeenBody = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
             var response = new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             if (retryAfter is not null) response.Headers.TryAddWithoutValidation("Retry-After", retryAfter);
+            if (reset is not null) response.Headers.TryAddWithoutValidation("X-RateLimit-Reset", reset);
             return response;
         }
     }
@@ -33,9 +34,9 @@ public sealed class OpenRouterModelClientTests
          "usage":{ {{{usage}}} "prompt_tokens":1200,"completion_tokens":300,"prompt_tokens_details":{"cached_tokens":1000} } }
         """;
 
-    private static (OpenRouterModelClient Client, StubHandler Handler) Stub(string body, HttpStatusCode status = HttpStatusCode.OK, string? retryAfter = null)
+    private static (OpenRouterModelClient Client, StubHandler Handler) Stub(string body, HttpStatusCode status = HttpStatusCode.OK, string? retryAfter = null, string? reset = null)
     {
-        var handler = new StubHandler(status, body, retryAfter);
+        var handler = new StubHandler(status, body, retryAfter, reset);
         var clock = new TestClock(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
         return (new OpenRouterModelClient(new HttpClient(handler), Key, clock), handler);
     }
@@ -176,15 +177,73 @@ public sealed class OpenRouterModelClientTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.TooManyRequests, false)]
-    [InlineData(HttpStatusCode.BadGateway, true)]
-    public async Task AC15_Refused_requests_do_not_use_up_the_ceiling_and_failed_ones_do(HttpStatusCode status, bool reached)
+    [InlineData(429, Refusal, true)]
+    [InlineData(503, "<html>", true)]
+    [InlineData(200, Refusal, true)]
+    [InlineData(200, "{\"choices\":[{\"error\":{\"code\":503},\"message\":{\"content\":\"\"}}]}", true)]
+    [InlineData(400, Refusal, false)] // the status counts, not what the body says
+    [InlineData(401, "", false)]
+    [InlineData(502, "", false)]
+    [InlineData(200, "{\"error\":{\"code\":402}}", false)]
+    [InlineData(200, "{\"error\":{\"code\":429},\"usage\":{\"completion_tokens\":9}}", false)] // something ran, so it was an attempt
+    public async Task AC25_It_says_when_the_provider_was_busy(int status, string body, bool busy)
+    {
+        var exception = await Assert.ThrowsAsync<ModelCallException>(() => Stub(body, (HttpStatusCode)status).Client.AskAsync(Request, CancellationToken.None));
+
+        Assert.Equal(busy, exception.Busy);
+    }
+
+    // The clock of these tests stands at 1797940800000, which is 12:00 on 22 December 2026.
+    private const string InNineHours = "1797973200000";
+    private const string DailyLimit = "{\"error\":{\"code\":429,\"message\":\"daily\"}}";
+    private const string DailyLimitInTheBody = "{\"error\":{\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Reset\":\"1797973200000\"}}}}";
+    private const string SharedPool = "{\"error\":{\"code\":429,\"metadata\":{\"limit_source\":\"upstream_provider_shared_pool\"}}}";
+
+    [Theory]
+    [InlineData(429, DailyLimit, null, InNineHours, 32400)]
+    [InlineData(429, DailyLimit, "30", InNineHours, 32400)] // the later of the two
+    [InlineData(200, DailyLimit, null, InNineHours, 32400)]
+    [InlineData(429, DailyLimitInTheBody, null, null, 32400)]
+    [InlineData(200, DailyLimitInTheBody, null, null, 32400)]
+    [InlineData(429, DailyLimit, "30", "1797940810000", 30)]
+    [InlineData(429, DailyLimit, null, "1797940800000", null)] // over already, so it says nothing
+    [InlineData(429, DailyLimit, null, "1797973200", null)] // not milliseconds
+    [InlineData(429, DailyLimit, null, "99999999999999999", null)]
+    [InlineData(429, DailyLimit, null, "tomorrow", null)]
+    [InlineData(429, SharedPool, null, InNineHours, null)] // our own limit is not what stood in the way
+    [InlineData(429, SharedPool, "30", InNineHours, 30)]
+    public async Task AC25_A_limit_on_the_key_names_a_wait_until_it_is_reset(int status, string body, string? retryAfter, string? reset, int? seconds)
+    {
+        var (client, _) = Stub(body, (HttpStatusCode)status, retryAfter, reset);
+        var exception = await Assert.ThrowsAsync<ModelCallException>(() => client.AskAsync(Request, CancellationToken.None));
+
+        Assert.True(exception.Busy);
+        Assert.Equal(seconds, exception.RetryAfter?.TotalSeconds);
+    }
+
+    [Fact]
+    public async Task AC25_A_daily_limit_ends_the_trial_at_once()
+    {
+        var clock = new TestClock(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero), longest: TimeSpan.FromMinutes(10));
+        var client = new OpenRouterModelClient(new HttpClient(new StubHandler(HttpStatusCode.TooManyRequests, DailyLimit, null, InNineHours)), Key, clock);
+        var trial = await Given.TrialAsync(client, timeout: TimeSpan.FromHours(1), clock: clock);
+
+        Assert.Empty(clock.Waits);
+        Assert.Equal((TrialStatus.Failed, 4), (trial.Status, trial.Budget.Totals.Calls));
+        Assert.Contains(trial.Events, item => item.Message.Contains("9 hours"));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, false, 4 * 14)] // busy: ten minutes of waiting for each advocate
+    [InlineData(HttpStatusCode.BadRequest, false, 4 * 3)]
+    [InlineData(HttpStatusCode.BadGateway, true, null)]
+    public async Task AC15_Refused_requests_do_not_use_up_the_ceiling_and_failed_ones_do(HttpStatusCode status, bool reached, int? calls)
     {
         var (client, _) = Stub(Refusal, status);
         var trial = await Given.TrialAsync(client, timeout: TimeSpan.FromSeconds(180), clock: new TestClock());
 
         Assert.Equal(reached, trial.Events.Any(item => item.Message.Contains("cost ceiling")));
-        Assert.Equal(!reached, trial.Budget.Totals.Calls == 12);
+        if (calls is not null) Assert.Equal(calls, trial.Budget.Totals.Calls);
         Assert.All(trial.Budget.Calls, call => Assert.Equal((CallOutcome.Error, 0m), (call.Outcome, call.CostUsd)));
     }
 
