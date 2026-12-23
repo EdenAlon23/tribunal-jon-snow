@@ -15,8 +15,8 @@ export function BuiltPage() {
       <p>Each agent is its own call and starts with nothing but what it is handed. The judges are called only after all four arguments are in, and all three get the same arguments, letter for letter.</p>
 
       <h2>An answer has to be complete</h2>
-      <p>A model can write three good paragraphs and forget to rule. It can hedge inside the verdict, or cite a ninth fact when there are eight. The program checks every answer. If something is missing, it throws the answer away and asks again from the beginning, three times at most.</p>
-      <p>If a judge fails three times, the record says that no verdict was recorded. If an advocate does, the trial stops, because a judge must hear all four.</p>
+      <p>A model can write three good paragraphs and forget to rule. It can hedge inside the verdict, or cite a ninth fact when there are eight. The program checks every answer. If something is missing, it throws the answer away and asks again from the beginning. An agent gets three attempts in all.</p>
+      <p>If a judge fails all three, or its model stays too busy to answer, the record says that no verdict was recorded. If that happens to an advocate, the trial stops, because a judge must hear all four.</p>
 
       <h2>Three separate verdicts</h2>
       <p>The three rulings are never combined, not on this site and not in the files. Each judge starts from different principles, so a single result would hide the only thing worth reading: where they part and why.</p>
