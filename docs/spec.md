@@ -1,6 +1,6 @@
 # Tribunal specification
 
-Version 4, 22 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
+Version 5, 23 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
 
 The charge sheet, [case/TRB-JS-001/charge-sheet.json](../case/TRB-JS-001/charge-sheet.json), is the specification of the *case*: what is agreed, what is open, what counts as evidence and which verdicts exist. This file is the specification of the *system* that tries it.
 
@@ -32,6 +32,8 @@ Each one is checkable, yes or no. The test that proves it carries the id in its 
 - **AC-08** Guesses are listed separately, each with at least one fact behind it, and shown as guesses. The list may be empty.
 - **AC-09** Prose, invalid JSON, a missing field, an empty reply, a cut-off reply and a timeout are all rejected. The call is retried from scratch, three attempts at most, and every attempt is logged with its cost.
 - **AC-10** If an advocate fails three times the trial ends as `failed`, because judges must hear all four. If a judge fails three times the others still stand, the trial ends as `incomplete`, and the protocol says in that judge's column that no verdict was recorded. An invalid ruling is never stored.
+- **AC-25** A provider that turns a request away because it is busy (HTTP 429 or 503) has not answered, so this does not use up one of the three attempts. The agent is asked again after the wait the provider names, or after longer and longer waits, for ten minutes of waiting at most. When the provider names a wait longer than what is left, the agent gives up at once. Every refusal is stored as a call.
+- **AC-26** A model that its provider cannot hold to a schema gets the schema as text in its prompt instead. Its answer passes the same checks as any other. Which models these are is written in `config/models.json`.
 
 ### The record
 
@@ -82,6 +84,7 @@ The quality of the arguments is a different question. It is read by a person, an
 - A model may cite F9. There are eight facts.
 - A call may hang. Every call has a timeout.
 - Grey Worm's own profile mentions that he arrested Jon after the killing. Rule R1 forbids using what happened afterwards.
+- A free model is often busy for minutes. Three quick attempts are then over before it is free again.
 - Seven roles on one model share that model's blind spots, so agreement between the judges then means little.
 - A provider may silently serve another model than the one asked for. Record both.
 
@@ -101,3 +104,4 @@ Each stage is a file in [config/panels](../config/panels), and every stage's pro
 | 2 | 2026-12-22 | Building the engine showed four gaps: a ceiling of zero blocked the scripted panel, parallel calls can overshoot a ceiling, "its text" did not say whether the hash covers the front matter, and nothing said a guess needs a fact |
 | 3 | 2026-12-22 | A fresh review of the backend ([findings](reviews/2026-12-22-turn-1-backend.md)) sent 12 calls past a ceiling of 0.01 because timeouts counted as free, and stopped a trial whose calls then had no record. AC-12 and AC-15 now say what happens |
 | 4 | 2026-12-22 | First probes of free models on OpenRouter: three of four answered 429 again and again. Under version 3 seven such refusals would use up the ceiling although nothing ran. AC-15 now counts them as nothing |
+| 5 | 2026-12-23 | Probes at a quiet hour. `particle-ai/particle-1:free` answered 5 times in 10 minutes and was busy the rest, which three attempts within half a minute would miss. Two Nvidia models gave valid answers with the schema in the prompt, but the client refuses models without strict schemas. AC-25 and AC-26 are new |
