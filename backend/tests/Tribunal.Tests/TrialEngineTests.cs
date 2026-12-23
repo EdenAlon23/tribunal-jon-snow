@@ -192,6 +192,10 @@ public class TrialEngineTests
     }
 
     [Fact]
+    public void AC09_A_call_may_take_300_seconds_unless_someone_says_otherwise() =>
+        Assert.Equal(TimeSpan.FromSeconds(300), new TrialOptions().CallTimeout);
+
+    [Fact]
     public async Task AC10_An_advocate_that_fails_three_times_ends_the_trial_before_any_judge()
     {
         var model = new FakeModel((request, _) => request.AgentId == "tyrion-lannister" ? Prose : Given.Answer(request.AgentId).ToJsonString());

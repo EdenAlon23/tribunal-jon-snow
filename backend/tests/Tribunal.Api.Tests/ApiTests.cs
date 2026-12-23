@@ -404,6 +404,14 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
     }
 
     [Fact]
+    public async Task AC09_The_server_gives_a_call_300_seconds()
+    {
+        await using var host = Host();
+        Assert.Equal(TimeSpan.FromSeconds(300), host.Services.GetRequiredService<TrialOptions>().CallTimeout);
+        Assert.Equal(300, new ServerOptions().CallTimeoutSeconds); // when the settings file says nothing
+    }
+
+    [Fact]
     public async Task A_restart_ends_the_trial_that_was_running()
     {
         string id;

@@ -5,7 +5,7 @@ namespace Tribunal.Services;
 
 public sealed record TrialOptions
 {
-    public TimeSpan CallTimeout { get; init; } = TimeSpan.FromSeconds(180);
+    public TimeSpan CallTimeout { get; init; } = TimeSpan.FromSeconds(300);
 
     /// <summary>How long a call that was cut off may take to clean up, such as ending its process.</summary>
     public TimeSpan CleanUpTime { get; init; } = TimeSpan.FromSeconds(5);
