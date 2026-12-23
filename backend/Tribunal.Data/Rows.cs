@@ -88,6 +88,7 @@ public sealed class RulingRow
 public sealed class ModelCallRow
 {
     public required string TrialId { get; init; }
+    public required string Id { get; init; }
     public required string AgentId { get; init; }
     public required int Attempt { get; init; }
     public required Provider Provider { get; init; }
@@ -106,6 +107,7 @@ public sealed class ModelCallRow
     public static ModelCallRow From(string trialId, ModelCall call) => new()
     {
         TrialId = trialId,
+        Id = call.Id,
         AgentId = call.AgentId,
         Attempt = call.Attempt,
         Provider = call.Provider,
@@ -123,7 +125,7 @@ public sealed class ModelCallRow
     };
 
     public ModelCall ToCall() => new(
-        AgentId, Attempt, Provider, RequestedModel, ServedModel, StartedAt, DurationMs,
+        Id, AgentId, Attempt, Provider, RequestedModel, ServedModel, StartedAt, DurationMs,
         InputTokens, CachedInputTokens, OutputTokens, CostUsd, CostSource, Outcome, Detail);
 }
 

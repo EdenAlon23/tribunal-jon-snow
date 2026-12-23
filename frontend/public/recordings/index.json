@@ -1,5 +1,42 @@
 [
   {
+    "id": "20261223-065808-free-models-885d",
+    "caseId": "TRB-JS-001",
+    "panelId": "free-models",
+    "panelName": "Free models",
+    "status": "completed",
+    "startedAt": "2026-12-23T06:58:08.459Z",
+    "finishedAt": "2026-12-23T07:03:24.605Z",
+    "scripted": false,
+    "models": [
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-lightning:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "particle-ai/particle-1:free"
+    ],
+    "totalCostUsd": 0
+  },
+  {
+    "id": "20261223-065438-several-models-d1d1",
+    "caseId": "TRB-JS-001",
+    "panelId": "several-models",
+    "panelName": "Several models",
+    "status": "completed",
+    "startedAt": "2026-12-23T06:54:38.713Z",
+    "finishedAt": "2026-12-23T06:57:52.372Z",
+    "scripted": false,
+    "models": [
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-lightning:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "particle-ai/particle-1:free"
+    ],
+    "totalCostUsd": 0.1867395
+  },
+  {
     "id": "20261222-175300-two-models-2be0",
     "caseId": "TRB-JS-001",
     "panelId": "two-models",

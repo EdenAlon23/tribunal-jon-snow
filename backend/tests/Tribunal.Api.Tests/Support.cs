@@ -73,15 +73,18 @@ public sealed class TestDatabase : IAsyncLifetime
     }
 }
 
-/// <summary>The canned answers, with a counter and a gate that can hold every call back.</summary>
+/// <summary>The canned answers, with a counter and a gate that can hold every call back, or those of one agent only.</summary>
 public sealed class GatedModel : IModelClient
 {
     private readonly ScriptedModelClient _inner = new(TimeSpan.Zero);
     private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _calls;
 
-    public GatedModel(bool open = true)
+    private readonly string? _onlyAgent;
+
+    public GatedModel(bool open = true, string? onlyAgent = null)
     {
+        _onlyAgent = onlyAgent;
         if (open) Open();
     }
 
@@ -93,8 +96,71 @@ public sealed class GatedModel : IModelClient
     public async Task<ModelReply> AskAsync(ModelRequest request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _calls);
-        await _gate.Task.WaitAsync(cancellationToken);
+        if (_onlyAgent is null || _onlyAgent == request.AgentId) await _gate.Task.WaitAsync(cancellationToken);
         return await _inner.AskAsync(request, cancellationToken);
+    }
+}
+
+/// <summary>A clock that stands still until the test moves it on. Whatever is due by then happens at once.</summary>
+public sealed class HandClock(DateTimeOffset start) : TimeProvider
+{
+    private readonly Lock _lock = new();
+    private readonly List<Alarm> _alarms = [];
+    private TimeSpan _passed;
+
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+    public override long GetTimestamp()
+    {
+        lock (_lock) return _passed.Ticks;
+    }
+
+    public override DateTimeOffset GetUtcNow() => start.AddTicks(GetTimestamp());
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var alarm = new Alarm(this, () => callback(state));
+        alarm.Change(dueTime, period);
+        return alarm;
+    }
+
+    public void Advance(TimeSpan by)
+    {
+        List<Alarm> due;
+        lock (_lock)
+        {
+            _passed += by;
+            due = [.. _alarms.Where(alarm => alarm.At <= _passed)];
+            _alarms.RemoveAll(due.Contains);
+        }
+
+        foreach (var alarm in due) alarm.Ring();
+    }
+
+    /// <summary>Rings once. Nothing here repeats.</summary>
+    private sealed class Alarm(HandClock clock, Action ring) : ITimer
+    {
+        public TimeSpan At { get; private set; }
+        public void Ring() => ring();
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            lock (clock._lock)
+            {
+                clock._alarms.Remove(this);
+                if (dueTime == Timeout.InfiniteTimeSpan) return true;
+                At = clock._passed + dueTime;
+                clock._alarms.Add(this);
+                return true;
+            }
+        }
+
+        public void Dispose() => Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
     }
 }
 

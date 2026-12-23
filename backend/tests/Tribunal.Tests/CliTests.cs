@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
 using Tribunal.Cli;
@@ -24,7 +25,7 @@ public sealed class CliTests : IDisposable
     private Task<int> CliAsync(params string[] args) => CliAsync(new ScriptedModelClient(TimeSpan.Zero), args);
 
     private Task<int> CliAsync(IModelClient model, params string[] args) =>
-        new Commands(Given.Root, [model], new(), _output, _errors).RunAsync(args, _stop.Token);
+        new Commands(Given.Root, _ => [model], new(), _output, _errors).RunAsync(args, _stop.Token);
 
     private static T Read<T>(params string[] path) => JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(path)), TribunalJson.Options)!;
 
@@ -121,22 +122,75 @@ public sealed class CliTests : IDisposable
     {
         Assert.Equal(0, await CliAsync("check"));
 
-        foreach (var name in new[] { "case", "prompts", "config" })
-            foreach (var file in Directory.GetFiles(Path.Combine(Given.Root, name), "*", SearchOption.AllDirectories))
-            {
-                var copy = Path.Combine(_folder, Path.GetRelativePath(Given.Root, file));
-                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-                File.Copy(file, copy);
-            }
+        ContentCopy.To(_folder);
         var sheet = Path.Combine(_folder, "case/TRB-JS-001/charge-sheet.json");
         File.WriteAllText(sheet, File.ReadAllText(sheet).Replace("\"NOT JUSTIFIED\"", "\"UNSURE\""));
         File.Delete(Path.Combine(_folder, "prompts/advocates/grey-worm/v1.md"));
         File.WriteAllText(Path.Combine(_folder, "config/panels/broken.json"), "{");
 
-        Assert.Equal(1, await new Commands(_folder, [], new(), _output, _errors).RunAsync(["check"], CancellationToken.None));
+        Assert.Equal(1, await new Commands(_folder, _ => [], new(), _output, _errors).RunAsync(["check"], CancellationToken.None));
         Assert.Contains("JUSTIFIED and NOT JUSTIFIED", _errors.ToString());
         Assert.Contains("grey-worm", _errors.ToString());
         Assert.Contains("broken.json", _errors.ToString());
+    }
+
+    [Theory]
+    [InlineData(null, "models.json")]
+    [InlineData("", "models.json")]
+    [InlineData("{", "models.json")]
+    [InlineData("null", "models.json")]
+    [InlineData("[]", "models.json")]
+    [InlineData("{}", "schemaInPrompt")]
+    [InlineData("{\"schemaInPromt\":[]}", "schemaInPromt")] // a typo in the name of the list
+    [InlineData("{\"schemaInPrompt\":null}", "schemaInPrompt")]
+    [InlineData("{\"schemaInPrompt\":\"maker/model\"}", "models.json")]
+    [InlineData("{\"schemaInPrompt\":[\"nvidia/nemotron-3.5-lightning:free\",null]}", "no name")]
+    [InlineData("{\"schemaInPrompt\":[\"nvidia/nemotron-3.5-lightnin:free\"]}", "nvidia/nemotron-3.5-lightnin:free")] // a typo in a model
+    [InlineData("{\"schemaInPrompt\":[\"claude-opus-5-6\"]}", "claude-opus-5-6")] // seated, but not through OpenRouter
+    public async Task AC26_Check_refuses_a_models_file_that_is_missing_or_wrong(string? content, string named)
+    {
+        ContentCopy.To(_folder);
+        var file = Path.Combine(_folder, "config/models.json");
+        if (content is null) File.Delete(file);
+        else File.WriteAllText(file, content);
+
+        Assert.Equal(1, await new Commands(_folder, _ => [], new(), _output, _errors).RunAsync(["check"], CancellationToken.None));
+        Assert.Contains(named, Assert.Single(_errors.ToString().TrimEnd().Split('\n')));
+    }
+
+    [Fact]
+    public async Task AC26_Check_names_the_models_that_get_the_schema_in_their_prompt()
+    {
+        Assert.Equal(0, await CliAsync("check"));
+
+        Assert.NotEmpty(Given.Docket.SchemaInPrompt);
+        Assert.All(Given.Docket.SchemaInPrompt, model => Assert.Contains($"{model}: schema in the prompt", _output.ToString()));
+    }
+
+    /// <summary>Keeps every request and answers in prose, which is refused without a wait.</summary>
+    private sealed class Listener : HttpMessageHandler
+    {
+        public ConcurrentQueue<string> Bodies { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Bodies.Enqueue(await request.Content!.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage { Content = new StringContent("""{"choices":[{"finish_reason":"stop","message":{"content":"Prose."}}],"usage":{"cost":0}}""") };
+        }
+    }
+
+    [Fact]
+    public async Task AC26_A_run_takes_the_list_from_the_models_file()
+    {
+        using var network = new Listener();
+        var commands = new Commands(Given.Root, docket => MachineClients.For(docket, network, "sk-or-the-test-key"), new(), _output, _errors);
+        Assert.Equal(1, await commands.RunAsync(["run", "--panel", "free-models", "--out", _folder], CancellationToken.None));
+
+        var strict = network.Bodies.Select(body => JsonSerializer.Deserialize<JsonElement>(body))
+            .ToLookup(body => body.GetProperty("model").GetString()!, body => body.TryGetProperty("response_format", out _));
+        Assert.Equal([false], strict["nvidia/nemotron-3-ultra-550b-a55b:free"].Distinct());
+        Assert.Equal([false], strict["nvidia/nemotron-3.5-lightning:free"].Distinct());
+        Assert.Equal([true], strict["particle-ai/particle-1:free"].Distinct());
     }
 
     [Theory]

@@ -37,7 +37,10 @@ public static class TrialAssembler
     public static Budget ToBudget(TrialRecord record)
     {
         // Calls run side by side, so sort them: the same trial then always gives the same file.
-        var calls = record.Calls.OrderBy(call => call.StartedAt).ThenBy(call => Agents.Order(call.AgentId)).ThenBy(call => call.Attempt).ToList();
+        var calls = record.Calls
+            .OrderBy(call => call.StartedAt).ThenBy(call => Agents.Order(call.AgentId)).ThenBy(call => call.Attempt)
+            .ThenBy(call => call.Id.Length).ThenBy(call => call.Id, StringComparer.Ordinal) // the ids of one attempt end in a number
+            .ToList();
         var byAgent = Agents.All.Select(agent =>
         {
             var own = calls.Where(call => call.AgentId == agent.Id).ToList();

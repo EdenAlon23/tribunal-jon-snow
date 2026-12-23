@@ -123,7 +123,12 @@ namespace Tribunal.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("trial_id");
 
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
                     b.Property<string>("AgentId")
+                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("agent_id");
 
@@ -183,7 +188,7 @@ namespace Tribunal.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
 
-                    b.HasKey("TrialId", "AgentId", "Attempt");
+                    b.HasKey("TrialId", "Id");
 
                     b.ToTable("model_calls", (string)null);
                 });

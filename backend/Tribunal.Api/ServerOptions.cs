@@ -9,7 +9,7 @@ public sealed class ServerOptions
     public string[] AllowedOrigins { get; init; } = [];
 
     public int DailyLimit { get; init; } = 3;
-    public int CallTimeoutSeconds { get; init; } = 180;
+    public int CallTimeoutSeconds { get; init; } = 300;
     public int ScriptedPauseMs { get; init; } = 1500;
 
     /// <summary>How many reverse proxies stand in front. At 0 the X-Forwarded-For header is ignored, because anyone can write it.</summary>

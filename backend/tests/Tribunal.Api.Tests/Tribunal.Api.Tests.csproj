@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../Tribunal.Tests/ContentCopy.cs" />
     <Compile Include="../Tribunal.Tests/TestClock.cs" />
     <ProjectReference Include="../../Tribunal.Api/Tribunal.Api.csproj" />
   </ItemGroup>

@@ -2,19 +2,21 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Tribunal.Core;
 
 namespace Tribunal.Services;
 
-/// <summary>The case and the panels, read once and checked.</summary>
-public sealed record Docket(CaseFile Case, IReadOnlyList<PanelDefinition> Panels)
+/// <summary>The case, the panels and what is known about models, read once and checked.</summary>
+/// <param name="SchemaInPrompt">AC-26: the models that get the schema of their answer as text in the prompt.</param>
+public sealed record Docket(CaseFile Case, IReadOnlyList<PanelDefinition> Panels, IReadOnlySet<string> SchemaInPrompt)
 {
     public IReadOnlyList<Panel> PanelsFor(TrialEngine engine) =>
         [.. Panels.Select(panel => Panel.From(panel, engine.CanRun(panel)))];
 }
 
-/// <summary>Reads case/, prompts/ and config/panels/ from the repository folder.</summary>
+/// <summary>Reads case/, prompts/ and config/ from the repository folder.</summary>
 public static partial class CaseLoader
 {
     private const string ChargeSheetPath = "case/TRB-JS-001/charge-sheet.json";
@@ -57,11 +59,19 @@ public static partial class CaseLoader
             panels.Add(panel);
         }
 
+        var models = Read<ModelsFile>(Path.Combine(root, "config", "models.json"), problems);
+        if (models is not null) problems.AddRange(CaseValidator.Problems(models.SchemaInPrompt, panels));
+
         if (problems.Count > 0) throw new CaseRefusedException(problems);
         return new Docket(
             new CaseFile(sheet!, agents),
-            [.. panels.OrderBy(panel => panel.Stage).ThenBy(panel => panel.Id, StringComparer.Ordinal)]);
+            [.. panels.OrderBy(panel => panel.Stage).ThenBy(panel => panel.Id, StringComparer.Ordinal)],
+            models!.SchemaInPrompt!.ToHashSet(StringComparer.Ordinal));
     }
+
+    /// <summary>config/models.json. A name it does not know is refused, so that a typo cannot switch a setting off.</summary>
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    private sealed record ModelsFile(IReadOnlyList<string>? SchemaInPrompt);
 
     /// <summary>Splits a prompt file into its front matter and its text. The hash covers the text, which is what an agent receives.</summary>
     public static AgentProfile ParsePrompt(string fileText)

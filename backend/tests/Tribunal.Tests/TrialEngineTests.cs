@@ -192,6 +192,10 @@ public class TrialEngineTests
     }
 
     [Fact]
+    public void AC09_A_call_may_take_300_seconds_unless_someone_says_otherwise() =>
+        Assert.Equal(TimeSpan.FromSeconds(300), new TrialOptions().CallTimeout);
+
+    [Fact]
     public async Task AC10_An_advocate_that_fails_three_times_ends_the_trial_before_any_judge()
     {
         var model = new FakeModel((request, _) => request.AgentId == "tyrion-lannister" ? Prose : Given.Answer(request.AgentId).ToJsonString());
@@ -235,17 +239,22 @@ public class TrialEngineTests
         Assert.Equal(7, trial.Seats.Count);
         foreach (var (seat, agent) in trial.Seats.Zip(Given.Docket.Case.Agents))
         {
-            Assert.Equal((agent.Id, 1), (seat.AgentId, seat.PromptVersion));
+            Assert.Equal((agent.Id, LatestVersion(agent)), (seat.AgentId, seat.PromptVersion));
             var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(agent.PromptText));
             Assert.Equal(Convert.ToHexString(hash), seat.PromptSha256, ignoreCase: true);
         }
     }
 
+    /// <summary>Read from the names of the files, so that a new prompt version does not break this test.</summary>
+    private static int LatestVersion(AgentProfile agent) => Directory
+        .GetFiles(Path.Combine(Given.Root, "prompts", agent.Role == AgentRole.Judge ? "judges" : "advocates", agent.Id), "v*.md")
+        .Max(file => int.Parse(Path.GetFileNameWithoutExtension(file)[1..]));
+
     [Fact]
     public async Task AC12_Every_call_is_recorded_failed_ones_included()
     {
         var model = new FakeModel((request, attempt, _) => request.AgentId == "jon-snow" && attempt == 1
-            ? throw new ModelCallException("The provider answered 503.", "served/other", new ModelUsage(7, 0, 1, 0.002m, CostSource.Provider))
+            ? throw new ModelCallException("The provider answered 500.", "served/other", new ModelUsage(7, 0, 1, 0.002m, CostSource.Provider))
             : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), "served/other", new ModelUsage(100, 40, 20, 0.01m, CostSource.Provider))));
         var notebook = new Notebook();
         var trial = await Given.TrialAsync(model, notebook: notebook, clock: new TestClock());
@@ -401,7 +410,7 @@ public class TrialEngineTests
 
     /// <summary>Jon Snow's first two calls end in an error, everyone else answers at once.</summary>
     private static FakeModel Failing(double? retryAfter) => new((request, attempt, _) => request.AgentId == "jon-snow" && attempt < 3
-        ? throw new ModelCallException("The provider answered 429.", usage: Given.NoCharge, retryAfter: retryAfter is null ? null : TimeSpan.FromSeconds(retryAfter.Value))
+        ? throw new ModelCallException("The provider answered 502.", usage: Given.NoCharge, retryAfter: retryAfter is null ? null : TimeSpan.FromSeconds(retryAfter.Value))
         : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
 
     [Theory]
@@ -428,7 +437,7 @@ public class TrialEngineTests
 
         var lost = new TestClock();
         var model = new FakeModel((request, _, _) => request.AgentId == "jon-snow"
-            ? throw new ModelCallException("The provider answered 503.", usage: Given.NoCharge)
+            ? throw new ModelCallException("The provider answered 500.", usage: Given.NoCharge)
             : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
         await Given.TrialAsync(model, timeout: TimeSpan.FromSeconds(180), clock: lost);
         Assert.Equal(2, lost.Waits.Count);

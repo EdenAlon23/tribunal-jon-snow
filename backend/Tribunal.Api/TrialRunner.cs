@@ -34,6 +34,9 @@ public sealed class TrialRunner(
     TimeProvider time,
     ILogger<TrialRunner> log) : IHostedService
 {
+    /// <summary>AC-27: one slow trial keeps everyone else out, so it does not get longer than this.</summary>
+    public static readonly TimeSpan LongestTrial = TimeSpan.FromMinutes(30);
+
     private readonly SemaphoreSlim _starting = new(1, 1);
     private readonly CancellationTokenSource _stopping = new();
     private Task _current = Task.CompletedTask;

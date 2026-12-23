@@ -25,9 +25,10 @@ services.AddSingleton<HttpMessageHandler>(new HttpClientHandler()); // a test pu
 services.AddSingleton<IModelClient>(provider => new OpenRouterModelClient(
     new HttpClient(provider.GetRequiredService<HttpMessageHandler>()) { Timeout = Timeout.InfiniteTimeSpan }, // the engine sets the limit
     builder.Configuration["OPENROUTER_API_KEY"],
+    docket.SchemaInPrompt,
     provider.GetRequiredService<TimeProvider>()));
 
-services.AddSingleton(new TrialOptions { CallTimeout = TimeSpan.FromSeconds(options.CallTimeoutSeconds) });
+services.AddSingleton(new TrialOptions { CallTimeout = TimeSpan.FromSeconds(options.CallTimeoutSeconds), TrialTimeout = TrialRunner.LongestTrial });
 services.AddSingleton<TrialEngine>();
 services.AddSingleton<AccessGate>();
 services.AddSingleton<TrialSignal>();

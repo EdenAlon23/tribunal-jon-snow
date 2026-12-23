@@ -5,7 +5,8 @@ using Tribunal.Services;
 namespace Tribunal.Cli;
 
 /// <summary>The commands. They use the same engine as the API and need no database.</summary>
-public sealed class Commands(string root, IReadOnlyList<IModelClient> clients, TrialOptions options, TextWriter output, TextWriter errors)
+/// <param name="clients">Makes the clients from what was read, because one of them needs to know its models.</param>
+public sealed class Commands(string root, Func<Docket, IReadOnlyList<IModelClient>> clients, TrialOptions options, TextWriter output, TextWriter errors)
 {
     private const string Usage = """
         tribunal run --panel <id> [--out runs] [--recordings <folder>]
@@ -13,7 +14,7 @@ public sealed class Commands(string root, IReadOnlyList<IModelClient> clients, T
         tribunal export [--recordings frontend/public/recordings]
             Writes case.json, panels.json and index.json beside the recordings.
         tribunal check
-            Checks the case, the prompts and the panels.
+            Checks the case, the prompts, the panels and the list of models.
         Exit codes: 0 good, 1 the trial or the check did not succeed, 2 the command was wrong, 130 it was stopped.
         """;
 
@@ -46,7 +47,7 @@ public sealed class Commands(string root, IReadOnlyList<IModelClient> clients, T
     private async Task<int> RunTrialAsync(Dictionary<string, string> given, CancellationToken cancellationToken)
     {
         var docket = CaseLoader.Load(root);
-        var engine = new TrialEngine(clients, options, TimeProvider.System);
+        var engine = new TrialEngine(clients(docket), options, TimeProvider.System);
         var id = given.GetValueOrDefault("--panel") ?? throw new UsageException(Usage);
         var panel = docket.Panels.SingleOrDefault(item => item.Id == id)
             ?? throw new UsageException($"There is no panel \"{id}\". There are: {string.Join(", ", docket.Panels.Select(item => item.Id))}.");
@@ -113,6 +114,7 @@ public sealed class Commands(string root, IReadOnlyList<IModelClient> clients, T
         output.WriteLine($"Case {docket.Case.ChargeSheet.CaseId} version {docket.Case.ChargeSheet.Version}: good");
         foreach (var agent in docket.Case.Agents) output.WriteLine($"Prompt {agent.Id} v{agent.PromptVersion}: good, SHA-256 {agent.PromptSha256}");
         foreach (var panel in docket.Panels) output.WriteLine($"Panel {panel.Id}: good");
+        foreach (var model in docket.SchemaInPrompt) output.WriteLine($"Model {model}: schema in the prompt");
         return 0;
     }
 

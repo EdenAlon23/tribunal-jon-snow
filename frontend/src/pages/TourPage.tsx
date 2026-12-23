@@ -195,7 +195,7 @@ function Passage({ trial, agents }: { trial: Trial; agents: AgentProfile[] }) {
             );
           })}
         </ol>
-        <p>With them go the charge sheet and the judge&rsquo;s own profile. Nothing else.</p>
+        <p>With them go the charge sheet, the judge&rsquo;s own profile and the form the answer must have. Nothing else.</p>
       </div>
     </section>
   );

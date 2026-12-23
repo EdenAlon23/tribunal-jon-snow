@@ -2,7 +2,9 @@ namespace Tribunal.Core;
 
 public sealed record TrialSeat(string AgentId, Provider Provider, string Model, int PromptVersion, string PromptSha256);
 
+/// <param name="Id">Unique within a trial. An attempt has more than one call when the provider was busy (AC-25).</param>
 public sealed record ModelCall(
+    string Id,
     string AgentId,
     int Attempt,
     Provider Provider,
@@ -18,7 +20,9 @@ public sealed record ModelCall(
     CallOutcome Outcome,
     string? Detail)
 {
-    public string Id => $"{AgentId}-{Attempt}";
+    /// <param name="number">The place of the call within its attempt, from 1.</param>
+    public static string IdFor(string agentId, int attempt, int number) =>
+        number == 1 ? $"{agentId}-{attempt}" : $"{agentId}-{attempt}-{number}";
 }
 
 public sealed record TrialEvent(

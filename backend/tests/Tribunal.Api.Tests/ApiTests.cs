@@ -352,13 +352,7 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         var root = Directory.CreateTempSubdirectory("tribunal-content-").FullName;
         try
         {
-            var source = CaseLoader.FindRoot(AppContext.BaseDirectory);
-            foreach (var file in new[] { "case", "prompts", "config" }.SelectMany(name => Directory.GetFiles(Path.Combine(source, name), "*", SearchOption.AllDirectories)))
-            {
-                var copy = Path.Combine(root, Path.GetRelativePath(source, file));
-                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-                File.Copy(file, copy);
-            }
+            ContentCopy.To(root);
 
             var panel = (await File.ReadAllTextAsync(Path.Combine(root, "config/panels/one-model.json"))).Replace("\"claude-code\"", "\"openrouter\"").Replace("\"one-model\"", "\"paid\"");
             await File.WriteAllTextAsync(Path.Combine(root, "config/panels/paid.json"), panel);
@@ -384,6 +378,56 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         }
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{")]
+    public async Task AC26_The_server_does_not_start_without_a_good_models_file(string? content)
+    {
+        var root = Directory.CreateTempSubdirectory("tribunal-content-").FullName;
+        try
+        {
+            ContentCopy.To(root);
+            var file = Path.Combine(root, "config/models.json");
+            if (content is null) File.Delete(file);
+            else await File.WriteAllTextAsync(file, content);
+
+            await using var host = Host(null, ("Tribunal:ContentRoot", root));
+            var refusal = Assert.Throws<CaseRefusedException>(() => host.CreateClient());
+            Assert.Contains("models.json", Assert.Single(refusal.Problems));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>Keeps every request and turns it away.</summary>
+    private sealed class Listener : HttpMessageHandler
+    {
+        public ConcurrentQueue<string> Bodies { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Bodies.Enqueue(await request.Content!.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("") };
+        }
+    }
+
+    [Fact]
+    public async Task AC26_The_server_takes_the_list_from_the_models_file()
+    {
+        var listener = new Listener();
+        await using var host = new ApiHost(database.ConnectionString, model: null, new() { ["OPENROUTER_API_KEY"] = "sk-or-the-test-key" }, new TestClock(), listener);
+        var client = host.CreateClient();
+        await EventsAsync(client, await StartedAsync(client, "{\"panelId\":\"free-models\"}"));
+
+        var strict = listener.Bodies.Select(body => JsonSerializer.Deserialize<JsonElement>(body))
+            .ToLookup(body => body.GetProperty("model").GetString()!, body => body.TryGetProperty("response_format", out _));
+        Assert.Equal([false], strict["nvidia/nemotron-3-ultra-550b-a55b:free"].Distinct());
+        Assert.Equal([false], strict["nvidia/nemotron-3.5-lightning:free"].Distinct());
+        Assert.Equal([true], strict["particle-ai/particle-1:free"].Distinct());
+    }
+
     [Fact]
     public async Task Only_configured_origins_may_call_from_a_browser()
     {
@@ -401,6 +445,52 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
 
         Assert.True(await AllowedAsync("https://good.example"));
         Assert.False(await AllowedAsync("https://bad.example"));
+    }
+
+    [Fact]
+    public async Task AC09_The_server_gives_a_call_300_seconds()
+    {
+        await using var host = Host();
+        Assert.Equal(TimeSpan.FromSeconds(300), host.Services.GetRequiredService<TrialOptions>().CallTimeout);
+        Assert.Equal(300, new ServerOptions().CallTimeoutSeconds); // when the settings file says nothing
+    }
+
+    [Fact]
+    public async Task AC27_A_trial_that_runs_for_30_minutes_is_stopped_keeps_its_record_and_frees_the_court()
+    {
+        var model = new GatedModel(open: false, onlyAgent: "judge-b-harm-and-liberty");
+        var clock = new HandClock(new DateTimeOffset(2026, 12, 23, 9, 0, 0, TimeSpan.Zero));
+        // One call that is allowed to take an hour stands in for a trial of many slow ones.
+        await using var host = new ApiHost(database.ConnectionString, model, new() { ["Tribunal:CallTimeoutSeconds"] = "3600" }, clock);
+        var client = host.CreateClient();
+        var id = await StartedAsync(client);
+        async Task<Trial> TrialAsync() => TrialAssembler.ToTrial((await database.Store().FindAsync(id, CancellationToken.None))!);
+        await UntilAsync(() => model.Calls == 7);
+        using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
+            while ((await TrialAsync()).Rulings.Count(slot => slot.State == RulingState.Recorded) < 2) await Task.Delay(20, limit.Token);
+
+        clock.Advance(new TimeSpan(0, 29, 59));
+        await Task.Delay(300);
+        Assert.Equal(TrialStatus.Running, (await TrialAsync()).Status);
+        await AssertProblemAsync(HttpStatusCode.Conflict, await client.SendAsync(Start()));
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal("trial.finished", (await EventsAsync(client, id))[^1].Type);
+        var trial = await TrialAsync();
+        Assert.Equal((TrialStatus.Failed, "The trial was stopped because it was still running after 30 minutes."), (trial.Status, trial.Failure));
+        Assert.Equal(TimeSpan.FromMinutes(30), trial.FinishedAt - trial.StartedAt);
+
+        // What was there stays, and the call that was cut off is on the record too (AC-12).
+        Assert.Equal(4, trial.Arguments.Count);
+        Assert.Equal([RulingState.Recorded, RulingState.NotRecorded, RulingState.Recorded], trial.Rulings.Select(slot => slot.State));
+        Assert.Equal(6, trial.Budget.Calls.Count(call => call.Outcome == CallOutcome.Accepted));
+        var cut = Assert.Single(trial.Budget.Calls, call => call.Outcome != CallOutcome.Accepted);
+        Assert.Equal(("judge-b-harm-and-liberty", CallOutcome.Error, 1_800_000L), (cut.AgentId, cut.Outcome, cut.DurationMs));
+
+        // The next trial can start, and the time the first one took does not count against it.
+        model.Open();
+        var next = await EventsAsync(client, await StartedAsync(client));
+        Assert.Equal("completed", next[^1].Data.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -531,7 +621,7 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
             Assert.True(server.ExitCode == 0, string.Join('\n', log));
             Assert.DoesNotContain(log, line => line.Contains("Exception"));
             var trial = TrialAssembler.ToTrial((await database.Store().FindAsync(id, CancellationToken.None))!);
-            Assert.Equal((TrialStatus.Failed, 4), (trial.Status, trial.Budget.Totals.Calls));
+            Assert.Equal((TrialStatus.Failed, 4, "The trial was stopped before it was over."), (trial.Status, trial.Budget.Totals.Calls, trial.Failure));
         }
         finally
         {

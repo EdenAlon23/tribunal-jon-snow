@@ -1,4 +1,7 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Tribunal.Core;
 using Tribunal.Data.ModelClients;
@@ -41,13 +44,45 @@ public sealed class TrialStoreTests(TestDatabase database) : IClassFixture<TestD
     {
         var prepared = Prepare();
         await database.Store().TryCreateAsync(prepared.Header, CancellationToken.None);
-        var call = new ModelCall("jon-snow", 1, Provider.Scripted, "m", null, prepared.Header.StartedAt, 1, 1, 0, 1, 0.000000123456789m, CostSource.Provider, CallOutcome.Error, "x");
+        var call = new ModelCall("jon-snow-1", "jon-snow", 1, Provider.Scripted, "m", null, prepared.Header.StartedAt, 1, 1, 0, 1, 0.000000123456789m, CostSource.Provider, CallOutcome.Error, "x");
         await database.Store().CallMadeAsync(prepared.Header.Id, call, CancellationToken.None);
-        await database.Store().CallMadeAsync(prepared.Header.Id, call with { Attempt = 2 }, CancellationToken.None);
+        await database.Store().CallMadeAsync(prepared.Header.Id, call with { Id = "jon-snow-2", Attempt = 2 }, CancellationToken.None);
 
         var stored = await database.Store().FindAsync(prepared.Header.Id, CancellationToken.None);
         Assert.Equal(0.000000246913578m, TrialAssembler.ToBudget(stored!).Totals.CostUsd);
         Assert.Equal(0.000000246913578m, (await database.Store().ListAsync(CancellationToken.None)).Single().TotalCostUsd);
+    }
+
+    [Fact]
+    public async Task AC25_One_attempt_can_hold_many_calls_and_the_ledger_keeps_them_in_order()
+    {
+        var prepared = Prepare();
+        await database.Store().TryCreateAsync(prepared.Header, CancellationToken.None);
+        var calls = Enumerable.Range(1, 12).Select(number => new ModelCall(
+            ModelCall.IdFor("jon-snow", 1, number), "jon-snow", 1, Provider.OpenRouter, "m", null, prepared.Header.StartedAt, 1, 0, 0, 0, 0m, CostSource.Provider, CallOutcome.Error, $"Busy {number}.")).ToList();
+        foreach (var call in calls.AsEnumerable().Reverse()) await database.Store().CallMadeAsync(prepared.Header.Id, call, CancellationToken.None);
+
+        var budget = TrialAssembler.ToBudget((await database.Store().FindAsync(prepared.Header.Id, CancellationToken.None))!);
+        Assert.Equal(calls, budget.Calls); // they all started in the same millisecond, so only their ids tell the order
+        Assert.Equal(12, budget.Calls.Select(call => call.Id).Distinct().Count());
+        Assert.Equal((12, 12), (budget.Totals.Calls, budget.ByAgent[0].Calls));
+    }
+
+    [Fact]
+    public async Task AC12_Calls_stored_before_ids_existed_keep_the_id_they_were_shown_with()
+    {
+        var prepared = Prepare();
+        await database.Store().TryCreateAsync(prepared.Header, CancellationToken.None);
+        await using var db = database.Contexts().CreateDbContext();
+        await db.GetService<IMigrator>().MigrateAsync("InitialCreate");
+        await database.SqlAsync($"""
+            insert into model_calls (trial_id, agent_id, attempt, provider, requested_model, started_at, duration_ms, input_tokens, cached_input_tokens, output_tokens, cost_usd, cost_source, outcome)
+            select '{prepared.Header.Id}', 'jon-snow', attempt, 'openrouter', 'm', now(), 1, 0, 0, 0, 0, 'none', 'timeout' from generate_series(1, 2) attempt
+            """);
+        await db.Database.MigrateAsync();
+
+        var stored = await database.Store().FindAsync(prepared.Header.Id, CancellationToken.None);
+        Assert.Equal([("jon-snow-1", 1), ("jon-snow-2", 2)], TrialAssembler.ToBudget(stored!).Calls.Select(call => (call.Id, call.Attempt)));
     }
 
     [Theory]
