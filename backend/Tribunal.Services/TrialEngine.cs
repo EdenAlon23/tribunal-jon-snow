@@ -7,6 +7,9 @@ public sealed record TrialOptions
 {
     public TimeSpan CallTimeout { get; init; } = TimeSpan.FromSeconds(300);
 
+    /// <summary>How long a whole trial may run before it is stopped (AC-27). Null means as long as it takes.</summary>
+    public TimeSpan? TrialTimeout { get; init; }
+
     /// <summary>How long a call that was cut off may take to clean up, such as ending its process.</summary>
     public TimeSpan CleanUpTime { get; init; } = TimeSpan.FromSeconds(5);
 }
@@ -80,13 +83,19 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
 
         public async Task<TrialRecord> RunAsync(CancellationToken cancellationToken)
         {
+            using var limit = new CancellationTokenSource(engine.Options.TrialTimeout ?? Timeout.InfiniteTimeSpan, engine.Clock);
+            using var either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, cancellationToken);
             try
             {
-                return await HoldAsync(cancellationToken);
+                return await HoldAsync(either.Token);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 return await FinishAsync(TrialStatus.Failed, "The trial was stopped before it was over.");
+            }
+            catch (OperationCanceledException) when (limit.IsCancellationRequested)
+            {
+                return await FinishAsync(TrialStatus.Failed, $"The trial was stopped because it was still running after {BusyWaits.Text(engine.Options.TrialTimeout!.Value)}.");
             }
         }
 

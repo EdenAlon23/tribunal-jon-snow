@@ -28,7 +28,7 @@ services.AddSingleton<IModelClient>(provider => new OpenRouterModelClient(
     docket.SchemaInPrompt,
     provider.GetRequiredService<TimeProvider>()));
 
-services.AddSingleton(new TrialOptions { CallTimeout = TimeSpan.FromSeconds(options.CallTimeoutSeconds) });
+services.AddSingleton(new TrialOptions { CallTimeout = TimeSpan.FromSeconds(options.CallTimeoutSeconds), TrialTimeout = TrialRunner.LongestTrial });
 services.AddSingleton<TrialEngine>();
 services.AddSingleton<AccessGate>();
 services.AddSingleton<TrialSignal>();

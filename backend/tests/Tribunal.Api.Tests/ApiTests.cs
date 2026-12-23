@@ -456,6 +456,44 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
     }
 
     [Fact]
+    public async Task AC27_A_trial_that_runs_for_30_minutes_is_stopped_keeps_its_record_and_frees_the_court()
+    {
+        var model = new GatedModel(open: false, onlyAgent: "judge-b-harm-and-liberty");
+        var clock = new HandClock(new DateTimeOffset(2026, 12, 23, 9, 0, 0, TimeSpan.Zero));
+        // One call that is allowed to take an hour stands in for a trial of many slow ones.
+        await using var host = new ApiHost(database.ConnectionString, model, new() { ["Tribunal:CallTimeoutSeconds"] = "3600" }, clock);
+        var client = host.CreateClient();
+        var id = await StartedAsync(client);
+        async Task<Trial> TrialAsync() => TrialAssembler.ToTrial((await database.Store().FindAsync(id, CancellationToken.None))!);
+        await UntilAsync(() => model.Calls == 7);
+        using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
+            while ((await TrialAsync()).Rulings.Count(slot => slot.State == RulingState.Recorded) < 2) await Task.Delay(20, limit.Token);
+
+        clock.Advance(new TimeSpan(0, 29, 59));
+        await Task.Delay(300);
+        Assert.Equal(TrialStatus.Running, (await TrialAsync()).Status);
+        await AssertProblemAsync(HttpStatusCode.Conflict, await client.SendAsync(Start()));
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal("trial.finished", (await EventsAsync(client, id))[^1].Type);
+        var trial = await TrialAsync();
+        Assert.Equal((TrialStatus.Failed, "The trial was stopped because it was still running after 30 minutes."), (trial.Status, trial.Failure));
+        Assert.Equal(TimeSpan.FromMinutes(30), trial.FinishedAt - trial.StartedAt);
+
+        // What was there stays, and the call that was cut off is on the record too (AC-12).
+        Assert.Equal(4, trial.Arguments.Count);
+        Assert.Equal([RulingState.Recorded, RulingState.NotRecorded, RulingState.Recorded], trial.Rulings.Select(slot => slot.State));
+        Assert.Equal(6, trial.Budget.Calls.Count(call => call.Outcome == CallOutcome.Accepted));
+        var cut = Assert.Single(trial.Budget.Calls, call => call.Outcome != CallOutcome.Accepted);
+        Assert.Equal(("judge-b-harm-and-liberty", CallOutcome.Error, 1_800_000L), (cut.AgentId, cut.Outcome, cut.DurationMs));
+
+        // The next trial can start, and the time the first one took does not count against it.
+        model.Open();
+        var next = await EventsAsync(client, await StartedAsync(client));
+        Assert.Equal("completed", next[^1].Data.GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task A_restart_ends_the_trial_that_was_running()
     {
         string id;
@@ -583,7 +621,7 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
             Assert.True(server.ExitCode == 0, string.Join('\n', log));
             Assert.DoesNotContain(log, line => line.Contains("Exception"));
             var trial = TrialAssembler.ToTrial((await database.Store().FindAsync(id, CancellationToken.None))!);
-            Assert.Equal((TrialStatus.Failed, 4), (trial.Status, trial.Budget.Totals.Calls));
+            Assert.Equal((TrialStatus.Failed, 4, "The trial was stopped before it was over."), (trial.Status, trial.Budget.Totals.Calls, trial.Failure));
         }
         finally
         {
