@@ -133,5 +133,95 @@
       }
     ],
     "usable": false
+  },
+  {
+    "id": "free-models",
+    "name": "Free models",
+    "description": "Four free models through OpenRouter, a different one for each judge. The live server can run it. A model may rule on an argument it wrote itself.",
+    "stage": 3,
+    "maxCostUsd": 3,
+    "seats": [
+      {
+        "agentId": "jon-snow",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      {
+        "agentId": "daenerys-targaryen",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free"
+      },
+      {
+        "agentId": "tyrion-lannister",
+        "provider": "openrouter",
+        "model": "particle-ai/particle-1:free"
+      },
+      {
+        "agentId": "grey-worm",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-lightning:free"
+      },
+      {
+        "agentId": "judge-a-duty-and-right",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free"
+      },
+      {
+        "agentId": "judge-b-harm-and-liberty",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      {
+        "agentId": "judge-c-power-and-responsibility",
+        "provider": "openrouter",
+        "model": "particle-ai/particle-1:free"
+      }
+    ],
+    "usable": false
+  },
+  {
+    "id": "several-models",
+    "name": "Several models",
+    "description": "A different model in every seat. The three judges are reached through OpenRouter, and no model rules on its own argument.",
+    "stage": 3,
+    "maxCostUsd": 3,
+    "seats": [
+      {
+        "agentId": "jon-snow",
+        "provider": "claude-code",
+        "model": "claude-sonnet-5-6"
+      },
+      {
+        "agentId": "daenerys-targaryen",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-lightning:free"
+      },
+      {
+        "agentId": "tyrion-lannister",
+        "provider": "claude-code",
+        "model": "claude-haiku-5-5"
+      },
+      {
+        "agentId": "grey-worm",
+        "provider": "claude-code",
+        "model": "claude-opus-5-6"
+      },
+      {
+        "agentId": "judge-a-duty-and-right",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free"
+      },
+      {
+        "agentId": "judge-b-harm-and-liberty",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      {
+        "agentId": "judge-c-power-and-responsibility",
+        "provider": "openrouter",
+        "model": "particle-ai/particle-1:free"
+      }
+    ],
+    "usable": false
   }
 ]
