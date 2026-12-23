@@ -63,6 +63,26 @@ public class BusyTests
     }
 
     [Fact]
+    public async Task AC12_AC25_Each_call_has_its_own_id_and_an_attempt_is_announced_once()
+    {
+        // Busy twice, prose, busy once, and then the second attempt is good.
+        var model = Only("jon-snow", call => call switch
+        {
+            3 => "Prose.",
+            5 => Given.Answer("jon-snow").ToJsonString(),
+            _ => throw Busy(),
+        });
+        var trial = await TrialAsync(model, Clock());
+
+        Assert.Equal(
+            ["jon-snow-1", "jon-snow-1-2", "jon-snow-1-3", "jon-snow-2", "jon-snow-2-2"],
+            trial.Budget.Calls.Where(call => call.AgentId == "jon-snow").Select(call => call.Id));
+        Assert.Equal(
+            ["Jon Snow is preparing an argument.", "Jon Snow is preparing an argument again, attempt 2."],
+            trial.Events.Where(item => item.AgentId == "jon-snow" && item.Message.Contains("is preparing")).Select(item => item.Message));
+    }
+
+    [Fact]
     public async Task AC25_An_advocate_gives_up_after_ten_minutes_of_growing_waits()
     {
         var clock = Clock();
