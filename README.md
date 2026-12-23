@@ -10,7 +10,7 @@ The three verdicts are printed side by side and never combined.
 
 1. Two advocates for the defense (Jon Snow, Tyrion Lannister) and two for the prosecution (Daenerys Targaryen, Grey Worm) each get the same charge sheet and their own profile. None sees another's argument.
 2. Three judges, with profiles based on Kant, Mill and Arendt, each get the charge sheet and all four arguments. None sees another ruling, or that one exists.
-3. The program checks every answer. An incomplete one is thrown away and asked again, three times at most.
+3. The program checks every answer. An incomplete one is thrown away and the agent is asked again. It gets three attempts in all.
 4. A run leaves two files: `protocol.md` with the arguments and the three verdicts side by side, and `budget.json` with every call, its tokens and its cost.
 
 ## Runs so far
