@@ -91,7 +91,8 @@ public class BusyTests
     [InlineData(600d, new[] { 600 })]
     [InlineData(601d, new int[0])] // more than there is to wait, so it gives up at once
     [InlineData(30000d, new int[0])] // a daily limit
-    [InlineData(0.2, new[] { 1 })] // never a flood of requests
+    [InlineData(5d, new[] { 5 })]
+    [InlineData(1d, new[] { 5 })] // the growing wait is longer, so it counts
     [InlineData(0d, new[] { 5 })] // no wait was named
     public async Task AC25_The_wait_the_provider_names_is_kept(double named, int[] waits)
     {
@@ -102,6 +103,20 @@ public class BusyTests
         Assert.Equal(waits, Seconds(clock));
         Assert.Equal(waits.Length + 1, model.RequestsFor("jon-snow").Count);
         Assert.Equal(waits.Length > 0 ? TrialStatus.Completed : TrialStatus.Failed, trial.Status);
+    }
+
+    [Theory]
+    [InlineData(1d, new[] { 5, 10, 20, 40, 60, 60, 60, 60, 60, 60, 60, 60, 45 }, 14)] // it asks for a flood of requests and does not get one
+    [InlineData(45d, new[] { 45, 45, 45, 45, 60, 60, 60, 60, 60, 60, 60 }, 12)] // longer than the growing wait at first, shorter later
+    public async Task AC25_The_longer_of_the_named_and_the_growing_wait_counts_each_time(double named, int[] waits, int requests)
+    {
+        var clock = Clock();
+        var model = Only("jon-snow", _ => throw Busy(named));
+        var trial = await TrialAsync(model, clock);
+
+        Assert.Equal(requests, model.RequestsFor("jon-snow").Count);
+        Assert.Equal(waits, Seconds(clock));
+        Assert.Contains("still busy after 10 minutes of waiting", trial.Events.Single(item => item.Type == TrialEventType.AgentFailed).Message);
     }
 
     [Fact]

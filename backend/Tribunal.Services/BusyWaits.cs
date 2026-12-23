@@ -5,23 +5,19 @@ internal sealed class BusyWaits
 {
     public static readonly TimeSpan Longest = TimeSpan.FromMinutes(10);
 
-    /// <summary>When the provider names no wait. The last one repeats.</summary>
+    /// <summary>The least there is between two requests, whatever the provider names. The last one repeats.</summary>
     private static readonly TimeSpan[] Growing = [.. new[] { 5, 10, 20, 40, 60 }.Select(seconds => TimeSpan.FromSeconds(seconds))];
-
-    /// <summary>So that a provider that names next to nothing is not flooded.</summary>
-    private static readonly TimeSpan Shortest = TimeSpan.FromSeconds(1);
 
     private TimeSpan _left = Longest;
     private int _refusals;
 
-    /// <summary>How long to wait after one more refusal. Null when the agent should give up.</summary>
-    /// <param name="named">What the provider asked for. Null or zero says nothing.</param>
+    /// <summary>How long to wait after one more refusal: the longer of the named and the growing wait. Null when the agent should give up.</summary>
+    /// <param name="named">What the provider asked for, if it did. Only the growing wait is cut to what is left.</param>
     public TimeSpan? Next(TimeSpan? named)
     {
         var growing = Growing[Math.Min(_refusals++, Growing.Length - 1)];
-        var wait = named > TimeSpan.Zero
-            ? named.Value > Shortest ? named.Value : Shortest
-            : growing < _left ? growing : _left;
+        if (growing > _left) growing = _left;
+        var wait = named > growing ? named.Value : growing;
         if (_left == TimeSpan.Zero || wait > _left) return null;
 
         _left -= wait;
