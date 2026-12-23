@@ -3,7 +3,7 @@ using Tribunal.Core;
 
 namespace Tribunal.Services;
 
-/// <summary>Finds what is wrong with a charge sheet (AC-14), the seven prompts, or a panel.</summary>
+/// <summary>Finds what is wrong with a charge sheet (AC-14), the seven prompts, a panel, or the list of models.</summary>
 public static partial class CaseValidator
 {
     public static IReadOnlyList<string> Problems(ChargeSheet sheet)
@@ -79,6 +79,16 @@ public static partial class CaseValidator
         if (panel.MaxCostUsd < 0 || (panel.MaxCostUsd == 0 && seats.Any(seat => seat.Provider != Provider.Scripted)))
             problems.Add($"Panel {panel.Id} needs a cost ceiling above zero.");
         return problems;
+    }
+
+    /// <summary>AC-26. A listed model that no panel reaches through OpenRouter is most likely misspelled, here or there.</summary>
+    public static IReadOnlyList<string> Problems(IReadOnlyList<string>? schemaInPrompt, IReadOnlyList<PanelDefinition> panels)
+    {
+        if (schemaInPrompt is null) return ["models.json has no list schemaInPrompt. It may be empty."];
+        if (schemaInPrompt.Any(string.IsNullOrWhiteSpace)) return ["models.json lists a model with no name."];
+
+        var seated = panels.SelectMany(panel => panel.Seats ?? []).Where(seat => seat.Provider == Provider.OpenRouter).Select(seat => seat.Model).ToHashSet(StringComparer.Ordinal);
+        return [.. schemaInPrompt.Where(model => !seated.Contains(model)).Select(model => $"models.json lists {model}, but no panel seats it through openrouter.")];
     }
 
     private static void CheckList(IEnumerable<(string? Id, string? Text)>? items, string what, List<string> problems)

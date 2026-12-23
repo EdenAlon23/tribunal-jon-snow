@@ -38,7 +38,7 @@ public sealed class OpenRouterModelClientTests
     {
         var handler = new StubHandler(status, body, retryAfter, reset);
         var clock = new TestClock(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
-        return (new OpenRouterModelClient(new HttpClient(handler), Key, clock), handler);
+        return (new OpenRouterModelClient(new HttpClient(handler), Key, new HashSet<string> { "maker/loose" }, clock), handler);
     }
 
     [Fact]
@@ -59,6 +59,47 @@ public sealed class OpenRouterModelClientTests
         Assert.False(string.IsNullOrEmpty((string)body["response_format"]!["json_schema"]!["name"]!));
         Assert.True((bool)body["provider"]!["require_parameters"]!);
         Assert.Equal(16000, (int)body["max_tokens"]!);
+    }
+
+    [Fact]
+    public async Task AC26_A_model_on_the_list_gets_the_schema_as_text_and_nothing_else_changes()
+    {
+        var (strict, strictHandler) = Stub(Reply());
+        await strict.AskAsync(Request, CancellationToken.None);
+        var (loose, looseHandler) = Stub(Reply());
+        await loose.AskAsync(Request with { Model = "maker/loose" }, CancellationToken.None);
+
+        var body = looseHandler.SeenBody!.AsObject();
+        Assert.DoesNotContain("response_format", body.ToJsonString());
+        Assert.DoesNotContain("require_parameters", body.ToJsonString());
+        var user = (string)body["messages"]![1]!["content"]!;
+        Assert.StartsWith("USER\n", user);
+        Assert.Contains("one JSON object and nothing else", user);
+        Assert.Contains(Request.AnswerSchema, user);
+
+        // Apart from that the two requests are the same.
+        var expected = strictHandler.SeenBody!.AsObject();
+        expected.Remove("response_format");
+        expected.Remove("provider");
+        expected["model"] = "maker/loose";
+        expected["messages"]![1]!["content"] = user;
+        Assert.True(JsonNode.DeepEquals(expected, body), body.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("", "", true)]
+    [InlineData("```json\n", "\n```", false)] // nothing is repaired
+    [InlineData("Here it is: ", "", false)]
+    public async Task AC26_Its_answer_passes_the_same_checks(string before, string after, bool counts)
+    {
+        var answer = JsonValue.Create(before + Given.Answer("jon-snow").ToJsonString() + after).ToJsonString();
+        var (client, handler) = Stub($$$"""{"choices":[{"finish_reason":"stop","message":{"content":{{{answer}}}}}],"usage":{"cost":0}}""");
+        var panel = Given.PaidPanel();
+        var trial = await Given.TrialAsync(client, panel with { Seats = [.. panel.Seats.Select(seat => seat with { Model = "maker/loose" })] });
+
+        Assert.Null(handler.SeenBody!["response_format"]);
+        Assert.Equal(counts ? 4 : 0, trial.Arguments.Count);
+        Assert.Contains(trial.Budget.Calls, call => call.Outcome == (counts ? CallOutcome.Accepted : CallOutcome.Rejected));
     }
 
     [Fact]
@@ -225,7 +266,7 @@ public sealed class OpenRouterModelClientTests
     public async Task AC25_A_daily_limit_ends_the_trial_at_once()
     {
         var clock = new TestClock(new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero), longest: TimeSpan.FromMinutes(10));
-        var client = new OpenRouterModelClient(new HttpClient(new StubHandler(HttpStatusCode.TooManyRequests, DailyLimit, null, InNineHours)), Key, clock);
+        var client = new OpenRouterModelClient(new HttpClient(new StubHandler(HttpStatusCode.TooManyRequests, DailyLimit, null, InNineHours)), Key, new HashSet<string>(), clock);
         var trial = await Given.TrialAsync(client, timeout: TimeSpan.FromHours(1), clock: clock);
 
         Assert.Empty(clock.Waits);
@@ -249,7 +290,7 @@ public sealed class OpenRouterModelClientTests
 
     [Fact]
     public void Without_a_key_it_is_not_ready() =>
-        Assert.False(new OpenRouterModelClient(new HttpClient(), " ", TimeProvider.System).IsReady);
+        Assert.False(new OpenRouterModelClient(new HttpClient(), " ", new HashSet<string>(), TimeProvider.System).IsReady);
 }
 
 // The stand-in command is a shell script, so these run on Linux and macOS, not on Windows.

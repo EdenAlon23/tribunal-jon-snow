@@ -8,8 +8,9 @@ using Tribunal.Core;
 namespace Tribunal.Data.ModelClients;
 
 /// <summary>Asks a model on OpenRouter. Needs a key, which only the server holds.</summary>
+/// <param name="schemaInPrompt">AC-26: the models that no provider holds to a schema, from config/models.json.</param>
 /// <remarks>The engine sets the time limit, so give this an <see cref="HttpClient"/> without one.</remarks>
-public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeProvider time) : IModelClient
+public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, IReadOnlySet<string> schemaInPrompt, TimeProvider time) : IModelClient
 {
     private static readonly Uri Endpoint = new("https://openrouter.ai/api/v1/chat/completions");
 
@@ -23,21 +24,26 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
     {
         if (!IsReady) throw new ModelCallException("OpenRouter has no key on this machine.");
 
+        var asText = schemaInPrompt.Contains(request.Model);
         var body = new JsonObject
         {
             ["model"] = request.Model,
             ["messages"] = new JsonArray(
                 new JsonObject { ["role"] = "system", ["content"] = request.System },
-                new JsonObject { ["role"] = "user", ["content"] = request.User }),
-            ["response_format"] = new JsonObject
+                new JsonObject { ["role"] = "user", ["content"] = asText ? WithSchema(request) : request.User }),
+            ["max_tokens"] = MaxTokens,
+        };
+        if (!asText)
+        {
+            body["response_format"] = new JsonObject
             {
                 ["type"] = "json_schema",
                 ["json_schema"] = new JsonObject { ["name"] = "answer", ["strict"] = true, ["schema"] = JsonNode.Parse(request.AnswerSchema) },
-            },
-            ["max_tokens"] = MaxTokens,
+            };
             // Only use an endpoint that honours the schema.
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
-        };
+            body["provider"] = new JsonObject { ["require_parameters"] = true };
+        }
+
         using var message = new HttpRequestMessage(HttpMethod.Post, Endpoint)
         {
             Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
@@ -68,6 +74,9 @@ public sealed class OpenRouterModelClient(HttpClient http, string? apiKey, TimeP
             throw new ModelCallException("OpenRouter could not be reached.");
         }
     }
+
+    private static string WithSchema(ModelRequest request) =>
+        $"{request.User}\n# The form of the answer\n\nAnswer with one JSON object and nothing else. It must follow this JSON schema:\n\n{request.AnswerSchema}\n";
 
     /// <summary>AC-15: a request turned away like this was never answered, so its cost is known to be zero.</summary>
     private static bool IsRefusal(long code) => code is (>= 400 and < 500) or 503;

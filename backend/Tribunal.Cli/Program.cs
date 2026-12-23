@@ -17,17 +17,17 @@ using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop)
 
 var seconds = Environment.GetEnvironmentVariable("Tribunal__CallTimeoutSeconds");
 var options = seconds is null ? new TrialOptions() : new TrialOptions { CallTimeout = TimeSpan.FromSeconds(double.Parse(seconds, CultureInfo.InvariantCulture)) };
-IReadOnlyList<IModelClient> clients =
+IReadOnlyList<IModelClient> Clients(Docket docket) =>
 [
     new ScriptedModelClient(TimeSpan.FromSeconds(1.5)),
     new ClaudeCodeModelClient(),
-    new OpenRouterModelClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, Environment.GetEnvironmentVariable("OPENROUTER_API_KEY"), TimeProvider.System),
+    new OpenRouterModelClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }, Environment.GetEnvironmentVariable("OPENROUTER_API_KEY"), docket.SchemaInPrompt, TimeProvider.System),
 ];
 
 try
 {
     var root = CaseLoader.FindRoot(Directory.GetCurrentDirectory());
-    return await new Commands(root, clients, options, Console.Out, Console.Error).RunAsync(args, stop.Token);
+    return await new Commands(root, Clients, options, Console.Out, Console.Error).RunAsync(args, stop.Token);
 }
 catch (CaseRefusedException exception)
 {
