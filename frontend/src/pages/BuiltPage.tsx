@@ -12,7 +12,7 @@ export function BuiltPage() {
 
       <h2>Walls made of code</h2>
       <p>It would be easy to ask the judges not to influence each other. Here they cannot. The program builds what a judge reads from the charge sheet, the four arguments and that judge&rsquo;s profile. The data it is built from has no place where another ruling could go.</p>
-      <p>Each agent is its own call and starts with nothing but what it is handed. The judges are called only after all four arguments are in, and all three get the same text, letter for letter.</p>
+      <p>Each agent is its own call and starts with nothing but what it is handed. The judges are called only after all four arguments are in, and all three get the same arguments, letter for letter.</p>
 
       <h2>An answer has to be complete</h2>
       <p>A model can write three good paragraphs and forget to rule. It can hedge inside the verdict, or cite a ninth fact when there are eight. The program checks every answer. If something is missing, it throws the answer away and asks again from the beginning, three times at most.</p>
