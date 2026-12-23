@@ -8,7 +8,7 @@ export function BuiltPage() {
       <p className="lead">Most of this is ordinary code. A model speaks in seven places and nowhere else.</p>
 
       <h2>First the rules, then the code</h2>
-      <p>The case was fixed before anything was built: what is agreed, what is open, what counts as evidence, and the two verdicts that are allowed. Then came a specification with 24 criteria that can each be checked with yes or no. A test that proves one of them carries its number in its name.</p>
+      <p>The case was fixed before anything was built: what is agreed, what is open, what counts as evidence, and the two verdicts that are allowed. Then came a specification, a list of criteria that can each be checked with yes or no. A test that proves one of them carries its number in its name.</p>
 
       <h2>Walls made of code</h2>
       <p>It would be easy to ask the judges not to influence each other. Here they cannot. The program builds what a judge reads from the charge sheet, the four arguments and that judge&rsquo;s profile. The data it is built from has no place where another ruling could go.</p>
