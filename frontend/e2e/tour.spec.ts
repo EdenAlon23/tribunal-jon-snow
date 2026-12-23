@@ -171,3 +171,24 @@ for (const width of [390, 1440]) {
     await expect(page.getByText(/scripted/i)).toHaveCount(0);
   });
 }
+
+test('AC-24 the tour bar never breaks a stop name inside a word', async ({ page }) => {
+  for (const width of [768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const { slug } of halts) {
+      await page.goto(`/tour/${slug}`);
+      await expect(page.locator('.guide-bar .station-name')).toHaveCount(7);
+      await page.evaluate(() => document.fonts.ready);
+      const broken = await page.locator('.guide-bar .station-name').evaluateAll((names) => names.flatMap((name) => {
+        const text = name.firstChild as Text;
+        return [...text.data.matchAll(/\S+/g)].filter((word) => {
+          const range = document.createRange();
+          range.setStart(text, word.index);
+          range.setEnd(text, word.index + word[0].length);
+          return new Set([...range.getClientRects()].map((r) => r.top)).size > 1;
+        }).map((word) => word[0]);
+      }));
+      expect(broken, `${slug} at ${width} px`).toEqual([]);
+    }
+  }
+});

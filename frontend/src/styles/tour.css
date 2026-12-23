@@ -210,7 +210,8 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   .advocate.prosecution { grid-template-columns: minmax(0, 3.2fr) 96px minmax(0, 7.4fr); }
   .chamber { padding-inline: 1rem; }
   .chambers { --wall: 16px; }
-  .station-name { font-size: 0.9375rem; }
+  .guide-bar { grid-template-columns: 3rem minmax(0, 1fr) 7.5rem; gap: 1rem; }
+  .station-name { font-size: 0.9375rem; overflow-wrap: normal; }
 }
 
 @media (max-width: 760px) {
