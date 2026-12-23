@@ -16,7 +16,7 @@
 | `particle-ai/particle-1:free` | 429, busy, for about 20 minutes |
 | `recursive/flint-v1.1:free` | 404: no provider that keeps to a strict schema |
 
-**What it costs us.** Free models are slow, are often busy, and allow 50 requests a day. A trial needs seven, and up to 21 when answers are refused. So the panels of the next stage are tried at a quiet hour, and the site shows recorded trials and does not depend on a model being free at that moment.
+**What it costs us.** Free models are slow, are often busy, and allow 50 requests a day. A trial needs seven, and up to 21 when answers are refused. Requests turned away as busy come on top, up to 14 for each agent. So the panels of the next stage are tried at a quiet hour, and the site shows recorded trials and does not depend on a model being free at that moment.
 
 **What was turned down.** Paid models would cost about a cent a trial, but need credit on the account. Loosening the schema would let more models in, but then an incomplete answer is more likely, and the schema is part of the contract.
 
