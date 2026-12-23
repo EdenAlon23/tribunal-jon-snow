@@ -254,7 +254,7 @@ public class TrialEngineTests
     public async Task AC12_Every_call_is_recorded_failed_ones_included()
     {
         var model = new FakeModel((request, attempt, _) => request.AgentId == "jon-snow" && attempt == 1
-            ? throw new ModelCallException("The provider answered 503.", "served/other", new ModelUsage(7, 0, 1, 0.002m, CostSource.Provider))
+            ? throw new ModelCallException("The provider answered 500.", "served/other", new ModelUsage(7, 0, 1, 0.002m, CostSource.Provider))
             : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), "served/other", new ModelUsage(100, 40, 20, 0.01m, CostSource.Provider))));
         var notebook = new Notebook();
         var trial = await Given.TrialAsync(model, notebook: notebook, clock: new TestClock());
@@ -410,7 +410,7 @@ public class TrialEngineTests
 
     /// <summary>Jon Snow's first two calls end in an error, everyone else answers at once.</summary>
     private static FakeModel Failing(double? retryAfter) => new((request, attempt, _) => request.AgentId == "jon-snow" && attempt < 3
-        ? throw new ModelCallException("The provider answered 429.", usage: Given.NoCharge, retryAfter: retryAfter is null ? null : TimeSpan.FromSeconds(retryAfter.Value))
+        ? throw new ModelCallException("The provider answered 502.", usage: Given.NoCharge, retryAfter: retryAfter is null ? null : TimeSpan.FromSeconds(retryAfter.Value))
         : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
 
     [Theory]
@@ -437,7 +437,7 @@ public class TrialEngineTests
 
         var lost = new TestClock();
         var model = new FakeModel((request, _, _) => request.AgentId == "jon-snow"
-            ? throw new ModelCallException("The provider answered 503.", usage: Given.NoCharge)
+            ? throw new ModelCallException("The provider answered 500.", usage: Given.NoCharge)
             : Task.FromResult(new ModelReply(Given.Answer(request.AgentId).ToJsonString(), null, Given.NoCharge)));
         await Given.TrialAsync(model, timeout: TimeSpan.FromSeconds(180), clock: lost);
         Assert.Equal(2, lost.Waits.Count);

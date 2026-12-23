@@ -134,7 +134,10 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
 
         private AgentProfile Profile(AgentRoleDefinition agent) => trial.Case.Agents[Agents.Order(agent.Id)];
 
-        /// <summary>Asks one agent until it gives a valid answer, three times at most. Null when it never did.</summary>
+        /// <summary>
+        /// Asks one agent until it gives a valid answer, three attempts at most. Null when it never did. A provider that is
+        /// busy has not answered, so the same attempt goes on after a wait (AC-25).
+        /// </summary>
         private async Task<T?> AskAsync<T>(
             AgentRoleDefinition agent,
             int round,
@@ -147,8 +150,11 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             var seat = _header.Seats[Agents.Order(agent.Id)];
             var user = prompt.User;
             var problem = "";
+            var lost = round == 1 ? "No argument was recorded" : "No verdict was recorded";
+            var waits = new BusyWaits();
+            var number = 1; // of the call within its attempt
 
-            for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+            for (var attempt = 1; attempt <= MaxAttempts;)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (await CeilingReachedAsync(seat))
@@ -158,11 +164,11 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
                 }
 
                 var doing = round == 1 ? "is preparing an argument" : "is reading the four arguments";
-                await LogAsync(new(
+                if (number == 1) await LogAsync(new(
                     TrialEventType.AgentStarted, attempt == 1 ? $"{agent.ShortName} {doing}." : $"{agent.ShortName} {doing} again, attempt {attempt}.", agent.Id, round, attempt));
 
                 var request = new ModelRequest(agent.Id, seat.Model, prompt.System, user, schema);
-                var (answer, call, retryAfter) = await CallAsync(seat, attempt, request, check, cancellationToken);
+                var (answer, call, failure) = await CallAsync(seat, attempt, number, request, check, cancellationToken);
                 await RecordAsync(call);
                 if (answer is not null)
                 {
@@ -171,24 +177,40 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
+                if (failure is { Busy: true })
+                {
+                    if (waits.Next(failure.RetryAfter) is not { } wait)
+                    {
+                        await LogAsync(new(TrialEventType.AgentFailed, $"{lost} for {agent.ShortName}, because {waits.Reason(failure.RetryAfter)}.", agent.Id, round, attempt));
+                        return null;
+                    }
+
+                    await LogAsync(new(TrialEventType.AgentStarted, $"The model of {agent.ShortName} is busy. It will be asked again in {BusyWaits.Text(wait)}.", agent.Id, round, attempt));
+                    await Task.Delay(wait, engine.Clock, cancellationToken);
+                    number++;
+                    continue;
+                }
+
                 problem = call.Detail!;
                 await LogAsync(new(TrialEventType.AgentRejected, $"The answer from {agent.ShortName} did not count. {problem}", agent.Id, round, attempt));
                 // Only an answer that arrived can have something wrong with it.
                 user = call.Outcome == CallOutcome.Rejected ? PromptBuilder.WithProblem(prompt.User, problem) : prompt.User;
 
-                // A rate limit or a provider in trouble needs time. A refused answer does not.
+                // A provider in trouble needs time. A refused answer does not.
                 if (call.Outcome == CallOutcome.Error && attempt < MaxAttempts)
-                    await Task.Delay(retryAfter is { } asked ? Min(asked, LongestWait) : ErrorWaits[attempt - 1], engine.Clock, cancellationToken);
+                    await Task.Delay(failure?.RetryAfter is { } asked ? Min(asked, LongestWait) : ErrorWaits[attempt - 1], engine.Clock, cancellationToken);
+                attempt++;
+                number = 1;
             }
 
-            var lost = round == 1 ? "No argument was recorded" : "No verdict was recorded";
             await LogAsync(new(TrialEventType.AgentFailed, $"{lost} for {agent.ShortName} after {MaxAttempts} attempts. The last problem: {problem}", agent.Id, round, MaxAttempts));
             return null;
         }
 
-        private async Task<(T? Answer, ModelCall Call, TimeSpan? RetryAfter)> CallAsync<T>(
+        private async Task<(T? Answer, ModelCall Call, ModelCallException? Failure)> CallAsync<T>(
             TrialSeat seat,
             int attempt,
+            int number,
             ModelRequest request,
             Func<string, Checked<T>> check,
             CancellationToken cancellationToken) where T : class
@@ -197,7 +219,7 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             var start = engine.Clock.GetTimestamp();
 
             ModelCall Call(string? servedModel, ModelUsage usage, CallOutcome outcome, string? detail) => new(
-                ModelCall.IdFor(seat.AgentId, attempt, 1), seat.AgentId, attempt, seat.Provider, seat.Model, servedModel, startedAt,
+                ModelCall.IdFor(seat.AgentId, attempt, number), seat.AgentId, attempt, seat.Provider, seat.Model, servedModel, startedAt,
                 (long)engine.Clock.GetElapsedTime(start).TotalMilliseconds,
                 usage.InputTokens, usage.CachedInputTokens, usage.OutputTokens, usage.CostUsd, usage.CostSource, outcome, detail);
 
@@ -222,7 +244,7 @@ public sealed class TrialEngine(IEnumerable<IModelClient> clients, TrialOptions 
             }
             catch (ModelCallException exception)
             {
-                return (null, Call(exception.ServedModel, exception.Usage, CallOutcome.Error, exception.Message), exception.RetryAfter);
+                return (null, Call(exception.ServedModel, exception.Usage, CallOutcome.Error, exception.Message), exception);
             }
             catch (Exception) when (cancellationToken.IsCancellationRequested)
             {

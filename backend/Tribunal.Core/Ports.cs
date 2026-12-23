@@ -16,8 +16,11 @@ public sealed record ModelUsage(long InputTokens, long CachedInputTokens, long O
 public sealed record ModelReply(string Text, string? ServedModel, ModelUsage Usage, string? Unusable = null, string? Note = null);
 
 /// <summary>The call gave no answer. The message is stored and shown, so it must never hold provider text.</summary>
-public sealed class ModelCallException(string message, string? servedModel = null, ModelUsage? usage = null, TimeSpan? retryAfter = null) : Exception(message)
+public sealed class ModelCallException(string message, string? servedModel = null, ModelUsage? usage = null, TimeSpan? retryAfter = null, bool busy = false) : Exception(message)
 {
+    /// <summary>AC-25: the provider turned the request away because it had no room. The model was never asked.</summary>
+    public bool Busy { get; } = busy;
+
     /// <summary>How long the provider asked to be left alone. Null when it did not say.</summary>
     public TimeSpan? RetryAfter { get; } = retryAfter;
     public string? ServedModel { get; } = servedModel;
