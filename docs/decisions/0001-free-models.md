@@ -19,3 +19,5 @@
 **What it costs us.** Free models are slow, are often busy, and allow 50 requests a day. A trial needs seven, and up to 21 when answers are refused. So the panels of the next stage are tried at a quiet hour, and the site shows recorded trials and does not depend on a model being free at that moment.
 
 **What was turned down.** Paid models would cost about a cent a trial, but need credit on the account. Loosening the schema would let more models in, but then an incomplete answer is more likely, and the schema is part of the contract.
+
+**Later: 23 December.** In the morning `particle-ai/particle-1:free` answered now and then. The other two were still busy. `nvidia/nemotron-3-ultra-550b-a55b:free` (20 seconds) and `nvidia/nemotron-3.5-lightning:free` (109 seconds) take no strict schema, but gave valid answers with the schema in the prompt. This changes one thing that was turned down above: a model without a strict schema may take a seat, because every answer passes the same checks anyway (AC-26).
