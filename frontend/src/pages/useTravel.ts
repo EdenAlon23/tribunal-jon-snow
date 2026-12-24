@@ -113,5 +113,5 @@ export function useTravel(slug: HaltSlug) {
     };
   }, [goTo, stopTravel]);
 
-  return goTo;
+  return { goTo, travelling: useCallback(() => frame.current !== 0, []) };
 }

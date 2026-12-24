@@ -54,7 +54,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
           <p>Was Jon Snow justified in killing Daenerys Targaryen?</p>
         </header>
         <div className="room verdict-room">
-          <Verdicts slots={trial.rulings} agents={agents} status={trial.status} working={judgeIds.filter((id) => states[id] === 'working')} known={connected} />
+          <Verdicts slots={trial.rulings} agents={agents} status={trial.status} working={judgeIds.filter((id) => states[id] === 'working')} known={connected} skipMotion={hash !== ''} />
         </div>
         {trial.scripted && <ScriptedNote />}
         {trial.failure && <p className="notice" role="alert"><strong>This trial stopped before the end.</strong> {trial.failure}</p>}

@@ -5,6 +5,7 @@ import '@fontsource/alegreya-sans/latin-400-italic.css';
 import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-700.css';
 import './styles/base.css';
+import './styles/strike.css';
 import './styles/plan.css';
 import './styles/tour.css';
 import './styles/pages.css';
