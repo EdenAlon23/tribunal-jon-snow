@@ -11,3 +11,5 @@
 **What it costs us.** The server sleeps after 15 minutes without a visitor and takes about a minute to wake. The site says so and keeps its recordings on show meanwhile. A restart ends a running trial, which is then recorded as failed. The server does not follow `latest` by itself, so a merge to `main` reaches it only when someone deploys it. A visitor needs an access code to start a trial, and three trials a day are allowed.
 
 **What the server cannot do.** It has no `claude` program, so panels with a `claude-code` seat are run on a computer that has one, and are shown as not usable on the server.
+
+**24 December 2026: it is live.** The site reaches the server at `https://tribunal-api-hli3.onrender.com`. The first deploy failed on a badly formed connection string, most likely a leftover quotation mark; the second one started after the string was corrected in Render. Checked from the site in a browser: the health check answers, a wrong access code gets 401, and the scripted trial `20261224-083709-scripted-007d` finished and serves its protocol and its budget. No trial by a real model has run on this server yet.
