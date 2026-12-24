@@ -6,7 +6,7 @@ import { FactProvider } from '../components/Facts';
 import { FloorPlan } from '../components/FloorPlan';
 import { Ledger } from '../components/Ledger';
 import { Loading, Problem, ScriptedNote } from '../components/Notices';
-import { JudgeName, Verdicts } from '../components/Verdicts';
+import { besideIce, JudgeName, Verdicts } from '../components/Verdicts';
 import type { CaseFile } from '../models/contract';
 import { HttpError } from '../services/http';
 import { recordedCase } from '../services/recordings';
@@ -15,6 +15,7 @@ import { formatDate, statusText } from '../utils/format';
 import { agentStates, judgeIds, replaySpeed } from '../utils/trialState';
 import { useLive } from './useLive';
 import { useLoaded } from './useLoaded';
+import { useStrikes } from './useStrikes';
 
 export function TrialPage() {
   const id = useParams().id ?? '';
@@ -40,6 +41,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
   const { hash } = useLocation();
   const states = agentStates(trial.events);
   const running = trial.status === 'running';
+  const strikes = useStrikes(trial.rulings, { running, skip: hash !== '' });
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
@@ -54,7 +56,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
           <p>Was Jon Snow justified in killing Daenerys Targaryen?</p>
         </header>
         <div className="room verdict-room">
-          <Verdicts slots={trial.rulings} agents={agents} status={trial.status} working={judgeIds.filter((id) => states[id] === 'working')} known={connected} skipMotion={hash !== ''} />
+          <Verdicts slots={trial.rulings} agents={agents} status={trial.status} working={judgeIds.filter((id) => states[id] === 'working')} known={connected} strikes={strikes} />
         </div>
         {trial.scripted && <ScriptedNote />}
         {trial.failure && <p className="notice" role="alert"><strong>This trial stopped before the end.</strong> {trial.failure}</p>}
@@ -71,7 +73,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
             <h2 id="reasons">The reasons</h2>
             <div className="reasons-row">
               {trial.rulings.map(({ agentId, ruling, reason }) => (
-                <article key={agentId}>
+                <article key={agentId} className={besideIce(strikes.phaseOf(agentId)).trim() || undefined} data-reasons-of={agentId}>
                   <JudgeName agent={agents.find((a) => a.id === agentId)} />
                   {ruling ? <RulingReasons ruling={ruling} /> : <p>{reason ?? 'This judge has not ruled.'}</p>}
                 </article>

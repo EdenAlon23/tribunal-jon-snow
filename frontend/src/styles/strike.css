@@ -6,10 +6,17 @@
 .strike { display: none; }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .verdict.under-hammer { --hit: 560ms; --above: 9px; --below: 9px; position: relative; border-color: transparent; }
+  .under-hammer, .beside-ice { --hit: 560ms; }
+  .verdict.under-hammer { --above: 9px; --below: 9px; position: relative; border-color: transparent; }
   /* The lines of the two verdicts differ in thickness. The ice over them must not. */
   .verdict.one-line.under-hammer { --above: 7.5px; --below: 6px; }
   .under-hammer .verdict-words { opacity: 0; }
+
+  /* The judge's own words tell the verdict too. They keep their place and come out with the strike. */
+  .verdict-reason.beside-ice, .beside-ice > :not(.judge-name) {
+    opacity: 0;
+  }
+  .verdict-reason.beside-ice.falling, .beside-ice.falling > :not(.judge-name) { animation: words-come 500ms calc(var(--hit) + 150ms) ease-out forwards; }
 
   /* Clipped a little beyond the column, so that nothing thrown sideways can make the page scroll sideways. */
   .strike { --left: 48px; --right: 48px; display: block; position: absolute; z-index: 3; inset: calc(-1 * var(--above)) calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left)); overflow-x: clip; pointer-events: none; }
@@ -67,6 +74,7 @@
 }
 
 @keyframes frost-forms { from { opacity: 0; } }
+@keyframes words-come { to { opacity: 1; } }
 @keyframes gone { to { opacity: 0; } }
 @keyframes bar-appears { to { border-color: var(--soot); } }
 

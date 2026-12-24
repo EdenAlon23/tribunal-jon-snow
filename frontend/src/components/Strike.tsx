@@ -1,5 +1,10 @@
 import { useEffect, useId, type CSSProperties } from 'react';
-import { strikeMs, type StrikePhase } from './useStrikes';
+
+/** `waiting`: the verdict lies under frost. `falling`: the hammer is on its way or has just struck. */
+export type StrikePhase = 'waiting' | 'falling';
+
+/** One strike, from the first glimpse of the hammer to cold letters. The styles in strike.css keep within it. */
+const strikeMs = 1700;
 
 type Corner = [number, number];
 

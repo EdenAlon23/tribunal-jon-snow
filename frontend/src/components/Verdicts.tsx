@@ -1,7 +1,6 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import type { AgentProfile, JudgeId, RulingSlot, TrialStatus, Verdict } from '../models/contract';
-import { Strike } from './Strike';
-import { useStrikes, type StrikePhase } from './useStrikes';
+import { Strike, type StrikePhase } from './Strike';
 
 const words: Record<Verdict, { text: string; form: string }> = {
   JUSTIFIED: { text: 'Justified', form: 'one-line' },
@@ -25,6 +24,17 @@ function waitingText(status: TrialStatus, reading: boolean): string {
   return reading ? 'Reading the four arguments.' : 'Waiting for the four arguments.';
 }
 
+export interface Strikes {
+  /** Nothing when the verdict is there for everyone to see. */
+  phaseOf: (id: JudgeId) => StrikePhase | undefined;
+  show: (ids: JudgeId[]) => void;
+}
+
+/** For words that would give a verdict away: they come out with its strike. strike.css says how. */
+export const besideIce = (phase: StrikePhase | undefined) => (phase ? ` beside-ice ${phase}` : '');
+
+const atRest: Strikes = { phaseOf: () => undefined, show: () => undefined };
+
 interface Props {
   slots: RulingSlot[];
   agents: AgentProfile[];
@@ -33,30 +43,25 @@ interface Props {
   withPrinciple?: boolean;
   /** False while nobody can tell what the judges are doing. */
   known?: boolean;
-  /** The address leads further down the page, so the verdicts that are there already are simply shown. */
-  skipMotion?: boolean;
-  /** True while the page itself moves the view. */
-  travelling?: () => boolean;
+  /** Where the hammers are. Without it every verdict is simply there. */
+  strikes?: Strikes;
 }
 
-const standing = () => false;
-
 /** Three separate rulings, next to each other. Nothing here may relate one to another. */
-export function Verdicts({ slots, agents, status, working = [], withPrinciple = false, known = true, skipMotion = false, travelling = standing }: Props) {
-  const list = useRef<HTMLUListElement>(null);
-  const ruled = slots.filter((slot) => slot.ruling).map((slot) => slot.agentId);
-  const { phaseOf, rest } = useStrikes({ list, ruled, running: status === 'running', skip: skipMotion, travelling });
+export function Verdicts({ slots, agents, status, working = [], withPrinciple = false, known = true, strikes: { phaseOf, show } = atRest }: Props) {
   return (
-    <ul ref={list} className="verdicts" aria-label="The three verdicts">
+    <ul className="verdicts" aria-label="The three verdicts">
       {slots.map((slot) => (
         <li key={slot.agentId} data-verdict-of={slot.agentId}>
           <JudgeName agent={agents.find((a) => a.id === slot.agentId)} />
           {slot.ruling ? (
-            <VerdictLine verdict={slot.ruling.verdict} phase={phaseOf(slot.agentId)} judge={slot.agentId} onEnd={rest} />
+            <VerdictLine verdict={slot.ruling.verdict} phase={phaseOf(slot.agentId)} judge={slot.agentId} onEnd={show} />
           ) : (
             <p className="verdict no-verdict">{slot.state === 'not-recorded' ? 'No verdict was recorded' : 'No verdict yet'}</p>
           )}
-          {withPrinciple && slot.ruling && <p className="verdict-reason">{slot.ruling.mainPrinciple}</p>}
+          {withPrinciple && slot.ruling && (
+            <p className={`verdict-reason${besideIce(phaseOf(slot.agentId))}`} data-principle-of={slot.agentId}>{slot.ruling.mainPrinciple}</p>
+          )}
           {!slot.ruling && (known || slot.reason) && <p className="verdict-reason">{slot.reason ?? waitingText(status, working.includes(slot.agentId))}</p>}
         </li>
       ))}

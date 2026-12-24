@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Verdicts } from '../components/Verdicts';
 import type { AgentProfile, JudgeId, RulingSlot, TrialStatus, Verdict } from '../models/contract';
+import { useStrikes } from '../pages/useStrikes';
 import { judgeIds } from '../utils/trialState';
 
 const agents = judgeIds.map((id) => ({ id, name: `${id}: Profile` }) as AgentProfile);
@@ -10,8 +11,10 @@ const slot = (agentId: JudgeId, verdict: Verdict | null): RulingSlot => ({
   ruling: verdict && { agentId, verdict, mainPrinciple: 'Duty', reasons: [], answerToOtherSide: '', guesses: [], doubt: '' } as unknown as RulingSlot['ruling'],
 });
 const slots = (...verdicts: (Verdict | null)[]) => judgeIds.map((id, i) => slot(id, verdicts[i] ?? null));
-const page = (given: RulingSlot[], status: TrialStatus = 'completed', skip = false) =>
-  <Verdicts agents={agents} slots={given} status={status} skipMotion={skip} />;
+function Page({ given, status, skip }: { given: RulingSlot[]; status: TrialStatus; skip: boolean }) {
+  return <Verdicts agents={agents} slots={given} status={status} withPrinciple strikes={useStrikes(given, { running: status === 'running', skip })} />;
+}
+const page = (given: RulingSlot[], status: TrialStatus = 'completed', skip = false) => <Page given={given} status={status} skip={skip} />;
 
 const strikeAt = (id: JudgeId) => document.querySelector(`[data-verdict-of="${id}"] [data-strike]`);
 const falling = () => judgeIds.filter((id) => strikeAt(id)?.getAttribute('data-strike') === 'falling');
@@ -76,13 +79,20 @@ describe('the hammer', () => {
     ['press', () => fireEvent.pointerDown(document.body)],
     ['touch', () => fireEvent.touchStart(document.body)],
     ['wheel', () => fireEvent.wheel(document.body)],
-    ['scroll', () => fireEvent.scroll(window)],
   ])('AC-28 a %s shows every verdict at once', async (_name, visitor) => {
     render(page(slots('JUSTIFIED', 'JUSTIFIED', 'NOT JUSTIFIED')));
     expect(await watch(600)).toEqual([judgeIds[0]]);
     visitor();
     expect(left()).toBe(0);
     expect(await watch(4000)).toEqual([]);
+  });
+
+  it('AC-28 a scroll that no hand made ends nothing', async () => {
+    render(page(slots('JUSTIFIED', 'JUSTIFIED', 'NOT JUSTIFIED')));
+    expect(await watch(600)).toEqual([judgeIds[0]]);
+    fireEvent.scroll(window);
+    expect(falling()).toEqual([judgeIds[0]]);
+    expect(await watch(4000)).toEqual([judgeIds[1], judgeIds[2]]);
   });
 
   it('AC-28 with reduced motion nothing falls, not for a ruling that arrives either', async () => {
@@ -99,7 +109,7 @@ describe('the hammer', () => {
     const { rerender } = render(page(slots(null, null, null), 'running'));
     expect(await watch(1000)).toEqual([]);
     rerender(page(slots(null, 'JUSTIFIED', null), 'running'));
-    expect(await watch(100)).toEqual([judgeIds[1]]);
+    expect(await watch(400)).toEqual([judgeIds[1]]);
     await watch(3000);
     rerender(page(slots('NOT JUSTIFIED', 'JUSTIFIED', null), 'running'));
     expect(await watch(4000)).toEqual([judgeIds[0]]);
@@ -126,15 +136,6 @@ describe('the hammer', () => {
     fireEvent.click(document.body);
     expect(left()).toBe(0);
     expect(await watch(4000)).toEqual([]);
-  });
-
-  it('AC-28 waits while the page itself travels, also when that stutters', async () => {
-    let onTheWay = true;
-    const travelling = () => onTheWay;
-    render(<Verdicts agents={agents} slots={slots('JUSTIFIED', 'JUSTIFIED', 'JUSTIFIED')} status="completed" travelling={travelling} />);
-    expect(await watch(2000)).toEqual([]);
-    onTheWay = false;
-    expect(await watch(4000)).toEqual(judgeIds);
   });
 
   it('AC-28 is skipped for the rulings that are there when an address leads further down', async () => {
