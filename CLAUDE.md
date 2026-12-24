@@ -2,7 +2,7 @@
 
 Seven AI agents try one case, TRB-JS-001: was Jon Snow justified in killing Daenerys Targaryen? Four advocates argue, then three judges rule separately. The verdicts are never combined. Course project; what is graded is the discipline of the work as much as the app.
 
-Read before changing behaviour: `docs/spec.md` (acceptance criteria AC-01 to AC-27), `docs/api-contract.md` (the boundary between the two halves).
+Read before changing behaviour: `docs/spec.md` (acceptance criteria AC-01 to AC-28), `docs/api-contract.md` (the boundary between the two halves).
 
 ## Rules that must hold
 

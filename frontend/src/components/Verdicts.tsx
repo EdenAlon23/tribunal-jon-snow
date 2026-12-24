@@ -1,4 +1,6 @@
+import { useCallback } from 'react';
 import type { AgentProfile, JudgeId, RulingSlot, TrialStatus, Verdict } from '../models/contract';
+import { Strike, type StrikePhase } from './Strike';
 
 const words: Record<Verdict, { text: string; form: string }> = {
   JUSTIFIED: { text: 'Justified', form: 'one-line' },
@@ -22,6 +24,17 @@ function waitingText(status: TrialStatus, reading: boolean): string {
   return reading ? 'Reading the four arguments.' : 'Waiting for the four arguments.';
 }
 
+export interface Strikes {
+  /** Nothing when the verdict is there for everyone to see. */
+  phaseOf: (id: JudgeId) => StrikePhase | undefined;
+  show: (ids: JudgeId[]) => void;
+}
+
+/** For words that would give a verdict away: they come out with its strike. strike.css says how. */
+export const besideIce = (phase: StrikePhase | undefined) => (phase ? ` beside-ice ${phase}` : '');
+
+const atRest: Strikes = { phaseOf: () => undefined, show: () => undefined };
+
 interface Props {
   slots: RulingSlot[];
   agents: AgentProfile[];
@@ -30,24 +43,40 @@ interface Props {
   withPrinciple?: boolean;
   /** False while nobody can tell what the judges are doing. */
   known?: boolean;
+  /** Where the hammers are. Without it every verdict is simply there. */
+  strikes?: Strikes;
 }
 
 /** Three separate rulings, next to each other. Nothing here may relate one to another. */
-export function Verdicts({ slots, agents, status, working = [], withPrinciple = false, known = true }: Props) {
+export function Verdicts({ slots, agents, status, working = [], withPrinciple = false, known = true, strikes: { phaseOf, show } = atRest }: Props) {
   return (
     <ul className="verdicts" aria-label="The three verdicts">
       {slots.map((slot) => (
         <li key={slot.agentId} data-verdict-of={slot.agentId}>
           <JudgeName agent={agents.find((a) => a.id === slot.agentId)} />
           {slot.ruling ? (
-            <p className={`verdict ${words[slot.ruling.verdict].form}`}>{words[slot.ruling.verdict].text}</p>
+            <VerdictLine verdict={slot.ruling.verdict} phase={phaseOf(slot.agentId)} judge={slot.agentId} onEnd={show} />
           ) : (
             <p className="verdict no-verdict">{slot.state === 'not-recorded' ? 'No verdict was recorded' : 'No verdict yet'}</p>
           )}
-          {withPrinciple && slot.ruling && <p className="verdict-reason">{slot.ruling.mainPrinciple}</p>}
+          {withPrinciple && slot.ruling && (
+            <p className={`verdict-reason${besideIce(phaseOf(slot.agentId))}`} data-principle-of={slot.agentId}>{slot.ruling.mainPrinciple}</p>
+          )}
           {!slot.ruling && (known || slot.reason) && <p className="verdict-reason">{slot.reason ?? waitingText(status, working.includes(slot.agentId))}</p>}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The words are there from the start. While a strike waits or falls it only lies over them. */
+function VerdictLine({ verdict, phase, judge, onEnd }: { verdict: Verdict; phase: StrikePhase | undefined; judge: JudgeId; onEnd: (ids: JudgeId[]) => void }) {
+  const end = useCallback(() => onEnd([judge]), [onEnd, judge]);
+  const { form, text } = words[verdict];
+  return (
+    <p className={`verdict ${form}${phase ? ' under-hammer' : ''}`}>
+      <span className="verdict-words">{text}</span>
+      {phase && <Strike phase={phase} onEnd={end} />}
+    </p>
   );
 }

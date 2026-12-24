@@ -1,0 +1,135 @@
+/*
+ * AC-28: a hammer falls before a verdict appears. Everything here lies over the finished page and is gone afterwards,
+ * so the page at rest is untouched. On paper, and for whoever asks for less motion, none of it exists.
+ * One strike takes 1700 ms (`strikeMs`). The hammer lands at --hit, and nothing depends on what the verdict says.
+ */
+.strike { display: none; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .under-hammer, .beside-ice { --hit: 560ms; }
+  .verdict.under-hammer { --above: 9px; --below: 9px; position: relative; border-color: transparent; }
+  /* The lines of the two verdicts differ in thickness. The ice over them must not. */
+  .verdict.one-line.under-hammer { --above: 7.5px; --below: 6px; }
+  .under-hammer .verdict-words { opacity: 0; }
+
+  /* The judge's own words tell the verdict too. They keep their place and come out with the strike. */
+  .verdict-reason.beside-ice, .beside-ice > :not(.judge-name) {
+    opacity: 0;
+  }
+  .verdict-reason.beside-ice.falling, .beside-ice.falling > :not(.judge-name) { animation: words-come 500ms calc(var(--hit) + 150ms) ease-out forwards; }
+
+  /* Clipped a little beyond the column, so that nothing thrown sideways can make the page scroll sideways. */
+  .strike { --left: 48px; --right: 48px; display: block; position: absolute; z-index: 3; inset: calc(-1 * var(--above)) calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left)); overflow-x: clip; pointer-events: none; }
+  .strike-stage { position: absolute; inset: 0 var(--right) 0 var(--left); }
+  .strike-stage > * { position: absolute; display: block; }
+  .strike svg { overflow: visible; }
+
+  /* Frozen in: the two edges of the place, the same whatever will stand between them. */
+  .strike-bars { inset: 1px 0; border-block: 6px solid var(--soot); opacity: 0.28; animation: frost-forms 260ms ease-out; }
+  .strike-frost { inset: 0; width: 100%; height: 100%; animation: frost-forms 260ms ease-out; }
+  .shard { transform-box: fill-box; transform-origin: center; }
+  .rime { fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; opacity: 0.9; }
+  .cracks { fill: none; stroke: var(--soot); stroke-width: 1.3; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  .strike-heat { inset: 4% -4%; opacity: 0; background: radial-gradient(closest-side, #f0702899, #f0702833 55%, transparent); }
+
+  .strike-debris { left: 44%; top: 0; width: 220px; height: 160px; margin: -120px 0 0 -110px; }
+  .ember, .fleck, .spark { opacity: 0; }
+  .ember path { fill: #d8480f; }
+  .ember path + path { fill: #ffb45c; }
+  .ember circle { fill: #f07028; opacity: 0.22; }
+  .fleck { fill: var(--slate); }
+  .fleck:nth-of-type(3n) { fill: var(--stone); }
+  .fleck:nth-of-type(3n + 1) { fill: var(--soot); }
+  .spark { stroke: #f08a35; stroke-width: 2; stroke-linecap: round; }
+
+  /* The grip is the pivot, and the lower face of the head lands on the edge at 44%. */
+  .strike-hammer {
+    --long: min(236px, 60% + 44px);
+    left: calc(44% - var(--long) * 0.16);
+    bottom: calc(100% - 2px);
+    width: var(--long);
+    aspect-ratio: 300 / 132;
+    transform-origin: 96% 50%;
+    opacity: 0;
+  }
+
+  /* The judges are stacked here, so a smaller hammer leaves more of the verdict above it free.
+     In the tour the road runs close by on the left. */
+  @media (max-width: 760px) { .verdict.one-line.under-hammer { --below: 7.5px; } .strike { --left: 8px; --right: 30px; } .strike-hammer { --long: 200px; } }
+
+  .under-hammer:has([data-strike='falling']) {
+    animation: bar-appears 1ms var(--hit) forwards, bar-jolts 260ms var(--hit) linear;
+    & .verdict-words { animation: iron-cools 1100ms var(--hit) linear forwards; }
+  }
+  [data-strike='falling'] {
+    & .strike-hammer { animation: hammer-falls 1160ms linear both; }
+    & .strike-bars, & .rime { animation: gone 1ms var(--hit) forwards; }
+    & .cracks { animation: cracks-run 200ms calc(var(--hit) - 10ms) ease-out both; }
+    & .shard { animation: shard-flies 500ms calc(var(--hit) + 40ms + var(--late)) both; }
+    & .strike-heat { animation: heat-fades 900ms var(--hit) ease-out forwards; }
+    & .spark { animation: spark-shoots 200ms var(--hit) ease-out; }
+    & .fleck { animation: thrown 760ms calc(var(--hit) + var(--late)); }
+    & .ember { animation: thrown 980ms calc(var(--hit) + var(--late)); }
+  }
+}
+
+@keyframes frost-forms { from { opacity: 0; } }
+@keyframes words-come { to { opacity: 1; } }
+@keyframes gone { to { opacity: 0; } }
+@keyframes bar-appears { to { border-color: var(--soot); } }
+
+@keyframes bar-jolts {
+  0% { transform: none; }
+  16% { transform: translateY(5px); }
+  46% { transform: translateY(-2px); }
+  74% { transform: translateY(1px); }
+}
+
+/* Lift, hold, fall, spring back, lie still, leave. Lands at 48.28% of 1160 ms. */
+@keyframes hammer-falls {
+  0% { opacity: 0; transform: rotate(36deg); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  14% { opacity: 1; }
+  35% { opacity: 1; transform: rotate(66deg); animation-timing-function: ease-in-out; }
+  39% { opacity: 1; transform: rotate(67deg); animation-timing-function: cubic-bezier(0.7, 0, 0.95, 0.7); }
+  48.28% { opacity: 1; transform: rotate(0deg); }
+  51% { opacity: 1; transform: rotate(0deg); animation-timing-function: cubic-bezier(0.15, 0.6, 0.5, 1); }
+  60% { transform: rotate(9deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  68% { transform: rotate(0deg); }
+  82% { opacity: 1; transform: rotate(0deg); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: rotate(20deg); }
+}
+
+@keyframes cracks-run {
+  0% { opacity: 1; stroke-dashoffset: 1; }
+  60% { opacity: 1; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
+}
+
+@keyframes shard-flies {
+  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.1, 0.7, 0.6, 1); }
+  30% { opacity: 1; transform: translate(calc(var(--x) * 0.6), var(--y)) rotate(calc(var(--turn) * 0.35)); animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.75); }
+  100% { opacity: 0; transform: translate(var(--x), 84px) rotate(var(--turn)) scale(0.7); }
+}
+
+@keyframes heat-fades { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+
+@keyframes spark-shoots {
+  0% { opacity: 1; transform: rotate(var(--turn)) scale(0.3); }
+  100% { opacity: 0; transform: rotate(var(--turn)) translateX(40px) scale(1); }
+}
+
+@keyframes thrown {
+  0% { opacity: 0; transform: none; animation-timing-function: cubic-bezier(0.1, 0.8, 0.5, 1); }
+  4% { opacity: 1; }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(120deg); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 26px)) rotate(200deg) scale(0.4); }
+}
+
+/* White-hot, then orange, then dull red, then the soot it has at rest. */
+@keyframes iron-cools {
+  0% { opacity: 1; color: #ffe2ad; text-shadow: 0 0 1px #e4571b, 0 0 3px #e4571b, 0 0 16px #f07028; }
+  14% { opacity: 1; color: #ffb45c; text-shadow: 0 0 1px #d8480f, 0 0 3px #d8480f, 0 0 18px #f07028; }
+  38% { opacity: 1; color: #d2470f; text-shadow: 0 0 1px #c43f0c, 0 0 5px #f0702888, 0 0 18px #f0702888; }
+  66% { opacity: 1; color: #7e2f17; text-shadow: 0 0 1px #7e2f1700, 0 0 6px #f0702833, 0 0 18px #f0702833; }
+  100% { opacity: 1; color: var(--soot); text-shadow: 0 0 1px #7e2f1700, 0 0 6px #f0702800, 0 0 18px #f0702800; }
+}

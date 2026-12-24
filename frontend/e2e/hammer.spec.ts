@@ -1,0 +1,505 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { judgeIds } from '../src/utils/trialState';
+import type { Trial } from '../src/models/contract';
+import { anyTrial, cors, record, runningTrial, serve, stream } from './support';
+
+/** Both words, so that they can be set side by side. */
+const mixed: Trial = {
+  ...anyTrial,
+  rulings: anyTrial.rulings.map((r, i) => ({ ...r, state: 'recorded', reason: null, ruling: { ...(r.ruling ?? anyTrial.rulings.find((x) => x.ruling)?.ruling), agentId: r.agentId, verdict: i === 1 ? 'JUSTIFIED' : 'NOT JUSTIFIED' } as NonNullable<typeof r.ruling> })),
+};
+const trialPage = `/trials/${anyTrial.id}`;
+const strikes = (page: Page) => page.locator('[data-strike]');
+
+/** Notes in the page itself when each hammer starts and when the last one is gone. */
+async function keepLog(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const log = { falls: [] as string[], times: {} as Record<string, number[]>, begun: 0, over: 0, shifts: 0, focus: [] as string[] };
+    Object.assign(window, { log });
+    const before = new Map<Element, string | null>();
+    new MutationObserver(() => {
+      const now = [...document.querySelectorAll('[data-strike]')];
+      for (const strike of before.keys()) if (!now.includes(strike)) {
+        if (before.get(strike) === 'falling') Object.values(log.times).filter((t) => t.length === 1).slice(0, 1).forEach((t) => t.push(performance.now()));
+        before.delete(strike);
+      }
+      for (const strike of now) {
+        const phase = strike.getAttribute('data-strike');
+        if (phase === 'falling' && before.get(strike) !== 'falling') {
+          log.falls.push(strike.closest('li')?.getAttribute('data-verdict-of') ?? '');
+          log.times[log.falls.at(-1) ?? ''] = [performance.now()];
+          log.begun ||= performance.now();
+        }
+        before.set(strike, phase);
+      }
+      if (log.begun && !now.length) log.over ||= performance.now();
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-strike'] });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) if (log.begun) log.shifts += (entry as unknown as { value: number }).value;
+    }).observe({ type: 'layout-shift', buffered: true });
+    document.addEventListener('focusin', (e) => { if (log.begun) log.focus.push((e.target as Element).tagName); });
+  });
+}
+interface Log { falls: string[]; times: Record<string, number[]>; begun: number; over: number; shifts: number; focus: string[] }
+const readLog = (page: Page) => page.evaluate(() => (window as unknown as { log: Log }).log);
+
+test('AC-28 one hammer falls for each ruling, within four seconds, and moves nothing else', async ({ page }) => {
+  await keepLog(page);
+  await page.goto(trialPage);
+  await expect(strikes(page).first()).toBeAttached();
+  await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
+  const log = await readLog(page);
+  expect(log.falls).toEqual(judgeIds);
+  expect(log.over - log.begun).toBeLessThan(4000);
+  expect(log.shifts).toBe(0);
+  expect(log.focus).toEqual([]);
+});
+
+for (const width of [360, 768, 1440]) {
+  test(`AC-28 afterwards the page looks exactly as it does without the motion at ${width} px`, async ({ browser }) => {
+    const shots: Buffer[] = [];
+    const boxes: string[] = [];
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion });
+      const page = await context.newPage();
+      await record(page, mixed);
+      await page.goto(trialPage);
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
+      const measure = () => page.locator('.verdict, .judge-name, .trial h2').evaluateAll((all) => JSON.stringify(all.map((e) => [e.getBoundingClientRect().height, (e as HTMLElement).offsetTop])));
+      if (reducedMotion === 'no-preference') {
+        await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
+        boxes.push(await measure());
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
+      }
+      boxes.push(await measure());
+      shots.push(await page.screenshot());
+      const { violations } = await new AxeBuilder({ page }).include('.verdicts').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(violations.map((v) => v.id)).toEqual([]);
+      await context.close();
+    }
+    expect(new Set(boxes).size).toBe(1);
+    expect(shots[0]?.equals(shots[1] as Buffer)).toBe(true);
+  });
+}
+
+for (const width of [360, 1440]) test(`AC-28 the ice and the strike look and move the same for either verdict and every judge at ${width} px`, async ({ page }) => {
+  await record(page, mixed);
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(trialPage);
+  const { frozen, struck } = await page.evaluate(async (ids) => {
+    // The lines differ in thickness, so the outermost box starts a little higher or lower to end up in the same place.
+    const offset = /^(top|bottom|inset-block-start|inset-block-end|--above|--below)$/;
+    const every = (e: Element) => { const s = getComputedStyle(e); return [...s].filter((name) => !name.startsWith('--') && !(e.matches('.strike') && offset.test(name))).map((name) => `${name}: ${s.getPropertyValue(name)}`); };
+    // The lines and the words are what the verdict is, so there only what the strike does to them is compared.
+    const touched = ['color', 'opacity', 'text-shadow', 'transform', 'translate', 'rotate', 'scale', 'filter', 'font-size', 'border-top-color', 'animation'];
+    const some = (e: Element) => { const s = getComputedStyle(e); return touched.map((name) => `${name}: ${s.getPropertyValue(name)}`); };
+    const look = (line: Element) => [
+      ...some(line), ...some(line.querySelector('.verdict-words') as Element),
+      ...[...line.querySelectorAll('.strike, .strike *')].flatMap((e) => [`<${e.tagName} ${e.getAttribute('class')} ${e.getAttribute('d')}>`, ...every(e), ...['::before', '::after'].map((part) => getComputedStyle(e, part).content)]),
+    ].map((text) => text.replace(/_r_\w+?_/g, 'ID'));
+    // While the first is struck, the other two still lie under ice, and their verdicts differ.
+    const lines = ids.slice(1).map((id) => () => document.querySelector(`[data-verdict-of="${id}"] .verdict:has([data-strike=waiting])`));
+    while (!lines.every((line) => line())) await new Promise(requestAnimationFrame);
+    const frozen = lines.map((find) => {
+      const line = find() as Element;
+      for (const move of line.getAnimations({ subtree: true })) move.finish();
+      return look(line);
+    });
+    const seen: Record<string, string[]> = {};
+    while (Object.keys(seen).length < ids.length) {
+      for (const id of ids) {
+        const line = document.querySelector(`[data-verdict-of="${id}"] .verdict:has([data-strike=falling])`);
+        if (!line || seen[id]) continue;
+        // The frost formed long ago for a judge who waited, and just now for the first one.
+        const running = line.getAnimations({ subtree: true }) as CSSAnimation[];
+        for (const move of running) if (move.animationName === 'frost-forms') move.finish();
+        const moves = running.filter((move) => move.animationName !== 'frost-forms');
+        seen[id] = moves.map((a) => JSON.stringify([a.animationName, a.effect?.getTiming(), (a.effect as KeyframeEffect).getKeyframes()]));
+        for (const at of [100, 640]) {
+          for (const move of moves) { move.pause(); move.currentTime = at; }
+          seen[id].push(...look(line));
+        }
+        for (const move of moves) move.play();
+      }
+      await new Promise(requestAnimationFrame);
+    }
+    return { frozen, struck: ids.map((id) => seen[id] ?? []) };
+  }, judgeIds);
+  const [first = [], ...others] = struck;
+  const [ice = [], otherIce = []] = frozen;
+  expect(first.length).toBeGreaterThan(10_000);
+  expect(first.join()).toContain('hammer-falls');
+  // Columns differ by a fraction of a pixel, so numbers may too.
+  const number = /-?\d+(?:\.\d+)?(?:e-\d+)?/g;
+  const same = (x: string, y = '') => x === y || (x.replace(number, '#') === y.replace(number, '#')
+    && [...x.matchAll(number)].every(([n], i) => Math.abs(Number(n) - Number([...y.matchAll(number)][i]?.[0])) < 0.2));
+  const differences = (one: string[], other: string[]) => one.flatMap((line, i) => (same(line, other[i]) ? [] : [`${line} | ${other[i]}`])).slice(0, 8);
+  expect(ice.length).toBeGreaterThan(5000);
+  expect(otherIce.length).toBe(ice.length);
+  expect(differences(ice, otherIce)).toEqual([]);
+  for (const other of others) {
+    expect(other.length).toBe(first.length);
+    expect(differences(first, other)).toEqual([]);
+  }
+});
+
+for (const width of [360, 1440]) test(`AC-28 before the hammer nothing shows which verdict it is at ${width} px`, async ({ page }) => {
+  await record(page, mixed);
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(trialPage);
+  await expect(strikes(page).nth(2)).toBeAttached();
+  // Judge B and judge C still wait. Their words are in the page, and only there.
+  const looks = await page.locator('.verdict:has([data-strike=waiting])').evaluateAll((all) => all.map((e) => {
+    const s = getComputedStyle(e);
+    return [getComputedStyle(e.querySelector('.verdict-words') as Element).opacity, s.borderTopColor, s.borderBottomColor, e.querySelector('.strike')?.getBoundingClientRect().height].join();
+  }));
+  expect(looks.length).toBeGreaterThanOrEqual(2);
+  expect(looks[1]).toBe(looks[0]);
+  expect(looks[0]).toMatch(/^0,rgba\(0, 0, 0, 0\),rgba\(0, 0, 0, 0\),/);
+  expect(await page.locator('.verdicts').ariaSnapshot()).toMatch(/Not justified[\s\S]*Justified[\s\S]*Not justified/);
+});
+
+const ends: [string, (page: Page) => Promise<unknown>][] = [
+  ['a key', (page) => page.keyboard.press('Shift')],
+  ['a click', (page) => page.mouse.click(5, 300)],
+  ['a scroll', (page) => page.mouse.wheel(0, 60)],
+];
+for (const [name, act] of ends) {
+  test(`AC-28 ${name} shows the verdicts at once`, async ({ page }) => {
+    await keepLog(page);
+    await page.goto(trialPage);
+    await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
+    await act(page);
+    await expect(strikes(page)).toHaveCount(0, { timeout: 500 });
+    await page.waitForTimeout(1200);
+    expect((await readLog(page)).falls).toEqual([judgeIds[0]]);
+  });
+}
+
+test('AC-28 a touch shows the verdicts at once', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(trialPage);
+  await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
+  await page.touchscreen.tap(200, 20);
+  await expect(strikes(page)).toHaveCount(0, { timeout: 500 });
+  await context.close();
+});
+
+test('AC-28 with reduced motion no hammer is ever there, in the trial and the tour', async ({ page }) => {
+  await keepLog(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of [trialPage, '/tour/the-hall']) {
+    await page.goto(path);
+    await expect(page.locator('.verdict')).toHaveCount(3);
+    await page.waitForTimeout(700);
+    expect((await readLog(page)).falls).toEqual([]);
+    await expect(strikes(page)).toHaveCount(0);
+  }
+});
+
+test('AC-28 an address with #reasons goes there and skips the hammer', async ({ page }) => {
+  await keepLog(page);
+  await page.goto(`${trialPage}#reasons`);
+  await expect(page.getByRole('heading', { name: 'The reasons' })).toBeInViewport();
+  await expect(strikes(page)).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(700);
+  expect((await readLog(page)).falls).toEqual([]);
+});
+
+test('AC-28 the hammer needs nothing that the Content Security Policy forbids', async ({ page }) => {
+  const policy = (JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { headers: { key: string; value: string }[] }[] })
+    .headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+  expect(policy).toContain('default-src');
+  await page.addInitScript(() => {
+    Object.assign(window, { broken: [] });
+    document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { broken: string[] }).broken.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  await page.route(`**${trialPage}`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': policy } });
+  });
+  await page.goto(trialPage);
+  await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
+  await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
+  // The live server of these tests is not https, so the policy may refuse that and nothing else.
+  expect((await page.evaluate(() => (window as unknown as { broken: string[] }).broken)).filter((b) => !b.includes('localhost:59999'))).toEqual([]);
+});
+
+test.describe('AC-28 in the tour the hammer waits until the hall is seen', () => {
+  const allFall = async (page: Page) => {
+    await expect(strikes(page)).toHaveCount(0, { timeout: 12_000 });
+    expect((await readLog(page)).falls).toEqual(judgeIds);
+  };
+
+  test('by its own address, also when the page moves itself there', async ({ page }) => {
+    await keepLog(page);
+    await page.goto('/tour/the-hall');
+    await expect(strikes(page).first()).toBeAttached();
+    await allFall(page);
+  });
+
+  test('by the guide bar', async ({ page }) => {
+    await keepLog(page);
+    await page.goto('/tour/the-gate');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    await page.waitForTimeout(600);
+    expect((await readLog(page)).falls).toEqual([]);
+    await page.getByRole('navigation', { name: 'Tour stops' }).getByRole('link', { name: 'The hall', exact: true }).click();
+    await allFall(page);
+  });
+
+  test('by the arrow key', async ({ page }) => {
+    await keepLog(page);
+    await page.goto('/tour/three-chambers');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await allFall(page);
+  });
+
+  test('by scrolling, and not while the visitor still scrolls', async ({ page }) => {
+    await keepLog(page);
+    await page.goto('/tour/three-chambers');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    const seen = () => page.locator('.verdict').first().evaluate((e) => e.getBoundingClientRect().bottom < window.innerHeight - 100);
+    let late = 0;
+    while (late < 4) {
+      await page.mouse.wheel(0, 90);
+      await page.waitForTimeout(60);
+      if (await seen()) late += 1;
+    }
+    expect((await readLog(page)).falls).toEqual([]);
+    await allFall(page);
+  });
+
+  test('passing by does not use it up, and a real scroll ends it', async ({ page }) => {
+    await keepLog(page);
+    await page.goto('/tour/three-chambers');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    const bar = page.getByRole('navigation', { name: 'Tour stops' });
+    await bar.getByRole('link', { name: 'The ledger', exact: true }).click();
+    await expect.poll(() => page.locator('#the-ledger').evaluate((e) => Math.abs(e.getBoundingClientRect().top - 24)), { timeout: 8000 }).toBeLessThan(2);
+    await page.waitForTimeout(500);
+    expect((await readLog(page)).falls).toEqual([]);
+    await bar.getByRole('link', { name: 'The hall', exact: true }).click();
+    await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 8000 });
+    await page.mouse.wheel(0, 40);
+    await expect(strikes(page)).toHaveCount(0, { timeout: 500 });
+    expect((await readLog(page)).falls).toEqual([judgeIds[0]]);
+  });
+});
+
+test('AC-28 in a running trial each ruling gets its hammer when it arrives, and "Try again" repeats none', async ({ page }) => {
+  await keepLog(page);
+  const id = 'live-28';
+  const last = (n: number) => anyTrial.events.filter((e) => e.ruling)[n - 1]?.seq ?? 0;
+  let there = 0;
+  const now = (): Trial => ({ ...runningTrial(id), rulings: runningTrial(id).rulings.map((slot) => {
+    const event = anyTrial.events.find((e) => e.ruling?.agentId === slot.agentId);
+    return event?.ruling && event.seq <= last(there) ? { ...slot, state: 'recorded', ruling: event.ruling } : slot;
+  }) });
+  await serve(page, {
+    trial: (route) => route.fulfill({ headers: cors, json: now() }),
+    // Each stream brings one more ruling and breaks off.
+    events: (route) => {
+      there = Math.min(there + 1, 2);
+      return route.fulfill({ headers: { ...cors, 'Content-Type': 'text/event-stream' },
+        body: anyTrial.events.filter((e) => e.seq <= last(there)).map((e) => `id: ${e.seq}\nevent: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') });
+    },
+  });
+  const order = anyTrial.events.flatMap((e) => (e.ruling ? [e.ruling.agentId] : []));
+  await page.goto(`/trials/${id}`);
+  await expect.poll(async () => (await readLog(page)).falls, { timeout: 8000 }).toEqual(order.slice(0, 1));
+  await expect.poll(async () => (await readLog(page)).falls, { timeout: 8000 }).toEqual(order.slice(0, 2));
+  await expect(strikes(page)).toHaveCount(0, { timeout: 4000 });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.waitForTimeout(1500);
+  expect((await readLog(page)).falls).toEqual(order.slice(0, 2));
+  await expect(strikes(page)).toHaveCount(0);
+});
+
+/** Every sentence of a ruling that the eye can see, by judge. Text under something transparent does not count. */
+const seenWords = (page: Page, trial: Trial) => page.evaluate((rulings) => {
+  const shown = (e: Element | null): boolean => !e || (Number(getComputedStyle(e).opacity) > 0.02 && getComputedStyle(e).visibility === 'visible' && shown(e.parentElement));
+  const texts = [...document.querySelectorAll('main p, main li')].filter((e) => !e.querySelector('p') && e.checkVisibility() && shown(e)).map((e) => e.textContent ?? '');
+  const waiting = [...document.querySelectorAll('[data-strike=waiting]')].map((e) => e.closest('li')?.getAttribute('data-verdict-of'));
+  return rulings.map((r) => ({
+    id: r?.agentId, waiting: waiting.includes(r?.agentId),
+    seen: [r?.mainPrinciple, r?.doubt, r?.strongestObjection.answer, ...(r?.reasons ?? []).map((x) => x.reason)].filter((words) => words && texts.some((t) => t.includes(words))).length,
+  }));
+}, trial.rulings.map((r) => r.ruling));
+
+const tellTale: Trial = { ...mixed, rulings: mixed.rulings.map((r, i) => ({ ...r, ruling: r.ruling && {
+  ...r.ruling, mainPrinciple: `Principle of judge ${i}.`, doubt: `Doubt of judge ${i}.`, strongestObjection: { objection: 'But.', answer: `Answer of judge ${i}.` },
+  reasons: r.ruling.reasons.map((x, k) => ({ ...x, reason: `Reason ${k} of judge ${i}.` })),
+} })) };
+
+const hideable = (page: Page, hidden: boolean) => page.addInitScript((start) => {
+  Object.assign(window, { away: start });
+  Object.defineProperty(document, 'hidden', { get: () => (window as unknown as { away: boolean }).away });
+}, hidden);
+const setHidden = (page: Page, hidden: boolean) => page.evaluate((to) => {
+  Object.assign(window, { away: to });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, hidden);
+
+for (const path of [trialPage, '/tour/the-hall']) {
+  test(`AC-28 nothing beside the ice on ${path.split('/')[1]} gives a verdict away, and it keeps its place`, async ({ page }) => {
+    await keepLog(page);
+    await record(page, tellTale);
+    await page.goto(path);
+    const boxes = () => page.locator('.verdict-reason, .reasons-row article, .reasons-row p').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.height].map(Math.round).join(); }));
+    await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
+    const before = await boxes();
+    expect((await page.locator('main').ariaSnapshot()).match(/Principle of judge \d/g)?.length).toBe(3);
+    let looks = 0;
+    for (;;) {
+      const now = await seenWords(page, tellTale);
+      if (!now.some((judge) => judge.waiting)) break;
+      looks += 1;
+      expect(now.filter((judge) => judge.waiting && judge.seen > 0)).toEqual([]);
+    }
+    expect(looks).toBeGreaterThan(3);
+    await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
+    expect((await seenWords(page, tellTale)).every((judge) => judge.seen > 0)).toBe(true);
+    expect(await boxes()).toEqual(before);
+  });
+}
+
+const waysToReasons: [string, (page: Page) => Promise<unknown>][] = [
+  ['scrolls', (page) => page.locator('.reasons-row').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))],
+  ['searches in the page', (page) => page.evaluate(() => (window as unknown as { find: (text: string) => boolean }).find('Doubt of judge 2.'))],
+  ['follows a link', (page) => page.evaluate(() => { location.hash = '#reasons'; })],
+];
+for (const [name, go] of waysToReasons) {
+  test(`AC-28 whoever ${name} to the reasons first finds them there`, async ({ page }) => {
+    await hideable(page, true); // so that no hammer is quicker than the test
+    await keepLog(page);
+    await record(page, tellTale);
+    await page.setViewportSize({ width: 1440, height: 500 });
+    await page.goto(trialPage);
+    await expect(strikes(page)).toHaveCount(3);
+    expect((await seenWords(page, tellTale)).map((judge) => judge.seen)).toEqual([0, 0, 0]);
+    await go(page);
+    await setHidden(page, false);
+    await expect.poll(async () => (await seenWords(page, tellTale)).every((judge) => judge.seen > 0), { timeout: 600, intervals: [30] }).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(700);
+    expect((await readLog(page)).falls).toEqual([]);
+    await expect(strikes(page)).toHaveCount(0);
+  });
+}
+
+for (const path of [trialPage, '/tour/the-hall']) {
+  test(`AC-28 on paper there is no ice on ${path.split('/')[1]}, only the words`, async ({ page }) => {
+    await hideable(page, true);
+    await record(page, tellTale);
+    await page.goto(path);
+    await expect(strikes(page)).toHaveCount(3);
+    await page.emulateMedia({ media: 'print' });
+    expect((await seenWords(page, tellTale)).every((judge) => judge.seen > 0)).toBe(true);
+    expect(await page.locator('.verdict').evaluateAll((all) => all.map((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e.querySelector('.verdict-words') as Element).opacity, getComputedStyle(e.querySelector('.strike') as Element).display].join()))).toEqual(Array(3).fill('rgb(35, 40, 45),1,none'));
+  });
+}
+
+test('AC-28 a hidden tab keeps the hammers until it is looked at', async ({ page }) => {
+  await hideable(page, true);
+  await keepLog(page);
+  await page.goto(trialPage);
+  await expect(strikes(page)).toHaveCount(3);
+  await page.waitForTimeout(1200);
+  expect((await readLog(page)).falls).toEqual([]);
+  await setHidden(page, false);
+  await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
+  expect((await readLog(page)).falls).toEqual(judgeIds);
+});
+
+test('AC-28 in a running trial a hammer waits for a hidden tab, and for a visitor who reads further down', async ({ page }) => {
+  await hideable(page, false);
+  await keepLog(page);
+  const id = 'live-29';
+  let send: (() => void) | undefined;
+  await serve(page, {
+    trial: (route) => route.fulfill({ headers: cors, json: runningTrial(id) }),
+    events: (route) => new Promise<void>((done) => { send ??= () => void stream(route, anyTrial.events.findLastIndex((e) => e.ruling) + 1).then(done); }),
+  });
+  await page.goto(`/trials/${id}`);
+  await expect(page.locator('.no-verdict')).toHaveCount(3);
+  await page.locator('#cost').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+  send?.();
+  await expect(strikes(page)).toHaveCount(3);
+  await page.waitForTimeout(1200);
+  expect((await readLog(page)).falls).toEqual([]);
+  await setHidden(page, true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(1200);
+  expect((await readLog(page)).falls).toEqual([]);
+  await setHidden(page, false);
+  await expect.poll(async () => (await readLog(page)).falls, { timeout: 5000 }).toEqual(judgeIds);
+});
+
+test('AC-28 on a phone each hammer waits for its own place, also after a key has shown the others', async ({ browser }) => {
+  for (const early of [false, true]) {
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await keepLog(page);
+    await page.goto('/tour/the-hall');
+    await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
+    const last = page.locator('.verdict').nth(2);
+    expect(await last.evaluate((e) => e.getBoundingClientRect().top > window.innerHeight)).toBe(true);
+    if (early) await page.keyboard.press('Shift');
+    await expect(strikes(page)).toHaveCount(1, { timeout: early ? 500 : 5000 });
+    await page.waitForTimeout(1000);
+    expect((await readLog(page)).falls).toEqual(judgeIds.slice(0, early ? 1 : 2));
+    await last.evaluate((e) => window.scrollBy({ top: e.getBoundingClientRect().top - 300, behavior: 'instant' }));
+    await expect.poll(async () => (await readLog(page)).falls.at(-1)).toBe(judgeIds[2]);
+    await context.close();
+  }
+});
+
+const slowFonts = (page: Page, ms: number) => page.route('**/*.woff2', async (route) => {
+  await new Promise((done) => setTimeout(done, ms));
+  await route.continue().catch(() => undefined);
+});
+for (const width of [360, 1440]) for (const ms of [1500, 2500]) {
+  test(`AC-28 fonts that come after ${ms} ms move the page at ${width} px and end no hammer`, async ({ page }) => {
+    await keepLog(page);
+    await slowFonts(page, ms);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/tour/the-hall', { waitUntil: 'commit' });
+    await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 8000 });
+    await page.waitForTimeout(5500);
+    const { falls, times } = await readLog(page);
+    expect(falls.length).toBeGreaterThanOrEqual(width === 1440 ? 3 : 1);
+    for (const [from = 0, to = 0] of Object.values(times)) expect(to - from).toBeGreaterThan(1500);
+  });
+}
+
+test('AC-28 the first hammer waits for the fonts, but not for ever', async ({ page }) => {
+  await keepLog(page);
+  await page.addInitScript(() => document.fonts.addEventListener('loadingdone', () => Object.assign(window, { fontsAt: performance.now() })));
+  await slowFonts(page, 700);
+  await page.goto(trialPage, { waitUntil: 'commit' });
+  await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 5000 });
+  expect((await readLog(page)).begun).toBeGreaterThan(await page.evaluate(() => (window as unknown as { fontsAt?: number }).fontsAt ?? Infinity));
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await slowFonts(page, 60_000);
+  await page.goto('/trials', { waitUntil: 'commit' });
+  await page.goto(trialPage, { waitUntil: 'commit' });
+  await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 2500 });
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('AC-28 the page moving itself ends nothing', async ({ page }) => {
+  await keepLog(page);
+  await page.goto(trialPage);
+  await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
+  await page.evaluate(() => window.scrollBy(0, 40));
+  await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
+  expect((await readLog(page)).falls).toEqual(judgeIds);
+});

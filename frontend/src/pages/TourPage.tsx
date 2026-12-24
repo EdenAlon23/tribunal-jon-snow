@@ -17,6 +17,7 @@ import { findHalt, tourPath, type Halt, type HaltSlug } from '../utils/halts';
 import { parseMarkdown, sectionOf } from '../utils/markdown';
 import { advocateIds, judgeIds } from '../utils/trialState';
 import { useLoaded } from './useLoaded';
+import { useStrikes } from './useStrikes';
 import { useTravel } from './useTravel';
 
 export function TourPage() {
@@ -246,6 +247,7 @@ function Chamber({ agent }: { agent: AgentProfile | undefined }) {
 }
 
 function Hall({ trial, agents }: { trial: Trial; agents: AgentProfile[] }) {
+  const strikes = useStrikes(trial.rulings, { running: false });
   return (
     <section id="the-hall" className="block room hall" aria-labelledby="hall-name">
       <Door wall="top" /><Door wall="bottom" />
@@ -256,7 +258,7 @@ function Hall({ trial, agents }: { trial: Trial; agents: AgentProfile[] }) {
         </div>
         <h2 id="hall-name" tabIndex={-1} data-arrive>The hall</h2>
         <p className="lead">Three rulings come in by three doors and are read out side by side. Nobody adds them up. If they disagree, the disagreement is the result.</p>
-        <Verdicts slots={trial.rulings} agents={agents} status={trial.status} withPrinciple />
+        <Verdicts slots={trial.rulings} agents={agents} status={trial.status} withPrinciple strikes={strikes} />
         <p><Link to={`/trials/${trial.id}#reasons`}>Read the reasons for each ruling</Link></p>
         {trial.scripted && <ScriptedNote />}
       </div>
