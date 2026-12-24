@@ -45,7 +45,7 @@ The API also needs PostgreSQL and these variables: `ConnectionStrings__Tribunal`
 ## Where things are
 
 - [Framing](docs/problem.md): the problem, what done means, what is out of scope
-- [Specification](docs/spec.md): 27 acceptance criteria, and a log of what changed and why
+- [Specification](docs/spec.md): 28 acceptance criteria, and a log of what changed and why
 - [Charge sheet](case/TRB-JS-001/charge-sheet.json), the specification of the case
 - [Prompts](prompts): seven agents, one file per version
 - [API contract](docs/api-contract.md) between [backend](backend) and [frontend](frontend)

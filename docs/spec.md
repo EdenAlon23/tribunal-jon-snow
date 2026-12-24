@@ -58,6 +58,7 @@ Each one is checkable, yes or no. The test that proves it carries the id in its 
 - **AC-22** A recorded trial plays with no backend. If the backend is asleep or down, the site says so and the recordings still work.
 - **AC-23** A trial played by the scripted stand-in, not a model, is labelled as such everywhere it appears.
 - **AC-24** The site works at 360 px width, meets WCAG 2.2 AA contrast, and respects reduced motion.
+- **AC-28** When a finished trial is opened, and when a tour visitor reaches the hall, a hammer falls once for each judge who ruled and that judge's verdict appears under it. Every ruling gets the same strike, whatever it says, so the motion never ranks, counts or joins them. A judge without a ruling gets no strike. On a running trial the hammer falls when that judge's ruling arrives. The verdicts can be read by a screen reader from the start, any key, click, touch or scroll shows them at once, and with reduced motion nothing moves. The whole thing is over within four seconds.
 
 ## 3. Boundaries
 
@@ -107,3 +108,4 @@ Each stage is a file in [config/panels](../config/panels), and every stage's pro
 | 4 | 2026-12-22 | First probes of free models on OpenRouter: three of four answered 429 again and again. Under version 3 seven such refusals would use up the ceiling although nothing ran. AC-15 now counts them as nothing |
 | 5 | 2026-12-23 | Probes at a quiet hour. `particle-ai/particle-1:free` answered 5 times in 10 minutes and was busy the rest, which three attempts within half a minute would miss. Two Nvidia models gave valid answers with the schema in the prompt, but the client refuses models without strict schemas. AC-25 and AC-26 are new |
 | 6 | 2026-12-23 | A fresh review of turn 3 ([findings](reviews/2026-12-23-turn-3.md)) let a stub name a wait of one second again and again: the engine sent 2404 requests in one round. AC-25 now takes the longer wait. It also worked out that one trial could keep the server busy for about an hour, hence AC-27 |
+| 7 | 2026-12-24 | The first live trial on the server ended with three verdicts that were simply there. The owner asked for a judge's hammer before them and for the verdicts themselves to move, in the mood of the series. AC-28 is new, and says what the motion may not suggest |
