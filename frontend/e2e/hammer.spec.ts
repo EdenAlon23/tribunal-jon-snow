@@ -86,11 +86,11 @@ for (const width of [360, 768, 1440]) {
   });
 }
 
-for (const width of [360, 1440]) test(`AC-28 the strike looks and moves the same for either verdict and every judge at ${width} px`, async ({ page }) => {
+for (const width of [360, 1440]) test(`AC-28 the ice and the strike look and move the same for either verdict and every judge at ${width} px`, async ({ page }) => {
   await record(page, mixed);
   await page.setViewportSize({ width, height: 900 });
   await page.goto(trialPage);
-  const strikesSeen = await page.evaluate(async (ids) => {
+  const { frozen, struck } = await page.evaluate(async (ids) => {
     // The lines differ in thickness, so the outermost box starts a little higher or lower to end up in the same place.
     const offset = /^(top|bottom|inset-block-start|inset-block-end|--above|--below)$/;
     const every = (e: Element) => { const s = getComputedStyle(e); return [...s].filter((name) => !name.startsWith('--') && !(e.matches('.strike') && offset.test(name))).map((name) => `${name}: ${s.getPropertyValue(name)}`); };
@@ -101,6 +101,14 @@ for (const width of [360, 1440]) test(`AC-28 the strike looks and moves the same
       ...some(line), ...some(line.querySelector('.verdict-words') as Element),
       ...[...line.querySelectorAll('.strike, .strike *')].flatMap((e) => [`<${e.tagName} ${e.getAttribute('class')} ${e.getAttribute('d')}>`, ...every(e), ...['::before', '::after'].map((part) => getComputedStyle(e, part).content)]),
     ].map((text) => text.replace(/_r_\w+?_/g, 'ID'));
+    // While the first is struck, the other two still lie under ice, and their verdicts differ.
+    const lines = ids.slice(1).map((id) => () => document.querySelector(`[data-verdict-of="${id}"] .verdict:has([data-strike=waiting])`));
+    while (!lines.every((line) => line())) await new Promise(requestAnimationFrame);
+    const frozen = lines.map((find) => {
+      const line = find() as Element;
+      for (const move of line.getAnimations({ subtree: true })) move.finish();
+      return look(line);
+    });
     const seen: Record<string, string[]> = {};
     while (Object.keys(seen).length < ids.length) {
       for (const id of ids) {
@@ -119,18 +127,23 @@ for (const width of [360, 1440]) test(`AC-28 the strike looks and moves the same
       }
       await new Promise(requestAnimationFrame);
     }
-    return ids.map((id) => seen[id] ?? []);
+    return { frozen, struck: ids.map((id) => seen[id] ?? []) };
   }, judgeIds);
-  const [first = [], ...others] = strikesSeen;
+  const [first = [], ...others] = struck;
+  const [ice = [], otherIce = []] = frozen;
   expect(first.length).toBeGreaterThan(10_000);
   expect(first.join()).toContain('hammer-falls');
   // Columns differ by a fraction of a pixel, so numbers may too.
   const number = /-?\d+(?:\.\d+)?(?:e-\d+)?/g;
   const same = (x: string, y = '') => x === y || (x.replace(number, '#') === y.replace(number, '#')
     && [...x.matchAll(number)].every(([n], i) => Math.abs(Number(n) - Number([...y.matchAll(number)][i]?.[0])) < 0.2));
+  const differences = (one: string[], other: string[]) => one.flatMap((line, i) => (same(line, other[i]) ? [] : [`${line} | ${other[i]}`])).slice(0, 8);
+  expect(ice.length).toBeGreaterThan(5000);
+  expect(otherIce.length).toBe(ice.length);
+  expect(differences(ice, otherIce)).toEqual([]);
   for (const other of others) {
     expect(other.length).toBe(first.length);
-    expect(first.flatMap((line, i) => (same(line, other[i]) ? [] : [`${line} | ${other[i]}`])).slice(0, 8)).toEqual([]);
+    expect(differences(first, other)).toEqual([]);
   }
 });
 
