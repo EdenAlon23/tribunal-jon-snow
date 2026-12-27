@@ -1,6 +1,6 @@
 # Tribunal specification
 
-Version 6, 23 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
+Version 9, 27 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
 
 The charge sheet, [case/TRB-JS-001/charge-sheet.json](../case/TRB-JS-001/charge-sheet.json), is the specification of the *case*: what is agreed, what is open, what counts as evidence and which verdicts exist. This file is the specification of the *system* that tries it.
 

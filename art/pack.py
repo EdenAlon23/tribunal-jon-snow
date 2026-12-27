@@ -10,7 +10,7 @@ def grade(im, lo, gamma, sat):
 save(grade(Image.open(f'{src}/court.png'), .035, 1.28, 1.08), 'court.webp', 88)
 save(grade(Image.open(f'{src}/gate.png'), 0, .92, .86), 'gate.webp', 86)
 for m in 'abc': save(grade(Image.open(f'{src}/hall-{m}.png'), 0, 1.0, .92), f'wall-{m}.webp', 86)
-# three fires in one file: 48 frames in a row
+# the fire: 48 frames in a row
 save(Image.open(f'{src}/flame.png'), 'flame.webp', 72)
 # the hammer: 20 frames in a row; the soft shadow fades before the edge of its frame
 W, H, N = 400, 300, 20; x, y = np.meshgrid(np.arange(W), np.arange(H))
