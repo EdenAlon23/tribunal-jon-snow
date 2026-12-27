@@ -7,7 +7,8 @@ def save(im, name, q): im.save(f'{out}/{name}', quality=q, method=6); print(name
 def grade(im, lo, gamma, sat):
     a = np.asarray(im.convert('RGB')).astype(float)/255; a = np.clip((a-lo)/(1-lo), 0, 1)**gamma
     g = a.mean(-1, keepdims=True); return Image.fromarray((np.clip(g+(a-g)*sat, 0, 1)*255).astype('uint8'))
-save(grade(Image.open(f'{src}/court.png'), .03, 1.12, 1.1), 'court.webp', 88)
+save(grade(Image.open(f'{src}/court.png'), .035, 1.28, 1.08), 'court.webp', 88)
+save(grade(Image.open(f'{src}/gate.png'), 0, .92, .86), 'gate.webp', 86)
 for m in 'abc': save(grade(Image.open(f'{src}/hall-{m}.png'), 0, 1.0, .92), f'wall-{m}.webp', 86)
 # three fires in one file: 48 frames in a row
 save(Image.open(f'{src}/flame.png'), 'flame.webp', 72)
