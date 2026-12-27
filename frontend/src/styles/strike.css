@@ -6,130 +6,127 @@
 .strike { display: none; }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .under-hammer, .beside-ice { --hit: 560ms; }
+  .under-hammer, .beside-fold { --hit: 560ms; }
   .verdict.under-hammer { --above: 9px; --below: 9px; position: relative; border-color: transparent; }
-  /* The lines of the two verdicts differ in thickness. The ice over them must not. */
+  /* The lines of the two verdicts differ in thickness. The strip over them must not. */
   .verdict.one-line.under-hammer { --above: 7.5px; --below: 6px; }
   .under-hammer .verdict-words { opacity: 0; }
 
+  /* The same words twice more, glowing and charred, exactly over the ink. They only fade, so nothing is painted again. */
+  .under-hammer::before, .under-hammer::after { content: attr(data-words) / ''; position: absolute; inset: 0; padding: inherit; opacity: 0; }
+  .under-hammer::before { z-index: 2; color: #ffd08a; text-shadow: 0 0 1px #c8400a, 0 0 2px #d8480f, 0 0 4px #e85a14, 0 0 16px #f07028; }
+  .under-hammer::after { z-index: 1; color: #8a2f0c; text-shadow: 0 0 2px #b8440f88, 0 0 10px #e0601a66; }
+
   /* The judge's own words tell the verdict too. They keep their place and come out with the strike. */
-  .verdict-reason.beside-ice, .beside-ice > :not(.judge-name) {
+  .verdict-reason.beside-fold, .beside-fold > :not(.judge-name) {
     opacity: 0;
   }
-  .verdict-reason.beside-ice.falling, .beside-ice.falling > :not(.judge-name) { animation: words-come 500ms calc(var(--hit) + 150ms) ease-out forwards; }
+  .verdict-reason.beside-fold.falling, .beside-fold.falling > :not(.judge-name) { animation: words-come 500ms calc(var(--hit) + 150ms) ease-out forwards; }
 
   /* Clipped a little beyond the column, so that nothing thrown sideways can make the page scroll sideways. */
   .strike { --left: 48px; --right: 48px; display: block; position: absolute; z-index: 3; inset: calc(-1 * var(--above)) calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left)); overflow-x: clip; pointer-events: none; }
   .strike-stage { position: absolute; inset: 0 var(--right) 0 var(--left); }
-  .strike-stage > * { position: absolute; display: block; }
-  .strike svg { overflow: visible; }
+  .strike-stage :is(i, span, svg) { position: absolute; display: block; }
 
-  /* Frozen in: the two edges of the place, the same whatever will stand between them. */
-  .strike-bars { inset: 1px 0; border-block: 6px solid var(--soot); opacity: 0.28; animation: frost-forms 260ms ease-out; }
-  .strike-frost { inset: 0; width: 100%; height: 100%; animation: frost-forms 260ms ease-out; }
-  .shard { transform-box: fill-box; transform-origin: center; }
-  .rime { fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; opacity: 0.9; }
-  .cracks { fill: none; stroke: var(--soot); stroke-width: 1.3; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
-  .strike-heat { inset: 4% -4%; opacity: 0; background: radial-gradient(closest-side, #f0702899, #f0702833 55%, transparent); }
+  /* A strip of older vellum, folded shut over the place. Both parts end where the hammer will land, at 44%.
+     The second is the first in a mirror, so the skin runs on where they meet. */
+  .folded { inset: -2px 0 -3px; animation: fold-appears 260ms ease-out; }
+  .fold-shadow { inset: 4px 4px 3px; box-shadow: 0 1px 2px rgba(40, 22, 8, 0.7), 0 5px 9px rgba(40, 22, 8, 0.5), 0 12px 20px -4px rgba(40, 22, 8, 0.4); }
+  .burn { inset: 0 auto 0 0; width: 44%; }
+  .burn.after { left: 44%; width: 56%; transform: scaleX(-1); }
+  .burn-window, .burn-front { inset: 0 -14px 0 0; }
+  .burn-still { inset: 0; }
+  /* Both parts hold the whole strip and show their own end of it, so there is no seam where they meet.
+     Vellum laid over itself in "multiply" comes out older, darker and more uneven. */
+  .fold {
+    --skin: url('../art/vellum.webp');
+    inset: 0 auto 0 0;
+    width: calc((100% - 14px) / 0.44);
+    background: linear-gradient(transparent 60%, rgba(30, 14, 3, 0.3) 92%, rgba(20, 9, 2, 0.7)), linear-gradient(90deg, rgba(30, 14, 3, 0.5), transparent 7px calc(100% - 7px), rgba(30, 14, 3, 0.5)), var(--skin) 0 0 / 260px, var(--skin) 90px 60px / 410px, var(--skin) 30px 10px / 170px, var(--skin) 0 0 / 260px, var(--skin) 90px 60px / 410px;
+    background-blend-mode: normal, normal, multiply, multiply, multiply, multiply, normal;
+    clip-path: polygon(0% 0.6px, 4% 0.9px, 8% 1.2px, 12% 1.1px, 17% 0.6px, 21% 1.2px, 25% 1.7px, 29% 1.7px, 33% 1.7px, 38% 1.3px, 42% 0.4px, 46% 0.1px, 50% 0.3px, 54% 0.0px, 58% 0.5px, 62% 0.0px, 67% 0.0px, 71% 0.0px, 75% 0.9px, 79% 1.3px, 83% 2.0px, 88% 2.2px, 92% 1.4px, 96% 1.1px, 100% 1.1px, calc(100% - 1.7px) 11%, calc(100% - 1.3px) 22%, calc(100% - 0.2px) 33%, calc(100% - 1.2px) 44%, calc(100% - 0.0px) 56%, calc(100% - 1.4px) 67%, calc(100% - 1.2px) 78%, calc(100% - 1.4px) 89%, 100% calc(100% - 2.4px), 96% calc(100% - 2.6px), 92% calc(100% - 1.9px), 88% calc(100% - 2.1px), 83% calc(100% - 2.2px), 79% calc(100% - 2.4px), 75% calc(100% - 2.6px), 71% calc(100% - 2.6px), 67% calc(100% - 1.9px), 62% calc(100% - 2.5px), 58% calc(100% - 1.9px), 54% calc(100% - 1.9px), 50% calc(100% - 2.6px), 46% calc(100% - 2.6px), 42% calc(100% - 2.6px), 38% calc(100% - 2.2px), 33% calc(100% - 1.7px), 29% calc(100% - 1.0px), 25% calc(100% - 0.2px), 21% calc(100% - 0.7px), 17% calc(100% - 0.2px), 12% calc(100% - 0.7px), 8% calc(100% - 0.0px), 4% calc(100% - 0.7px), 0% calc(100% - 1.3px), 2.1px 89%, 3.0px 78%, 2.4px 67%, 2.2px 56%, 2.3px 44%, 2.3px 33%, 0.7px 22%, 0.0px 11%);
+  }
+  .after .fold { width: calc((100% - 14px) / 0.56); transform: scaleX(-1); }
+  /* The part that is folded down over it: a round back above, a free edge below that throws a shadow. */
+  .fold-cast { inset: 0 0 30%; filter: drop-shadow(0 1px 0.5px rgba(26, 11, 2, 0.75)) drop-shadow(0 4px 4px rgba(26, 11, 2, 0.5)); }
+  .fold-flap {
+    inset: 0;
+    background: linear-gradient(rgba(30, 14, 3, 0.55), rgba(255, 236, 200, 0.3) 9%, rgba(255, 236, 200, 0.06) 26%, rgba(38, 18, 4, 0.14) 74%, transparent 94%, rgba(255, 236, 200, 0.4)), linear-gradient(90deg, rgba(30, 14, 3, 0.4), transparent 9px calc(100% - 9px), rgba(30, 14, 3, 0.4)), linear-gradient(97deg, transparent 18%, rgba(60, 32, 8, 0.12) 21%, rgba(255, 236, 200, 0.12) 23%, transparent 30% 63%, rgba(60, 32, 8, 0.1) 66%, rgba(255, 236, 200, 0.1) 67.5%, transparent 74%), var(--skin) 40px 120px / 230px, var(--skin) 0 30px / 150px, var(--skin) 40px 120px / 390px;
+    background-blend-mode: normal, normal, normal, multiply, multiply, normal;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4.4px), 97% calc(100% - 3.6px), 93% calc(100% - 2.7px), 90% calc(100% - 4.0px), 87% calc(100% - 5.0px), 83% calc(100% - 3.8px), 80% calc(100% - 4.6px), 77% calc(100% - 5.0px), 73% calc(100% - 5.0px), 70% calc(100% - 5.0px), 67% calc(100% - 5.0px), 63% calc(100% - 5.0px), 60% calc(100% - 4.7px), 57% calc(100% - 5.0px), 53% calc(100% - 3.7px), 50% calc(100% - 2.5px), 47% calc(100% - 1.9px), 43% calc(100% - 1.4px), 40% calc(100% - 1.8px), 37% calc(100% - 0.9px), 33% calc(100% - 0.0px), 30% calc(100% - 0.0px), 27% calc(100% - 1.2px), 23% calc(100% - 1.7px), 20% calc(100% - 1.5px), 17% calc(100% - 1.9px), 13% calc(100% - 0.6px), 10% calc(100% - 1.1px), 7% calc(100% - 2.1px), 3% calc(100% - 3.0px), 0% calc(100% - 2.7px));
+  }
 
-  .strike-debris { left: 44%; top: 0; width: 220px; height: 160px; margin: -120px 0 0 -110px; }
-  .ember, .fleck, .spark { opacity: 0; }
-  .ember path { fill: #d8480f; }
-  .ember path + path { fill: #ffb45c; }
-  .ember circle { fill: #f07028; opacity: 0.22; }
-  .fleck { fill: var(--slate); }
-  .fleck:nth-of-type(3n) { fill: var(--stone); }
-  .fleck:nth-of-type(3n + 1) { fill: var(--soot); }
-  .spark { stroke: #f08a35; stroke-width: 2; stroke-linecap: round; }
+  .burn-front { opacity: 0; }
+  .burn-front svg { right: 0; width: 20px; height: 100%; overflow: visible; }
+  .burn-front path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .burn-char { stroke: #2e1505; stroke-width: 4.5; transform: translateX(-1.6px); }
+  .burn-ember { stroke: #ee5a0c; stroke-width: 1.8; }
+  .burn-white { stroke: #ffd48a; stroke-width: 0.9; transform: translateX(0.6px); }
+  .strike-heat { inset: 3% 2%; opacity: 0; background: radial-gradient(closest-side at 44% 40%, rgba(240, 112, 40, 0.5), rgba(240, 112, 40, 0.16) 55%, transparent); }
 
-  /* The grip is the pivot, and the lower face of the head lands on the edge at 44%. */
+  .strike-debris { left: 44%; top: 6px; }
+  .ember { left: calc(var(--size) / -2); top: 0; width: var(--size); height: var(--size); border-radius: 50%; background: #e8590e; box-shadow: 0 0 4px 1px rgba(236, 104, 24, 0.6); opacity: 0; }
+  .smoke { left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size); background: radial-gradient(closest-side, rgba(70, 52, 38, 0.34), rgba(70, 52, 38, 0.12) 55%, transparent); opacity: 0; }
+
+  /* hammer.webp: 20 frames of 400 by 300. The block stands at 31% across, on the upper edge of the strip. The raised
+     head leaves the frame above, so it fades there. */
   .strike-hammer {
-    --long: min(236px, 60% + 44px);
-    left: calc(44% - var(--long) * 0.16);
-    bottom: calc(100% - 2px);
+    --long: min(248px, round(down, 60% + 56px, 1px));
+    left: calc(44% - var(--long) * 0.3125);
+    bottom: calc(100% - var(--long) * 0.17);
     width: var(--long);
-    aspect-ratio: 300 / 132;
-    transform-origin: 96% 50%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 17%);
     opacity: 0;
   }
+  .strike-hammer::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 2000%; background: url('../art/hammer.webp') 0 0 / 100% 100%; }
 
   /* The judges are stacked here, so a smaller hammer leaves more of the verdict above it free.
      In the tour the road runs close by on the left. */
-  @media (max-width: 760px) { .verdict.one-line.under-hammer { --below: 7.5px; } .strike { --left: 8px; --right: 30px; } .strike-hammer { --long: 200px; } }
+  @media (max-width: 760px) { .verdict.one-line.under-hammer { --below: 7.5px; } .strike { --left: 8px; --right: 30px; } .strike-hammer { --long: 172px; } }
 
   .under-hammer:has([data-strike='falling']) {
-    animation: bar-appears 1ms var(--hit) forwards, bar-jolts 260ms var(--hit) linear;
-    & .verdict-words { animation: iron-cools 1100ms var(--hit) linear forwards; }
+    animation: bar-appears 1ms var(--hit) forwards;
+    & .verdict-words { animation: words-come 620ms calc(var(--hit) + 480ms) ease-in-out forwards; }
+    &::before { animation: words-glow 620ms var(--hit) linear; }
+    &::after { animation: words-smoulder 1100ms var(--hit) linear; }
   }
   [data-strike='falling'] {
-    & .strike-hammer { animation: hammer-falls 1160ms linear both; }
-    & .strike-bars, & .rime { animation: gone 1ms var(--hit) forwards; }
-    & .cracks { animation: cracks-run 200ms calc(var(--hit) - 10ms) ease-out both; }
-    & .shard { animation: shard-flies 500ms calc(var(--hit) + 40ms + var(--late)) both; }
+    & .strike-hammer { animation: hammer-comes 1180ms linear both; }
+    /* Thirty frames a second. The head meets the block in the eleventh, at --hit. */
+    & .strike-hammer::before { animation: hammer-falls 633.4ms calc(var(--hit) - 333.4ms) steps(19) both; }
+    & .fold-shadow { animation: gone 240ms var(--hit) ease-out forwards; }
+    & .burn { animation: gone 60ms calc(var(--hit) + 410ms) linear forwards; }
+    & .burn-window { animation: burns-away 460ms var(--hit) cubic-bezier(0.2, 0.5, 0.5, 1) forwards; }
+    & .burn-still { animation: stays-put 460ms var(--hit) cubic-bezier(0.2, 0.5, 0.5, 1) forwards; }
+    & .burn-front { animation: ember-runs 460ms var(--hit) cubic-bezier(0.2, 0.5, 0.5, 1) forwards; }
     & .strike-heat { animation: heat-fades 900ms var(--hit) ease-out forwards; }
-    & .spark { animation: spark-shoots 200ms var(--hit) ease-out; }
-    & .fleck { animation: thrown 760ms calc(var(--hit) + var(--late)); }
-    & .ember { animation: thrown 980ms calc(var(--hit) + var(--late)); }
+    & .smoke { animation: smoke-rises 1040ms calc(var(--hit) + var(--late)) ease-out; }
+    & .ember { animation: thrown 900ms calc(var(--hit) + var(--late)); }
   }
 }
 
-@keyframes frost-forms { from { opacity: 0; } }
-@keyframes words-come { to { opacity: 1; } }
+@keyframes fold-appears { from { opacity: 0; } }
 @keyframes gone { to { opacity: 0; } }
-@keyframes bar-appears { to { border-color: var(--soot); } }
+@keyframes words-come { to { opacity: 1; } }
+@keyframes bar-appears { to { border-color: var(--ink); } }
 
-@keyframes bar-jolts {
-  0% { transform: none; }
-  16% { transform: translateY(5px); }
-  46% { transform: translateY(-2px); }
-  74% { transform: translateY(1px); }
-}
+@keyframes hammer-comes { 0% { opacity: 0; } 15%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes hammer-falls { to { transform: translateX(-95%); } }
 
-/* Lift, hold, fall, spring back, lie still, leave. Lands at 48.28% of 1160 ms. */
-@keyframes hammer-falls {
-  0% { opacity: 0; transform: rotate(36deg); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
-  14% { opacity: 1; }
-  35% { opacity: 1; transform: rotate(66deg); animation-timing-function: ease-in-out; }
-  39% { opacity: 1; transform: rotate(67deg); animation-timing-function: cubic-bezier(0.7, 0, 0.95, 0.7); }
-  48.28% { opacity: 1; transform: rotate(0deg); }
-  51% { opacity: 1; transform: rotate(0deg); animation-timing-function: cubic-bezier(0.15, 0.6, 0.5, 1); }
-  60% { transform: rotate(9deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  68% { transform: rotate(0deg); }
-  82% { opacity: 1; transform: rotate(0deg); animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: rotate(20deg); }
-}
+/* The window over the strip slides off while the strip itself stays, so the strip is eaten away from the blow outwards. */
+@keyframes burns-away { to { transform: translateX(-100%); } }
+@keyframes stays-put { to { transform: translateX(100%); } }
+@keyframes ember-runs { 0% { opacity: 1; transform: none; } 45% { opacity: 1; } 100% { opacity: 0; transform: translateX(-100%); } }
 
-@keyframes cracks-run {
-  0% { opacity: 1; stroke-dashoffset: 1; }
-  60% { opacity: 1; stroke-dashoffset: 0; }
-  100% { opacity: 0; stroke-dashoffset: 0; }
-}
-
-@keyframes shard-flies {
-  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.1, 0.7, 0.6, 1); }
-  30% { opacity: 1; transform: translate(calc(var(--x) * 0.6), var(--y)) rotate(calc(var(--turn) * 0.35)); animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.75); }
-  100% { opacity: 0; transform: translate(var(--x), 84px) rotate(var(--turn)) scale(0.7); }
-}
-
+@keyframes words-glow { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes words-smoulder { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes heat-fades { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-
-@keyframes spark-shoots {
-  0% { opacity: 1; transform: rotate(var(--turn)) scale(0.3); }
-  100% { opacity: 0; transform: rotate(var(--turn)) translateX(40px) scale(1); }
-}
-
+@keyframes smoke-rises { 0% { opacity: 0; transform: scale(0.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.5); } }
 @keyframes thrown {
   0% { opacity: 0; transform: none; animation-timing-function: cubic-bezier(0.1, 0.8, 0.5, 1); }
   4% { opacity: 1; }
-  55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(120deg); animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 26px)) rotate(200deg) scale(0.4); }
-}
-
-/* White-hot, then orange, then dull red, then the soot it has at rest. */
-@keyframes iron-cools {
-  0% { opacity: 1; color: #ffe2ad; text-shadow: 0 0 1px #e4571b, 0 0 3px #e4571b, 0 0 16px #f07028; }
-  14% { opacity: 1; color: #ffb45c; text-shadow: 0 0 1px #d8480f, 0 0 3px #d8480f, 0 0 18px #f07028; }
-  38% { opacity: 1; color: #d2470f; text-shadow: 0 0 1px #c43f0c, 0 0 5px #f0702888, 0 0 18px #f0702888; }
-  66% { opacity: 1; color: #7e2f17; text-shadow: 0 0 1px #7e2f1700, 0 0 6px #f0702833, 0 0 18px #f0702833; }
-  100% { opacity: 1; color: var(--soot); text-shadow: 0 0 1px #7e2f1700, 0 0 6px #f0702800, 0 0 18px #f0702800; }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 26px)) scale(0.4); }
 }

@@ -31,7 +31,7 @@ export interface Strikes {
 }
 
 /** For words that would give a verdict away: they come out with its strike. strike.css says how. */
-export const besideIce = (phase: StrikePhase | undefined) => (phase ? ` beside-ice ${phase}` : '');
+export const besideFold = (phase: StrikePhase | undefined) => (phase ? ` beside-fold ${phase}` : '');
 
 const atRest: Strikes = { phaseOf: () => undefined, show: () => undefined };
 
@@ -60,7 +60,7 @@ export function Verdicts({ slots, agents, status, working = [], withPrinciple = 
             <p className="verdict no-verdict">{slot.state === 'not-recorded' ? 'No verdict was recorded' : 'No verdict yet'}</p>
           )}
           {withPrinciple && slot.ruling && (
-            <p className={`verdict-reason${besideIce(phaseOf(slot.agentId))}`} data-principle-of={slot.agentId}>{slot.ruling.mainPrinciple}</p>
+            <p className={`verdict-reason${besideFold(phaseOf(slot.agentId))}`} data-principle-of={slot.agentId}>{slot.ruling.mainPrinciple}</p>
           )}
           {!slot.ruling && (known || slot.reason) && <p className="verdict-reason">{slot.reason ?? waitingText(status, working.includes(slot.agentId))}</p>}
         </li>
@@ -74,7 +74,7 @@ function VerdictLine({ verdict, phase, judge, onEnd }: { verdict: Verdict; phase
   const end = useCallback(() => onEnd([judge]), [onEnd, judge]);
   const { form, text } = words[verdict];
   return (
-    <p className={`verdict ${form}${phase ? ' under-hammer' : ''}`}>
+    <p className={`verdict ${form}${phase ? ' under-hammer' : ''}`} data-words={phase && text}>
       <span className="verdict-words">{text}</span>
       {phase && <Strike phase={phase} onEnd={end} />}
     </p>

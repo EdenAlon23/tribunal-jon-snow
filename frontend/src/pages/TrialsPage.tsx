@@ -34,7 +34,7 @@ export function TrialsPage() {
     <div className="page">
       <title>Trials. Tribunal</title>
       <h1>Trials</h1>
-      <p className="lead">Every run of the case, with the models that took part. Open one to see its three verdicts.</p>
+      <p className="lead opening">Every run of the case, with the models that took part. Open one to see its three verdicts.</p>
       {recorded.state === 'loading' && <Loading>Fetching the recorded trials…</Loading>}
       {recorded.state === 'failed' && <p className="notice" role="alert">The recorded trials did not load. Check your connection and open the page again.</p>}
       {recorded.state === 'ready' && trials.length === 0 && <p className="notice">No trial has been recorded yet.</p>}

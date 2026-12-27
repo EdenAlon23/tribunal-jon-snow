@@ -64,6 +64,8 @@ for (const width of [360, 768, 1440]) {
     for (const reducedMotion of ['reduce', 'no-preference'] as const) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion });
       const page = await context.newPage();
+      // The light of the hall is AC-29. Stopped, it is the picture that reduced motion shows, so it can be compared too.
+      await page.addInitScript(() => localStorage.setItem('tribunal.firelight', 'stopped'));
       await record(page, mixed);
       await page.goto(trialPage);
       await page.waitForLoadState('networkidle');
@@ -76,7 +78,7 @@ for (const width of [360, 768, 1440]) {
         await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
       }
       boxes.push(await measure());
-      shots.push(await page.screenshot());
+      shots.push(await page.screenshot({ style: '.firelight { visibility: hidden }' }));
       const { violations } = await new AxeBuilder({ page }).include('.verdicts').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(violations.map((v) => v.id)).toEqual([]);
       await context.close();
@@ -86,25 +88,25 @@ for (const width of [360, 768, 1440]) {
   });
 }
 
-for (const width of [360, 1440]) test(`AC-28 the ice and the strike look and move the same for either verdict and every judge at ${width} px`, async ({ page }) => {
+for (const width of [360, 1440]) test(`AC-28 the fold and the strike look and move the same for either verdict and every judge at ${width} px`, async ({ page }) => {
   await record(page, mixed);
   await page.setViewportSize({ width, height: 900 });
   await page.goto(trialPage);
-  const { frozen, struck } = await page.evaluate(async (ids) => {
+  const { folded, struck } = await page.evaluate(async (ids) => {
     // The lines differ in thickness, so the outermost box starts a little higher or lower to end up in the same place.
     const offset = /^(top|bottom|inset-block-start|inset-block-end|--above|--below)$/;
-    const every = (e: Element) => { const s = getComputedStyle(e); return [...s].filter((name) => !name.startsWith('--') && !(e.matches('.strike') && offset.test(name))).map((name) => `${name}: ${s.getPropertyValue(name)}`); };
+    const every = (e: Element, part?: string) => { const s = getComputedStyle(e, part); return [...s].filter((name) => !name.startsWith('--') && !(e.matches('.strike') && offset.test(name))).map((name) => `${name}: ${s.getPropertyValue(name)}`); };
     // The lines and the words are what the verdict is, so there only what the strike does to them is compared.
     const touched = ['color', 'opacity', 'text-shadow', 'transform', 'translate', 'rotate', 'scale', 'filter', 'font-size', 'border-top-color', 'animation'];
-    const some = (e: Element) => { const s = getComputedStyle(e); return touched.map((name) => `${name}: ${s.getPropertyValue(name)}`); };
+    const some = (e: Element, part?: string) => { const s = getComputedStyle(e, part); return touched.map((name) => `${name}: ${s.getPropertyValue(name)}`); };
     const look = (line: Element) => [
-      ...some(line), ...some(line.querySelector('.verdict-words') as Element),
-      ...[...line.querySelectorAll('.strike, .strike *')].flatMap((e) => [`<${e.tagName} ${e.getAttribute('class')} ${e.getAttribute('d')}>`, ...every(e), ...['::before', '::after'].map((part) => getComputedStyle(e, part).content)]),
+      ...some(line), ...some(line, '::before'), ...some(line, '::after'), ...some(line.querySelector('.verdict-words') as Element),
+      ...[...line.querySelectorAll('.strike, .strike *')].flatMap((e) => [`<${e.tagName} ${e.getAttribute('class')} ${e.getAttribute('d')}>`, ...every(e), ...['::before', '::after'].flatMap((part) => (getComputedStyle(e, part).content === 'none' ? ['none'] : every(e, part)))]),
     ].map((text) => text.replace(/_r_\w+?_/g, 'ID'));
-    // While the first is struck, the other two still lie under ice, and their verdicts differ.
+    // While the first is struck, the other two still lie under the fold, and their verdicts differ.
     const lines = ids.slice(1).map((id) => () => document.querySelector(`[data-verdict-of="${id}"] .verdict:has([data-strike=waiting])`));
     while (!lines.every((line) => line())) await new Promise(requestAnimationFrame);
-    const frozen = lines.map((find) => {
+    const folded = lines.map((find) => {
       const line = find() as Element;
       for (const move of line.getAnimations({ subtree: true })) move.finish();
       return look(line);
@@ -114,10 +116,10 @@ for (const width of [360, 1440]) test(`AC-28 the ice and the strike look and mov
       for (const id of ids) {
         const line = document.querySelector(`[data-verdict-of="${id}"] .verdict:has([data-strike=falling])`);
         if (!line || seen[id]) continue;
-        // The frost formed long ago for a judge who waited, and just now for the first one.
+        // The fold came long ago for a judge who waited, and just now for the first one.
         const running = line.getAnimations({ subtree: true }) as CSSAnimation[];
-        for (const move of running) if (move.animationName === 'frost-forms') move.finish();
-        const moves = running.filter((move) => move.animationName !== 'frost-forms');
+        for (const move of running) if (move.animationName === 'fold-appears') move.finish();
+        const moves = running.filter((move) => move.animationName !== 'fold-appears');
         seen[id] = moves.map((a) => JSON.stringify([a.animationName, a.effect?.getTiming(), (a.effect as KeyframeEffect).getKeyframes()]));
         for (const at of [100, 640]) {
           for (const move of moves) { move.pause(); move.currentTime = at; }
@@ -127,20 +129,20 @@ for (const width of [360, 1440]) test(`AC-28 the ice and the strike look and mov
       }
       await new Promise(requestAnimationFrame);
     }
-    return { frozen, struck: ids.map((id) => seen[id] ?? []) };
+    return { folded, struck: ids.map((id) => seen[id] ?? []) };
   }, judgeIds);
   const [first = [], ...others] = struck;
-  const [ice = [], otherIce = []] = frozen;
+  const [fold = [], otherFold = []] = folded;
   expect(first.length).toBeGreaterThan(10_000);
   expect(first.join()).toContain('hammer-falls');
-  // Columns differ by a fraction of a pixel, so numbers may too.
+  // Columns differ by a fraction of a pixel, so lengths may too. Nothing else may.
   const number = /-?\d+(?:\.\d+)?(?:e-\d+)?/g;
-  const same = (x: string, y = '') => x === y || (x.replace(number, '#') === y.replace(number, '#')
+  const same = (x: string, y = '') => x === y || (/px|matrix/.test(x) && x.replace(number, '#') === y.replace(number, '#')
     && [...x.matchAll(number)].every(([n], i) => Math.abs(Number(n) - Number([...y.matchAll(number)][i]?.[0])) < 0.2));
   const differences = (one: string[], other: string[]) => one.flatMap((line, i) => (same(line, other[i]) ? [] : [`${line} | ${other[i]}`])).slice(0, 8);
-  expect(ice.length).toBeGreaterThan(5000);
-  expect(otherIce.length).toBe(ice.length);
-  expect(differences(ice, otherIce)).toEqual([]);
+  expect(fold.length).toBeGreaterThan(5000);
+  expect(otherFold.length).toBe(fold.length);
+  expect(differences(fold, otherFold)).toEqual([]);
   for (const other of others) {
     expect(other.length).toBe(first.length);
     expect(differences(first, other)).toEqual([]);
@@ -349,7 +351,7 @@ const setHidden = (page: Page, hidden: boolean) => page.evaluate((to) => {
 }, hidden);
 
 for (const path of [trialPage, '/tour/the-hall']) {
-  test(`AC-28 nothing beside the ice on ${path.split('/')[1]} gives a verdict away, and it keeps its place`, async ({ page }) => {
+  test(`AC-28 nothing beside the fold on ${path.split('/')[1]} gives a verdict away, and it keeps its place`, async ({ page }) => {
     await keepLog(page);
     await record(page, tellTale);
     await page.goto(path);
@@ -396,14 +398,14 @@ for (const [name, go] of waysToReasons) {
 }
 
 for (const path of [trialPage, '/tour/the-hall']) {
-  test(`AC-28 on paper there is no ice on ${path.split('/')[1]}, only the words`, async ({ page }) => {
+  test(`AC-28 on paper there is no fold on ${path.split('/')[1]}, only the words`, async ({ page }) => {
     await hideable(page, true);
     await record(page, tellTale);
     await page.goto(path);
     await expect(strikes(page)).toHaveCount(3);
     await page.emulateMedia({ media: 'print' });
     expect((await seenWords(page, tellTale)).every((judge) => judge.seen > 0)).toBe(true);
-    expect(await page.locator('.verdict').evaluateAll((all) => all.map((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e.querySelector('.verdict-words') as Element).opacity, getComputedStyle(e.querySelector('.strike') as Element).display].join()))).toEqual(Array(3).fill('rgb(35, 40, 45),1,none'));
+    expect(await page.locator('.verdict').evaluateAll((all) => all.map((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e.querySelector('.verdict-words') as Element).opacity, getComputedStyle(e.querySelector('.strike') as Element).display].join()))).toEqual(Array(3).fill('rgb(43, 28, 16),1,none'));
   });
 }
 

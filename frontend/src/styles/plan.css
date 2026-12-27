@@ -4,24 +4,28 @@
 .strand.prosecution { stroke: var(--prosecution); stroke-dasharray: 9 4; }
 
 .floor-plan { display: block; width: 100%; height: auto; overflow: visible; }
-.plan-outer { fill: none; stroke: var(--soot); stroke-width: 11; }
-.plan-rubble { fill: var(--soot); }
-.plan-tower { fill: var(--floor); stroke: var(--soot); stroke-width: 10; }
-.plan-walls path { fill: none; stroke: var(--soot); stroke-width: 7; stroke-linecap: square; }
-.plan-walls path.thick { stroke-width: 12; }
-.plan-floor { fill: var(--floor); }
+/* Every wall is drawn three times: a dark line, a lighter one inside it, and the hatching of the stone. */
+.plan-line { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: square; }
+.plan-line.inner { stroke: var(--vellum); stroke-width: 6; }
+.plan-line.stone { stroke-width: 6; }
+.thick .plan-line { stroke-width: 13; }
+.thick .plan-line.inner, .thick .plan-line.stone { stroke-width: 10; }
+.plan-hatch { stroke: var(--ink); stroke-width: 1.5; }
+.plan-rubble { fill: var(--ink); }
+.plan-tower { fill: var(--floor); }
+.plan-floor { fill: var(--floor); fill-opacity: 0.75; }
 .plan-floor.open { fill: transparent; }
 .plan-walls, .floor-plan .strand, .plan-road, .plan-road-edge, .plan-ruling, .plan-end { pointer-events: none; }
-.plan-name { font: 600 28px var(--display); fill: var(--soot); }
-.plan-note { font: 400 21px var(--text); fill: var(--slate); }
+.plan-name { font: 600 28px var(--display); fill: var(--ink); }
+.plan-note { font: 400 21px var(--text); fill: var(--faded); }
 .floor-plan .strand { stroke-width: 3; }
-.plan-road-edge { fill: none; stroke: var(--sky); stroke-width: 12; }
-.plan-road { fill: none; stroke: var(--soot); stroke-width: 6; }
-.plan-ruling { fill: none; stroke: var(--soot); stroke-width: 2.5; }
-.plan-end { fill: var(--soot); }
+.plan-road-edge { fill: none; stroke: var(--vellum); stroke-width: 12; }
+.plan-road { fill: none; stroke: var(--ink); stroke-width: 4; }
+.plan-ruling { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.plan-end { fill: var(--ink); }
 
 .floor-plan a { outline: none; }
-.floor-plan a:hover .plan-floor { fill: var(--ash); }
+.floor-plan a:hover .plan-floor { fill: #cdb98f; }
 .floor-plan a:focus-visible .plan-floor { fill: var(--floor); stroke: var(--defense); stroke-width: 16; }
-.floor-plan a:hover .plan-note { fill: var(--soot); }
-.floor-plan .working .plan-note { fill: var(--soot); font-weight: 700; }
+.floor-plan a:hover .plan-note { fill: var(--ink); }
+.floor-plan .working .plan-note { fill: var(--ink); font-weight: 700; }

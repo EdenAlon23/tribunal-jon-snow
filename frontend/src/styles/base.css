@@ -1,28 +1,32 @@
 :root {
-  --sky: #eef1f3;
-  --floor: #fbfcfc;
-  --ash: #cdd3d7;
-  --stone: #7c868d; /* lines only: too light for text */
-  --slate: #566067; /* stone, darkened until quiet text passes 4.5:1 on the sky */
-  --soot: #23282d;
-  --defense: #2f5673;
-  --prosecution: #7b2433;
+  --night: #100d0c; /* the hall, where no picture reaches */
+  --candle: #f2e2c0; /* letters on stone */
+  --brass: #c9a15c;
+  --vellum: #e0d4bb; /* the middle tone of vellum.webp */
+  --floor: #e8dec8; /* vellum scraped thinner, inside a room of the plan */
+  --shade: #b9a582; /* vellum in shadow; lines and washes only */
+  --sepia: #7d684a; /* lines only: too light for text */
+  --faded: #57432d; /* quiet text: old ink that still passes 4.5:1 on the darkest spot */
+  --ink: #2b1c10; /* iron gall */
+  --defense: #1d4668; /* azurite */
+  --prosecution: #842016; /* madder */
+  --ochre: #6d400a;
 
   --display: 'Grenze Gotisch', 'Alegreya Sans', serif;
   --text: 'Alegreya Sans', 'Segoe UI', sans-serif;
 
-  --edge: clamp(14px, 4vw, 40px);
+  --edge: clamp(14px, 4vw, 56px);
   --wall: 10px;
+  --masonry: repeating-linear-gradient(118deg, var(--ink) 0 1px, transparent 1px 4.5px);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { background: var(--sky); color: var(--soot); -webkit-text-size-adjust: 100%; }
+html { background: var(--night); color: var(--ink); -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
   font: 400 1.1875rem/1.5 var(--text);
-  background: url('./ash.svg') 0 0 / 640px;
   overflow-wrap: anywhere; /* unlike break-word, this also lets grid and table columns shrink */
 }
 
@@ -48,14 +52,14 @@ button, input, select { font: inherit; color: inherit; }
   display: inline-block;
   padding: 0.6em 1.15em;
   border: 0;
-  background: var(--soot);
-  color: var(--floor);
+  background: var(--ink);
+  color: var(--candle);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
-.button:hover { background: var(--defense); }
-.button:disabled { background: var(--slate); cursor: progress; }
+.button:hover { background: var(--ochre); }
+.button:disabled { background: var(--faded); cursor: progress; }
 
 .onward { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; max-width: none; }
 
@@ -69,16 +73,34 @@ button, input, select { font: inherit; color: inherit; }
   justify-content: space-between;
   gap: 0 2rem;
   padding: 0.9rem var(--edge);
+  color: var(--candle);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
-.wordmark { font: 600 2rem/1 var(--display); text-decoration: none; }
+.site-header :focus-visible { outline-color: var(--candle); }
+.wordmark { font: 600 2.25rem/1 var(--display); text-decoration: none; }
 .site-header nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .site-header nav a { padding: 0.3rem 0; text-decoration: none; border-bottom: 3px solid transparent; }
-.site-header nav a:hover { border-color: var(--ash); }
-.site-header nav a.active { border-color: var(--soot); }
+.site-header nav a:hover { border-color: rgba(242, 226, 192, 0.35); }
+.site-header nav a.active { border-color: var(--brass); }
+.firelight { padding: 0.3rem 0; border: 0; background: none; color: inherit; font-size: 1rem; text-shadow: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; }
+.firelight:hover { text-decoration-thickness: 2px; }
 
-.site-footer { padding: 5rem var(--edge) 2.5rem; color: var(--slate); font-size: 1rem; }
+/* The skin the whole page is written on. Its sides darken where hands have held it. */
+.sheet {
+  position: relative;
+  min-height: calc(100vh - 4.5rem);
+  /* Each shade is as small as it looks. Painted over the whole height of a tour, one of them took a quarter of a second. */
+  --shaded: rgba(92, 58, 22, 0.42), rgba(92, 58, 22, 0.17) 9px, transparent;
+  background: linear-gradient(90deg, var(--shaded)) 0 0 / 46px 100% no-repeat, linear-gradient(270deg, var(--shaded)) 100% 0 / 46px 100% no-repeat, linear-gradient(rgba(92, 58, 22, 0.42), rgba(92, 58, 22, 0.14) 9px, transparent) 0 0 / 100% 40px no-repeat, url('../art/vellum.webp') 50% 0 / 800px;
+}
+.sheet::before { content: ''; position: absolute; inset: -11px 0 auto; height: 12px; background: url('../art/edge-top.svg') 50% 0 repeat-x; }
+
+.site-footer { padding: 5rem var(--edge) 2.5rem; color: var(--faded); font-size: 1rem; }
 
 .page { max-width: 1240px; margin: 0 auto; padding: clamp(1.5rem, 5vw, 4rem) var(--edge) 0; }
+/* One large initial opens a page, as a scribe would. */
+.opening::first-letter { float: left; margin: -0.035em 0.05em 0 -0.02em; font: 600 5.7em/0.72 var(--display); color: var(--ochre); }
+.lead.opening { min-height: 4.4em; }
 .page > h1 + .lead { margin-top: 1rem; }
 
 .notice { margin: 2rem 0; }
@@ -90,38 +112,39 @@ main > .notice { padding: 4rem var(--edge); margin: 0; min-height: 50vh; font-si
 .scripted-note {
   max-width: 62ch;
   padding: 0.15rem 0 0.15rem 1.6rem;
-  background: repeating-linear-gradient(135deg, var(--soot) 0 2px, transparent 2px 6px) left / 12px 100% no-repeat;
+  background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 6px) left / 12px 100% no-repeat;
 }
 .scripted-tag {
   display: inline-block;
   padding-left: 1.4rem;
   font-weight: 700;
-  background: repeating-linear-gradient(135deg, var(--soot) 0 2px, transparent 2px 6px) left / 12px 100% no-repeat;
+  background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 6px) left / 12px 100% no-repeat;
 }
 
-.fact-refs { color: var(--slate); }
+.fact-refs { color: var(--faded); }
 .fact-ref {
   min-width: 28px;
   min-height: 28px;
   padding: 0 0.3em;
   border: 0;
   background: none;
-  color: var(--soot);
+  color: var(--ink);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.18em;
   cursor: pointer;
 }
-.fact-ref:hover { background: var(--ash); }
+.fact-ref:hover { background: rgba(125, 104, 74, 0.28); }
 .fact-popover {
   position: fixed;
   inset: auto 0 88px 0;
   width: min(560px, 100vw - 28px);
   margin: 0 auto;
   padding: 1.1rem 1.4rem;
-  border: 6px solid var(--soot);
-  background: var(--floor);
-  color: var(--soot);
+  border: 1.5px solid var(--ink);
+  background: url('../art/vellum.webp') 0 0 / 800px;
+  box-shadow: 0 12px 40px rgba(20, 10, 2, 0.6);
+  color: var(--ink);
 }
 
 summary { cursor: pointer; font-weight: 700; padding: 0.35rem 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
@@ -135,7 +158,7 @@ summary:hover { text-decoration-thickness: 3px; }
 .points > li::before { content: counter(point); position: absolute; left: 0; top: -0.18em; font: 600 1.9rem/1 var(--display); }
 .reasons { list-style: decimal; padding-left: 1.3em; }
 .reasons > li + li { margin-top: 0.7rem; }
-.guesses { margin: 1.25rem 0; padding: 0.9rem 1.1rem; border: 2px dashed var(--stone); }
+.guesses { margin: 1.25rem 0; padding: 0.9rem 1.1rem; border: 2px dashed var(--sepia); }
 .guesses li + li { margin-top: 0.5rem; }
 details > h4, details > div > h4, .reasons-row article > h4 { margin-top: 1.25rem; }
 details p + p { margin-top: 0.4rem; }
@@ -144,14 +167,21 @@ details p + p { margin-top: 0.4rem; }
 .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--column-gap, 2rem); }
 .verdicts > li { display: grid; grid-template-rows: subgrid; grid-row: span 3; }
 .judge-name { font-size: 1.75rem; }
-.judge-name span { display: block; font: 400 1.125rem/1.3 var(--text); color: var(--slate); }
+.judge-name span { display: block; font: 400 1.125rem/1.3 var(--text); color: var(--faded); }
 .verdict { margin: 0.9rem 0 0.8rem; padding: 0.42em 0 0.38em; font: 600 clamp(2.1rem, 3.5vw, 3.1rem)/1 var(--display); }
-.verdict.one-line { border-block: 6px solid var(--soot); margin-top: calc(0.9rem + 1.5px); padding-block: calc(0.42em + 1.5px) calc(0.38em + 1.5px); }
-.verdict.two-lines { border-block: 9px double var(--soot); }
-.verdict.no-verdict { border-block: 2px dashed var(--stone); font-size: 1.75rem; }
+.verdict.one-line { border-block: 6px solid var(--ink); margin-top: calc(0.9rem + 1.5px); padding-block: calc(0.42em + 1.5px) calc(0.38em + 1.5px); }
+.verdict.two-lines { border-block: 9px double var(--ink); }
+.verdict.no-verdict { border-block: 2px dashed var(--sepia); font-size: 1.75rem; }
 .verdict-reason { max-width: 40ch; }
 
-.room { position: relative; border: var(--wall) solid var(--soot); background: var(--floor); }
+/* A wall as a mason draws it: two lines of the pen, and the stone between them hatched. */
+.room {
+  position: relative;
+  border: var(--wall) solid transparent;
+  background: linear-gradient(var(--floor) 0 0) padding-box, var(--masonry) border-box;
+  outline: 1.5px solid var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
 
 /* Ledger */
 .ledger table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -159,15 +189,33 @@ details p + p { margin-top: 0.4rem; }
 .ledger th, .ledger td { padding: 0.65rem 0 0 1rem; text-align: right; vertical-align: top; }
 .ledger td, .ledger thead th { overflow-wrap: normal; }
 .ledger th:first-child { padding-left: 0; text-align: left; }
-.ledger thead th { padding-bottom: 0.4rem; border-bottom: 3px solid var(--soot); vertical-align: bottom; }
+.ledger thead th { padding-bottom: 0.4rem; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
 .ledger td[colspan] { padding: 0 0 0.65rem; text-align: left; overflow-wrap: anywhere; }
-.ledger .call + .call > tr:first-child > * { border-top: 1px solid var(--ash); }
-.ledger tfoot tr:first-child > * { border-top: 3px solid var(--soot); font-weight: 700; }
+.ledger .call + .call > tr:first-child > * { border-top: 1px solid var(--shade); }
+.ledger tfoot tr:first-child > * { border-top: 1.5px solid var(--ink); font-weight: 700; }
 .ledger .call-model, .ledger .call-problem { display: block; font-size: 1.0625rem; }
-.ledger .call-model { color: var(--slate); }
+.ledger .call-model { color: var(--faded); }
 .ledger .call-problem { max-width: 56ch; }
 .ledger > p { margin-top: 1rem; }
 
+@media (max-width: 1279px) {
+  /* No room beside the page, so the hall shows above it. */
+  .site-header { padding-bottom: 1.5rem; background: linear-gradient(rgba(12, 10, 10, 0.5), rgba(12, 10, 10, 0.2) 60%, rgba(12, 10, 10, 0.75)), url('../art/wall-a.webp') 50% 78% / 620px auto; }
+}
+@media (min-width: 1280px) {
+  .site-header { width: var(--sheet); min-height: 4.5rem; margin: 0 auto; padding-inline: 0.5rem 1.75rem; }
+  .sheet { width: var(--sheet); margin: 0 auto; box-shadow: 0 0 34px 6px rgba(0, 0, 0, 0.75); }
+  /* As tall as the page, they must not be what the browser holds on to when something above the reader grows. */
+  .sheet::after, .sheet > main::before { overflow-anchor: none; content: ''; position: absolute; z-index: 0; top: 0; bottom: 0; right: calc(100% - 1px); width: 14px; background: url('../art/edge-side.svg') 100% 0 repeat-y; pointer-events: none; }
+  .sheet::after { right: auto; left: calc(100% - 1px); transform: scaleX(-1); background-position: 100% 340px; }
+  .sheet::before { inset-inline: -9px; }
+  .firelight { position: fixed; top: 1.37rem; right: 1.25rem; z-index: 4; }
+}
+@media print {
+  html { background: none; }
+  .site-header { color: var(--ink); background: none; text-shadow: none; }
+  .sheet { background: none; box-shadow: none; }
+}
 @media (max-width: 760px) {
   :root { --wall: 6px; }
   body { font-size: 1.125rem; }

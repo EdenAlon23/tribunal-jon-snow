@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { AgentId } from '../models/contract';
 import { tourPath, type HaltSlug } from '../utils/halts';
@@ -66,6 +66,12 @@ const stateText: Record<AgentState, [advocate: string, judge: string]> = {
 
 /** The whole courthouse on one sheet: the way into the tour, or, with `states`, a picture of a trial at one moment. */
 export function FloorPlan({ states, known = true }: { states?: Record<AgentId, AgentState>; known?: boolean }) {
+  const stone = useId();
+  const wall = (d: string, key?: string, thick = false) => (
+    <g key={key} className={thick ? 'thick' : undefined}>
+      <path className="plan-line" d={d} /><path className="plan-line inner" d={d} /><path className="plan-line stone" style={{ stroke: `url(#${stone})` }} d={d} />
+    </g>
+  );
   const area = (slug: HaltSlug, box: Box, children: ReactNode, open = false) => {
     const inside = (
       <>
@@ -87,12 +93,15 @@ export function FloorPlan({ states, known = true }: { states?: Record<AgentId, A
       role={states ? 'img' : 'group'}
       aria-label={states ? 'Floor plan of the courthouse. The list beside it says the same in words.' : 'Floor plan of the courthouse'}
     >
-      <path className="plan-outer" d="M0 52H238M362 52H600M5 52V1033H595V922M595 876V52" />
+      <defs>
+        <pattern id={stone} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path className="plan-hatch" d="M0 0V5" /></pattern>
+      </defs>
+      {wall('M5 52H232M368 52H595M5 52V1033H595V922M595 876V52', undefined, true)}
       <path className="plan-rubble" d="M588 884l9 5-6 8zM577 900l6-3 3 7-6 3zM592 908l5 3-5 6-4-4zM568 884l4 2-2 5-4-3z" />
-      <circle className="plan-tower" cx="250" cy="52" r="20" />
-      <circle className="plan-tower" cx="350" cy="52" r="20" />
+      {[250, 350].map((x) => <circle key={x} className="plan-tower" cx={x} cy="52" r="20" />)}
+      {[250, 350].map((x) => wall(`M${x - 20} 52a20 20 0 1 0 40 0a20 20 0 1 0 -40 0z`, `tower ${x}`))}
 
-      {area('the-gate', { x1: 372, y1: 60, x2: 520, y2: 96 }, <text className="plan-name" x="380" y="86">The gate</text>, true)}
+      {area('the-gate', { x1: 372, y1: 60, x2: 520, y2: 96 }, <text className="plan-name" x="384" y="88">The gate</text>, true)}
       {area('the-record', record, (
         <>
           <text className="plan-name" x="164" y="144">The record</text>{' '}
@@ -123,15 +132,11 @@ export function FloorPlan({ states, known = true }: { states?: Record<AgentId, A
       {area('the-ledger', ledger, <text className="plan-name" x="344" y="996">The ledger</text>)}
 
       <g className="plan-walls">
-        <path d={walls(record, [{ side: 'top', at: 128 }, { side: 'bottom', at: 128 }])} />
-        {advocateRooms.map(({ id, box, side }) => (
-          <path key={id} d={walls(box, [{ side: side === 'defense' ? 'right' : 'left', at: (box.y1 + box.y2) / 2 }])} />
-        ))}
-        {chambers.map(({ id, box, centre }) => (
-          <path key={id} className="thick" d={walls(box, [{ side: 'top', at: centre }, { side: 'bottom', at: centre }])} />
-        ))}
-        <path d={walls(hall, [...chambers.map((c) => ({ side: 'top' as const, at: c.centre })), { side: 'left', at: 896 }, { side: 'bottom', at: 315 }])} />
-        <path d={walls(ledger, [{ side: 'top', at: 315 }])} />
+        {wall(walls(record, [{ side: 'top', at: 128 }, { side: 'bottom', at: 128 }]))}
+        {advocateRooms.map(({ id, box, side }) => wall(walls(box, [{ side: side === 'defense' ? 'right' : 'left', at: (box.y1 + box.y2) / 2 }]), id))}
+        {chambers.map(({ id, box, centre }) => wall(walls(box, [{ side: 'top', at: centre }, { side: 'bottom', at: centre }]), id, true))}
+        {wall(walls(hall, [...chambers.map((c) => ({ side: 'top' as const, at: c.centre })), { side: 'left', at: 896 }, { side: 'bottom', at: 315 }]))}
+        {wall(walls(ledger, [{ side: 'top', at: 315 }]))}
       </g>
       {strands.map(({ id, side, d }) => <path key={id} className={`strand ${side}`} d={d} />)}
       {chambers.map(({ id, centre }) => <path key={id} className="plan-ruling" d={`M${centre} 734V826`} />)}

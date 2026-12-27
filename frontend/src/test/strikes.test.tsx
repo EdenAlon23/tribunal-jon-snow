@@ -61,6 +61,7 @@ describe('the hammer', () => {
   it('AC-28 is the same drawing for either verdict and for every judge', async () => {
     render(page(slots('JUSTIFIED', 'NOT JUSTIFIED', 'JUSTIFIED')));
     const drawings = judgeIds.map((id) => strikeAt(id)?.outerHTML.replace(/_r_\w+_/g, 'ID'));
+    expect(drawings[0]).toContain('strike-hammer');
     expect(drawings[0]).toContain('<svg');
     expect(new Set(drawings).size).toBe(1);
   });

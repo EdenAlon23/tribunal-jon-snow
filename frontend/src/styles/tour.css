@@ -11,62 +11,44 @@
 
 .tour-road { position: absolute; inset: 0 auto auto 0; z-index: 2; pointer-events: none; overflow: visible; }
 .tour-road path { fill: none; }
-.road-edge { stroke: var(--sky); stroke-width: 15; }
-.road-bed { stroke: var(--ash); stroke-width: 10; }
-.road-walked { stroke: var(--soot); stroke-width: 5; }
-.ruling-line { stroke: var(--soot); stroke-width: 3; }
-.walker { fill: var(--soot); stroke: var(--floor); stroke-width: 4; }
+.road-edge { stroke: var(--vellum); stroke-width: 15; }
+.road-bed { stroke: var(--shade); stroke-width: 8; }
+.road-walked { stroke: var(--ink); stroke-width: 3.5; }
+.ruling-line { stroke: var(--ink); stroke-width: 2; }
+.walker { fill: var(--ochre); stroke: var(--ink); stroke-width: 2; }
 
 /* Doors: a gap in the wall, with the leaf standing open and the arc it swings through. */
 .door { position: absolute; z-index: 1; background: var(--floor); }
-.door-top, .door-bottom { width: var(--door, 64px); height: calc(var(--wall) + 2px); left: calc(var(--door-at, 50%) - var(--door, 64px) / 2); }
-.door-top { top: calc(-1 * var(--wall) - 1px); }
-.door-bottom { bottom: calc(-1 * var(--wall) - 1px); }
-.door-side { width: calc(var(--wall) + 2px); height: var(--door, 40px); }
+.door-top, .door-bottom { width: var(--door, 64px); height: calc(var(--wall) + 6px); left: calc(var(--door-at, 50%) - var(--door, 64px) / 2); }
+.door-top { top: calc(-1 * var(--wall) - 3px); }
+.door-bottom { bottom: calc(-1 * var(--wall) - 3px); }
+.door-side { width: calc(var(--wall) + 6px); height: var(--door, 40px); }
 .advocate .door-side::after {
   content: '';
   position: absolute;
   top: 0;
   width: 40px;
   height: 40px;
-  border: 0 solid var(--stone);
-  border-top: 4px solid var(--soot);
+  border: 0 solid var(--sepia);
+  border-top: 2px solid var(--ink);
 }
 
 /* 1. The gate */
-.gate { min-height: calc(100svh - 70px); display: flex; flex-direction: column; justify-content: space-between; }
-.gate-front { padding-top: clamp(1.5rem, 5vh, 4rem); display: grid; grid-template-columns: 7fr 4fr; gap: 1.5rem 4rem; align-items: start; }
-.gate-front h1 { font-size: clamp(2.9rem, 1.2rem + 6vw, 6.25rem); line-height: 0.95; }
+.gate { min-height: calc(100svh - 7.5rem); display: flex; flex-direction: column; justify-content: space-between; }
+.gate-front { padding-top: clamp(1.5rem, 4vh, 3rem); display: grid; grid-template-columns: 7fr 4fr; gap: 1.5rem 4rem; align-items: start; }
+.gate-front h1 { font-size: clamp(2.9rem, 1.6rem + 3.1vw, 4.6rem); line-height: 0.97; }
 .gate-front .gate-measure { grid-column: 1; font-size: 1.5rem; line-height: 1.35; max-width: 42ch; }
 .gate-front .charge { grid-column: 2; grid-row: 1; padding-top: 0.75rem; }
 .gate-front .charge p { font-size: 1.375rem; line-height: 1.4; }
 .gate-front .scripted-note, .gate-front .tour-source { grid-column: 2; grid-row: 2; }
-.gate-wall { position: relative; height: 230px; margin-top: 2rem; }
-.gate-wall h2 { position: absolute; right: calc(50% + 180px); bottom: 20px; }
-/* The outer wall runs across the whole window and opens between two round towers. */
-.gate-wall::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 88px;
-  width: 100vw;
-  height: 16px;
-  transform: translateX(-50%);
-  background: linear-gradient(90deg, var(--soot) calc(50% - 60px), transparent 0 calc(50% + 60px), var(--soot) 0);
-}
-.gate-wall::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 46px;
-  width: 300px;
-  height: 100px;
-  transform: translateX(-50%);
-  background:
-    radial-gradient(circle closest-side, var(--floor) 0 33px, var(--soot) 34px 49px, transparent 50px) left / 100px 100px no-repeat,
-    radial-gradient(circle closest-side, var(--floor) 0 33px, var(--soot) 34px 49px, transparent 50px) right / 100px 100px no-repeat;
-}
-.gate-wall [data-rail] { top: 10px; }
+.gate-wall { --h: clamp(262px, 36vh, 480px); position: relative; margin: 1.25rem calc(20px - var(--edge)) 0; padding-bottom: 96px; }
+.gate-wall h2 { position: absolute; left: calc(var(--edge) - 20px); bottom: 20px; }
+/* Two torches on either side of a way in, cut from the same wall that stands around the page. */
+.gate-stone { position: relative; height: var(--h); overflow: hidden; background: var(--night); outline: 1.5px solid var(--ink); outline-offset: 3px; }
+.gate-side { --tall: calc(var(--h) * 3.74); --wall-at: calc(100% - var(--h) * 0.75); --wall-top: calc(var(--h) * -1.13); position: absolute; inset: 0 50% 0 0; overflow: hidden; }
+.gate-side + .gate-side { inset: 0 0 0 50%; transform: scaleX(-1); }
+.gate-side .wall-dark { background: linear-gradient(90deg, #0b090a 10px, rgba(9, 8, 10, 0.55) 18%, transparent 45% 74%, #0b090a 97%); }
+.gate-wall [data-rail] { top: calc(var(--h) + 8px); }
 
 /* 2. The record */
 .record, .hall { --door-at: calc(var(--aisle) / 2 + 24px); margin-top: 7rem; padding: 0 3rem 0 24px; }
@@ -97,17 +79,17 @@
 .advocate .side-line { margin-top: 0.9rem; }
 .advocate.prosecution .side-line, .advocate.prosecution .epithet { margin-left: auto; }
 .advocate .side-line svg { vertical-align: 0.2em; margin-right: 0.35rem; }
-.advocate .epithet { color: var(--slate); }
+.advocate .epithet { color: var(--faded); }
 .advocate details { margin-top: 1.5rem; }
 .advocate .door-side { top: 6.6rem; }
-.advocate.defense .door-side { right: calc(-1 * var(--wall) - 1px); }
-.advocate.prosecution .door-side { left: calc(-1 * var(--wall) - 1px); }
+.advocate.defense .door-side { right: calc(-1 * var(--wall) - 3px); }
+.advocate.prosecution .door-side { left: calc(-1 * var(--wall) - 3px); }
 .advocate.defense .door-side::after { left: 100%; border-right-width: 1.5px; border-top-right-radius: 0; }
 .advocate.prosecution .door-side::after { right: 100%; border-left-width: 1.5px; }
 
 /* 4. The passage: a corridor, so its two walls stand close to the way. */
 .passage { grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr); margin-top: 8rem; }
-.passage .aisle { border-inline: var(--wall) solid var(--soot); background: var(--floor); }
+.passage .aisle { border-inline: var(--wall) solid transparent; background: linear-gradient(var(--floor) 0 0) padding-box, var(--masonry) border-box; box-shadow: -1.5px 0 var(--ink), 1.5px 0 var(--ink), inset 1.5px 0 var(--ink), inset -1.5px 0 var(--ink); }
 .passage { min-height: 62vh; }
 .passage-text { padding: 2.5rem 3rem 3rem 0; }
 .passage-text .lead { margin-top: 0.75rem; }
@@ -129,11 +111,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--wall);
-  border: var(--wall) solid var(--soot);
-  background: var(--soot);
+  border: var(--wall) solid transparent;
+  background: var(--masonry) border-box, linear-gradient(var(--vellum) 0 0) border-box;
+  outline: 1.5px solid var(--ink);
 }
-.chamber { position: relative; padding: 3.4rem 1.6rem 3.6rem; background: var(--floor); }
-.chamber .tagline { color: var(--slate); }
+.chamber { position: relative; outline: 1.5px solid var(--ink); padding: 3.4rem 1.6rem 3.6rem; background: var(--floor); }
+.chamber .tagline { color: var(--faded); }
 .chamber h4 { margin: 1.4rem 0 0.25rem; }
 .chamber details { margin-top: 1.2rem; }
 .chamber ol { list-style: decimal; padding-left: 1.2em; }
@@ -154,7 +137,7 @@
   left: calc(var(--aisle) + 48px);
   right: 24px;
   height: 14px;
-  background: radial-gradient(circle closest-side, var(--soot) 92%, transparent) 0 0 / calc(100% / 13) 14px;
+  background: radial-gradient(circle closest-side, var(--ink) 92%, transparent) 0 0 / calc(100% / 13) 14px;
 }
 .hall::before { display: none; }
 .hall::after { bottom: 22px; }
@@ -179,31 +162,32 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   align-items: center;
   gap: 1.5rem;
   padding: 0 var(--edge);
-  background: var(--soot);
-  color: var(--floor);
+  background: linear-gradient(rgba(16, 12, 10, 0.55), rgba(16, 12, 10, 0.82)), url('../art/wall-a.webp') 50% 92% / 620px auto;
+  box-shadow: 0 -1px #6b5638; /* no soft shadow: it would darken the line of text just above */
+  color: var(--candle);
 }
 .guide-bar .scripted-tag {
   grid-column: 1 / -1;
   justify-self: center;
   margin: 8px 0 -4px;
   font-size: 1rem;
-  background-image: repeating-linear-gradient(135deg, var(--floor) 0 2px, transparent 2px 6px);
+  background-image: repeating-linear-gradient(135deg, var(--candle) 0 2px, transparent 2px 6px);
 }
-.guide-bar :focus-visible { outline-color: var(--floor); outline-offset: -3px; }
+.guide-bar :focus-visible { outline-color: var(--candle); outline-offset: -3px; }
 .guide-bar ol { display: grid; grid-template-columns: repeat(7, 1fr); max-width: 900px; width: 100%; margin: 0 auto; }
 .guide-bar li { position: relative; }
-.guide-bar li + li::before { content: ''; position: absolute; top: 19px; right: 50%; width: 100%; height: 2px; background: var(--stone); }
+.guide-bar li + li::before { content: ''; position: absolute; top: 19px; right: 50%; width: 100%; height: 2px; background: var(--sepia); }
 .guide-bar li a { position: relative; z-index: 1; display: block; padding: 12px 2px 8px; text-align: center; text-decoration: none; font-size: 1rem; line-height: 1.2; }
-.station { display: block; width: 16px; height: 16px; margin: 0 auto 4px; border: 2px solid var(--ash); border-radius: 50%; background: var(--soot); }
-.passed .station { background: var(--ash); }
-.guide-bar [aria-current] .station { background: var(--floor); border-color: var(--floor); box-shadow: 0 0 0 4px var(--soot), 0 0 0 6px var(--floor); }
+.station { display: block; width: 16px; height: 16px; margin: 0 auto 4px; border: 2px solid var(--shade); border-radius: 50%; background: #1b1512; }
+.passed .station { background: var(--shade); }
+.guide-bar [aria-current] .station { background: #ffcf7e; border-color: #ffcf7e; box-shadow: 0 0 14px 3px rgba(240, 140, 50, 0.75); }
 .guide-bar [aria-current] .station-name { font-weight: 700; }
 .guide-bar li a:hover .station-name { text-decoration: underline; }
 .guide-back, .guide-next { padding: 0.9rem 0; text-decoration: none; }
 .guide-next { font-weight: 700; text-align: right; }
 .guide-back:hover, .guide-next:hover { text-decoration: underline; }
 
-@media (max-width: 1000px) and (min-width: 761px) {
+@media (min-width: 761px) and (max-width: 1000px), (min-width: 1280px) and (max-width: 1340px) {
   .facts, .record-halves { grid-template-columns: 1fr; }
   .advocate .room { padding: 2rem 1.75rem; }
   .advocate.defense { grid-template-columns: minmax(0, 7.4fr) 96px minmax(0, 3.2fr); }
@@ -213,6 +197,7 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   .guide-bar { grid-template-columns: 3rem minmax(0, 1fr) 7.5rem; gap: 1rem; }
   .station-name { font-size: 0.9375rem; overflow-wrap: normal; }
 }
+@media (min-width: 1280px) and (max-width: 1520px) { .station-name { font-size: 0.9375rem; } }
 
 @media (max-width: 760px) {
   .tour { --narrow: 1; --aisle: 30px; --strands: 46px; width: calc(100% - 14px); margin-right: 0; }
@@ -223,19 +208,16 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   .tour-road .strand { stroke-width: 2.5; }
   .walker { r: 7px; stroke-width: 3; }
 
-  .gate { min-height: calc(100svh - 150px); }
+  .gate { min-height: calc(100svh - 190px); }
   .gate-front { grid-template-columns: 1fr; padding: 0.75rem 14px 0 0; gap: 1.1rem; }
   .gate-front .gate-measure { font-size: 1.25rem; }
   .gate-front .charge, .gate-front .scripted-note, .gate-front .tour-source { grid-column: 1; grid-row: auto; padding-top: 0; }
   .gate-front .scripted-note { padding-left: 1.6rem; }
   .gate-front .charge p { font-size: 1.1875rem; }
-  .gate-wall { height: 170px; margin-top: 1rem; }
-  .gate-wall h2 { right: auto; left: 0; bottom: 0; }
-  .gate-wall::before { left: -14px; transform: none; bottom: 74px; height: 9px; background: linear-gradient(90deg, var(--soot) calc(50% - 27px), transparent 0 calc(50% + 41px), var(--soot) 0); }
-  .gate-wall::after { bottom: 44px; width: 164px; height: 68px; transform: translateX(-50%) scale(1);
-    background:
-      radial-gradient(circle closest-side, var(--floor) 0 20px, var(--soot) 21px 30px, transparent 31px) left / 62px 68px no-repeat,
-      radial-gradient(circle closest-side, var(--floor) 0 20px, var(--soot) 21px 30px, transparent 31px) right / 62px 68px no-repeat; }
+  .gate-wall { margin: 1.25rem 0 0 -14px; padding-bottom: 84px; }
+  .gate-stone { height: 150px; background: url('../art/wall-a.webp') 50% 49% / 250px auto; }
+  .gate-wall h2 { left: 14px; }
+  .gate-wall [data-rail] { top: 158px; }
 
   .record, .hall { --door: 26px; --door-at: 20px; margin: 4rem 14px 0 0; padding: 0 0.9rem 0 0; }
   .record .aisle [data-rail], .hall .aisle [data-rail], .ledger-block .aisle [data-rail] { left: 20px; }
@@ -261,7 +243,7 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   .advocate h3 { font-size: 2.75rem; }
   .advocate .side-line { margin-top: 0.4rem; }
   .advocate .room { padding: 1.4rem 1rem 1.3rem; }
-  .advocate .door-side, .advocate.prosecution .door-side { top: 2.2rem; left: auto; right: calc(-1 * var(--wall) - 1px); height: 40px; }
+  .advocate .door-side, .advocate.prosecution .door-side { top: 2.2rem; left: auto; right: calc(-1 * var(--wall) - 3px); height: 40px; }
   .advocate.defense .door-side::after, .advocate.prosecution .door-side::after { display: none; }
 
   .passage { margin-top: 4rem; min-height: 0; }
@@ -275,7 +257,7 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   .chambers-row .aisle { grid-column: 2; grid-row: 1; margin: -1.75rem 0 0; width: auto; }
   .chambers { --wall: 14px; grid-column: 1; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
   .chamber { padding: 1.5rem 1rem 1.6rem; }
-  .chamber .door-top { top: 2.4rem; left: auto; right: calc(-1 * var(--wall) - 1px); width: calc(var(--wall) + 2px); height: 34px; }
+  .chamber .door-top { top: 2.4rem; left: auto; right: calc(-1 * var(--wall) - 3px); width: calc(var(--wall) + 6px); height: 34px; }
   .chamber .door-bottom, .hall-openings { display: none; }
 
   .hall { margin-top: 5rem; }
