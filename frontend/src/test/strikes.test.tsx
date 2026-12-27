@@ -34,8 +34,12 @@ async function watch(ms: number): Promise<JudgeId[]> {
 }
 
 let reduced = false;
+/** jsdom loads no pictures. */
+let pictureThere = true;
 beforeEach(() => {
   vi.useFakeTimers();
+  pictureThere = true;
+  vi.stubGlobal('Image', class { src = ''; get complete() { return pictureThere; } });
   reduced = false;
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('reduce') }));
 });
@@ -50,6 +54,20 @@ describe('the hammer', () => {
     expect(await watch(4000)).toEqual(judgeIds);
     expect(left()).toBe(0);
     expect(await watch(4000)).toEqual([]);
+  });
+
+  it('AC-28 waits for the picture of the hammer, but no longer than a second', async () => {
+    pictureThere = false;
+    const { unmount } = render(page(slots('JUSTIFIED', 'JUSTIFIED', 'JUSTIFIED')));
+    expect(await watch(700)).toEqual([]);
+    pictureThere = true;
+    expect(await watch(280)).toEqual([judgeIds[0]]);
+    unmount();
+    pictureThere = false;
+    render(page(slots('JUSTIFIED', 'JUSTIFIED', 'JUSTIFIED')));
+    expect(await watch(960)).toEqual([]);
+    expect(await watch(320)).toEqual([judgeIds[0]]);
+    expect(await watch(4000)).toEqual([judgeIds[1], judgeIds[2]]);
   });
 
   it('AC-28 does not fall for a judge without a ruling', async () => {

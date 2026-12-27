@@ -506,6 +506,18 @@ test('AC-28 the page moving itself ends nothing', async ({ page }) => {
   expect((await readLog(page)).falls).toEqual(judgeIds);
 });
 
+/** The largest difference between two pictures of the same place, out of 255. */
+const farthest = (page: Page, shots: Buffer[]) => page.evaluate(async (pngs) => {
+  const [one, two] = await Promise.all(pngs.map(async (png) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d') as OffscreenCanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height).data;
+  }));
+  if (one?.length !== two?.length) return Infinity;
+  return one?.reduce((most, level, i) => Math.max(most, Math.abs(level - (two?.[i] ?? Infinity))), 0);
+}, shots.map((shot) => shot.toString('base64')));
+
 /** The page with every verdict still under its fold, for as long as it takes to look. */
 async function waitingFolds(page: Page, path: string): Promise<void> {
   await page.goto(path);
@@ -551,16 +563,8 @@ for (const width of [360, 1440]) {
     const clip = { x: x + 6, y: y + 4, width: wide - 12, height: height - 8 }; // the edges of the strip are uneven
     // Words that are plain to see, first in one colour and then in another. The fold has to look the same over both.
     const over = (color: string) => page.screenshot({ clip, style: `.verdict-words { opacity: 1 !important; color: ${color} !important; background: ${color}; }` });
-    const shots = [await over('#fff'), await over('#000')].map((shot) => shot.toString('base64'));
-    const apart = await page.evaluate(async (pngs) => {
-      const [one, two] = await Promise.all(pngs.map(async (png) => {
-        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' }));
-        const context = new OffscreenCanvas(image.width, image.height).getContext('2d') as OffscreenCanvasRenderingContext2D;
-        context.drawImage(image, 0, 0);
-        return context.getImageData(0, 0, image.width, image.height).data;
-      }));
-      return one?.reduce((most, level, i) => Math.max(most, Math.abs(level - (two?.[i] ?? Infinity))), 0);
-    }, shots);
+    const shots = [await over('#fff'), await over('#000')];
+    const apart = await farthest(page, shots);
     // Out of 255. The browser sometimes paints the vellum one step lighter the second time, whatever lies under it.
     expect(apart).toBeLessThanOrEqual(1);
   });
@@ -588,4 +592,65 @@ test('AC-28 the hammer has its size in a browser that does not know round()', as
   });
   expect(sizes.taken).toBeGreaterThan(0);
   for (const i of [0, 1]) expect(Math.abs((sizes.unknown[i] ?? 0) - (sizes.known[i] ?? 0))).toBeLessThan(2);
+});
+
+const allRuled = (verdict: 'JUSTIFIED' | 'NOT JUSTIFIED'): Trial => ({ ...mixed, rulings: mixed.rulings.map((r) => ({ ...r, ruling: r.ruling && { ...r.ruling, verdict } })) });
+
+for (const forcedColors of ['none', 'active'] as const) for (const width of [360, 768, 1440]) {
+  test(`AC-28 before the hammer the page is the same picture for either verdict at ${width} px, forced colours ${forcedColors}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await hideable(page, true);
+    await page.addInitScript(() => localStorage.setItem('tribunal.firelight', 'stopped'));
+    await page.emulateMedia({ forcedColors });
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of [trialPage, '/tour/the-hall']) {
+      const look = async (verdict: 'JUSTIFIED' | 'NOT JUSTIFIED') => {
+        await page.unrouteAll();
+        await record(page, allRuled(verdict));
+        await waitingFolds(page, path);
+        // From the name to the fold, the height of the fold, and from the fold to what comes below the three.
+        const place = await page.evaluate(() => JSON.stringify([...document.querySelectorAll('[data-verdict-of]')].map((li) => {
+          const [name, fold, all] = ['.judge-name', '.strike', '.verdicts'].map((at) => (li.querySelector(at) ?? li.closest(at) as Element).getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+          return [fold.top - name.bottom, fold.height, all.bottom - fold.bottom].map((n) => Math.round(n * 10) / 10);
+        })));
+        return { place, shot: await page.screenshot() };
+      };
+      // The browser smooths the edge of the fold in one of a few ways, and the same verdict can get another one when it
+      // is loaded again. So both are loaded until two pictures match. What gives a verdict away is in every picture.
+      const [ones, others] = [[await look('JUSTIFIED')], [await look('NOT JUSTIFIED')]];
+      expect(others[0]?.place, path).toBe(ones[0]?.place);
+      const closest = async () => {
+        let least = Infinity;
+        for (const one of ones) for (const other of others) least = Math.min(least, await farthest(page, [one.shot, other.shot]) ?? Infinity);
+        return least;
+      };
+      for (let more = 0; more < 4 && await closest() > 1; more += 1) {
+        ones.push(await look('JUSTIFIED'));
+        others.push(await look('NOT JUSTIFIED'));
+      }
+      expect(await closest(), path).toBeLessThanOrEqual(1);
+    }
+  });
+}
+
+test('AC-28 the first hammer waits for its picture, but not for ever', async ({ page }) => {
+  const slowPicture = (ms: number) => page.route('**/hammer*.webp', async (route) => {
+    await new Promise((done) => setTimeout(done, ms));
+    await route.continue().catch(() => undefined);
+  });
+  await keepLog(page);
+  await slowPicture(700);
+  await page.goto(trialPage);
+  await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 5000 });
+  const arrived = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('hammer')).map((e) => (e as PerformanceResourceTiming).responseEnd));
+  expect(arrived.length).toBeGreaterThan(0);
+  expect((await readLog(page)).begun).toBeGreaterThan(Math.min(...arrived));
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await slowPicture(60_000);
+  await page.goto('/trials', { waitUntil: 'commit' });
+  await page.goto(trialPage, { waitUntil: 'commit' });
+  await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 2500 });
+  await expect(strikes(page)).toHaveCount(0, { timeout: 5000 });
+  expect((await readLog(page)).falls).toEqual(judgeIds);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

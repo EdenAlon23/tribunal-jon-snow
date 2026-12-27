@@ -72,6 +72,9 @@
   .right .gate-basket { background-position-x: calc(82.9% / 0.936); }
 }
 
+/* Nobody needs them on paper, and their fires are not there. */
+@media print { .courtroom, .gate-stone { display: none; } }
+
 /* The motion. Without `moving` everything above is a still picture, the same one that reduced motion shows. */
 @media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   [data-firelight='moving'] {

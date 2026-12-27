@@ -322,3 +322,142 @@ for (const [width, height] of [[1440, 900], [1920, 950]] as const) {
     expect(button.bottom).toBeLessThanOrEqual(height);
   });
 }
+
+test('AC-29 what burns in the court and at the gate moves only by transform and opacity', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [path, place] of [['/', '.courtroom'], ['/tour/the-gate', '.gate-stone']] as const) {
+    await page.goto(path);
+    await settled(page);
+    const changed = await page.evaluate((at) => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(at))
+      .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k))), place);
+    expect([...new Set(changed)].filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)).sort(), path).toEqual(['opacity', 'transform']);
+  }
+});
+
+for (const [width, height] of [[768, 1024], [1280, 720], [1366, 768], [1440, 900], [1920, 950], [2560, 1300]] as const) {
+  test(`AC-29 the flames stand in their cups and baskets, in view, at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    // Where the cups and the baskets open, in parts of the whole picture (art/court.py and art/gate.py).
+    for (const [path, picture, across, down] of [['/', '.court-picture', [0.113, 0.887], 0.465], ['/tour/the-gate', '.gate-picture', [0.139, 0.861], 0.41]] as const) {
+      await page.goto(path);
+      await settled(page);
+      const { flames, shape, spare } = await page.locator(picture).evaluate((e) => {
+        const at = e.getBoundingClientRect();
+        const frame = (e.parentElement as Element).getBoundingClientRect();
+        const burning = [...e.querySelectorAll('.fire')].map((f) => f.getBoundingClientRect());
+        return {
+          // How far the picture reaches beyond its frame, and how far the flames keep within it.
+          spare: [frame.top - at.top, at.bottom - frame.bottom, ...burning.flatMap((f) => [f.top - frame.top, frame.bottom - f.bottom])],
+          shape: at.width / at.height,
+          flames: [...e.querySelectorAll('.fire')].map((f) => { const r = f.getBoundingClientRect(); return { x: ((r.left + r.right) / 2 - at.left) / at.width, foot: (r.bottom - at.top) / at.height }; }),
+        };
+      });
+      expect(shape, path).toBeCloseTo(path === '/' ? 2.5 : 1600 / 720, 1);
+      expect(flames.length, path).toBe(2);
+      for (const room of spare) expect(room, path).toBeGreaterThan(-1);
+      flames.forEach(({ x, foot }, i) => {
+        expect(Math.abs(x - (across[i] ?? NaN)), path).toBeLessThan(0.004);
+        expect(foot, path).toBeGreaterThan(down);
+        expect(foot, path).toBeLessThan(down + 0.05);
+      });
+    }
+  });
+}
+
+for (const width of [360, 1280, 1920]) {
+  test(`AC-29 the focus ring in the header and on the skip link stands out from the stone at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/trials');
+    await settled(page);
+    const targets = ['.skip', '.wordmark', ...[1, 2, 3, 4].map((n) => `.site-header nav a:nth-child(${n})`)];
+    for (const target of targets) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(target)).toBeFocused();
+      const ring = await page.locator(target).evaluate((e) => {
+        const s = getComputedStyle(e);
+        const r = e.getBoundingClientRect();
+        const out = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+        return { style: s.outlineStyle, color: s.outlineColor, wide: parseFloat(s.outlineWidth), box: [r.left - out, r.top - out, r.width + 2 * out, r.height + 2 * out] as const };
+      });
+      expect(ring.style, target).not.toBe('none');
+      expect(ring.wide, target).toBeGreaterThanOrEqual(2);
+      const shot = await page.screenshot({ style: '* { outline-color: transparent !important }' });
+      const lost = await page.evaluate(async ({ png, ring: { color, wide, box: [x, y, w, h] } }) => {
+        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+        const context = new OffscreenCanvas(image.width, image.height).getContext('2d') as OffscreenCanvasRenderingContext2D;
+        context.drawImage(image, 0, 0);
+        const level = (rgb: number[]) => rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * ([0.2126, 0.7152, 0.0722][i] as number), 0);
+        const own = level((color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number));
+        let [pale, all] = [0, 0];
+        for (const [left, top, wd, ht] of [[x, y, w, wide], [x, y + h - wide, w, wide], [x, y, wide, h], [x + w - wide, y, wide, h]] as const) {
+          const { data } = context.getImageData(Math.round(left), Math.round(top), Math.round(wd), Math.round(ht));
+          for (let i = 0; i < data.length; i += 4) {
+            if (!data[i + 3]) continue; // beyond the window
+            const behind = level([...data.slice(i, i + 3)]);
+            all += 1;
+            if ((Math.max(own, behind) + 0.05) / (Math.min(own, behind) + 0.05) < 3) pale += 1;
+          }
+        }
+        return pale / all;
+      }, { png: shot.toString('base64'), ring });
+      // It may cross a letter that has its own colour. Everywhere else it has 3 to 1 on what is behind it.
+      expect(lost, target).toBeLessThan(0.1);
+    }
+  });
+}
+
+for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1920, 950]] as const) {
+  test(`AC-29 with a real scrollbar the button stays on the wall when the page is scrolled at ${width} by ${height}`, async ({ playwright, launchOptions, baseURL }) => {
+    const browser = await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const page = await browser.newPage({ viewport: { width, height }, baseURL: baseURL ?? '' });
+    await page.goto('/how-it-was-built');
+    await settled(page);
+    expect(await page.evaluate(() => innerWidth - document.documentElement.clientWidth)).toBeGreaterThan(10);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    for (const name of ['Stop the firelight', 'Start the firelight']) {
+      const button = page.getByRole('button', { name });
+      const box = await button.boundingBox();
+      // The torn edge of the page reaches up to 14 px beyond its box.
+      expect(box?.x, name).toBeGreaterThanOrEqual(await page.locator('.sheet').evaluate((e) => e.getBoundingClientRect().right + 14));
+      expect((box?.x ?? NaN) + (box?.width ?? NaN), name).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+      await button.click();
+    }
+    await browser.close();
+  });
+}
+
+test('AC-29 in forced colours the large initial paints nothing over the question', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await settled(page);
+    const clip = await page.getByRole('heading', { level: 1 }).boundingBox() ?? { x: 0, y: 0, width: 0, height: 0 };
+    const [whole, alone] = [await page.screenshot({ clip }), await page.screenshot({ clip, style: '.lead { visibility: hidden }' })];
+    expect(whole.equals(alone), `${width}`).toBe(true);
+  }
+});
+
+test('AC-29 on paper there is no court and no gate', async ({ page }) => {
+  await page.emulateMedia({ media: 'print' });
+  for (const [path, place] of [['/', '.courtroom'], ['/tour/the-gate', '.gate-stone']] as const) {
+    await page.goto(path);
+    await settled(page);
+    await expect(page.locator(place)).toBeAttached();
+    await expect(page.locator(place)).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+});
+
+for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1024, 768], [1920, 950]] as const) {
+  test(`AC-29 on arrival the bar of the tour leaves the name of the gate free at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/tour/the-gate');
+    await settled(page);
+    const bar = await page.locator('.guide-bar').evaluate((e) => e.getBoundingClientRect().top);
+    expect(await page.locator('#gate-name').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(bar);
+    expect(await page.locator('.gate-stone').evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(150);
+  });
+}

@@ -64,6 +64,7 @@ button, input, select { font: inherit; color: inherit; }
 .onward { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; max-width: none; }
 
 .skip { position: absolute; left: -999px; }
+.skip:focus-visible { outline-color: var(--candle); }
 .skip:focus { left: 8px; top: 8px; z-index: 10; padding: 0.5em 1em; background: var(--floor); }
 
 .site-header {
@@ -101,6 +102,11 @@ button, input, select { font: inherit; color: inherit; }
 /* One large initial opens a page, as a scribe would. */
 .opening::first-letter { float: left; margin: -0.035em 0.05em 0 -0.02em; font: 600 5.7em/0.72 var(--display); color: var(--ochre); }
 .lead.opening { min-height: 4.4em; }
+/* Forced colours put a plate behind every letter, and that of the initial would lie over the heading. */
+@media (forced-colors: active) {
+  .opening::first-letter { float: none; margin: 0; font: inherit; }
+  .lead.opening { min-height: 0; }
+}
 .page > h1 + .lead { margin-top: 1rem; }
 
 .notice { margin: 2rem 0; }
@@ -163,13 +169,14 @@ summary:hover { text-decoration-thickness: 3px; }
 details > h4, details > div > h4, .reasons-row article > h4 { margin-top: 1.25rem; }
 details p + p { margin-top: 0.4rem; }
 
-/* The two verdicts: same size, same ink. One line or two tells them apart as well as the words do. */
+/* The two verdicts: same size, same ink. One line or two tells them apart as well as the words do.
+   The thinner line gets the difference as margin and padding, in whole pixels, so both take the same room above, inside and below. */
 .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--column-gap, 2rem); }
 .verdicts > li { display: grid; grid-template-rows: subgrid; grid-row: span 3; }
 .judge-name { font-size: 1.75rem; }
 .judge-name span { display: block; font: 400 1.125rem/1.3 var(--text); color: var(--faded); }
-.verdict { margin: 0.9rem 0 0.8rem; padding: 0.42em 0 0.38em; font: 600 clamp(2.1rem, 3.5vw, 3.1rem)/1 var(--display); }
-.verdict.one-line { border-block: 6px solid var(--ink); margin-top: calc(0.9rem + 1.5px); padding-block: calc(0.42em + 1.5px) calc(0.38em + 1.5px); }
+.verdict { --room-above: 0.9rem; --room-below: 0.8rem; margin: var(--room-above) 0 var(--room-below); padding: 0.42em 0 0.38em; font: 600 clamp(2.1rem, 3.5vw, 3.1rem)/1 var(--display); }
+.verdict.one-line { border-block: 6px solid var(--ink); margin-block: calc(var(--room-above) + 1px) calc(var(--room-below) + 1px); padding-block: calc(0.42em + 2px) calc(0.38em + 2px); }
 .verdict.two-lines { border-block: 9px double var(--ink); }
 .verdict.no-verdict { border-block: 2px dashed var(--sepia); font-size: 1.75rem; }
 .verdict-reason { max-width: 40ch; }
@@ -209,7 +216,9 @@ details p + p { margin-top: 0.4rem; }
   .sheet::after, .sheet > main::before { overflow-anchor: none; content: ''; position: absolute; z-index: 0; top: 0; bottom: 0; right: calc(100% - 1px); width: 14px; background: url('../art/edge-side.svg') 100% 0 repeat-y; pointer-events: none; }
   .sheet::after { right: auto; left: calc(100% - 1px); transform: scaleX(-1); background-position: 100% 340px; }
   .sheet::before { inset-inline: -9px; }
-  .firelight { position: fixed; top: 1.37rem; right: 1.25rem; z-index: 4; }
+  /* It stays on the wall: half a scrollbar, the torn edge of the page and its own distance are taken off the margin.
+     Where that is narrow, its words stand on two lines. */
+  .firelight { --off: 0.75rem; position: fixed; top: 1.37rem; right: var(--off); z-index: 4; max-width: calc((100vw - var(--sheet)) / 2 - 9px - 16px - var(--off)); line-height: 1.25; text-align: right; }
 }
 @media print {
   html { background: none; }
@@ -226,7 +235,7 @@ details p + p { margin-top: 0.4rem; }
   .verdicts > li { display: block; }
   .judge-name { font-size: 1.5rem; }
   .judge-name span { display: inline; margin-left: 0.35em; font-size: 1.0625rem; }
-  .verdict, .verdict.one-line { margin: 0.35rem 0 0.4rem; font-size: 2.1rem; }
+  .verdict { --room-above: 0.35rem; --room-below: 0.4rem; font-size: 2.1rem; }
   .ledger th, .ledger td { padding-left: 0.6rem; }
   .points > li { padding-left: 0; }
   .points > li::before { position: static; float: left; margin-right: 0.45rem; line-height: 0.95; }

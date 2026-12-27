@@ -9,8 +9,11 @@
   .under-hammer, .beside-fold { --hit: 560ms; }
   .verdict.under-hammer { --above: 9px; --below: 9px; position: relative; border-color: transparent; }
   /* The lines of the two verdicts differ in thickness. The strip over them must not. */
-  .verdict.one-line.under-hammer { --above: 7.5px; --below: 6px; }
+  .verdict.one-line.under-hammer { --above: 7px; --below: 7px; }
   .under-hammer .verdict-words { opacity: 0; }
+  /* Forced colours would paint the transparent lines, which are not the same for either verdict. So the strike keeps its
+     own colours, and the verdict comes out in the ones the visitor chose. */
+  @media (forced-colors: active) { .verdict.under-hammer { --ink: CanvasText; forced-color-adjust: none; color: CanvasText; } }
 
   /* The same words twice more, glowing and charred, exactly over the ink. They only fade, so nothing is painted again. */
   .under-hammer::before, .under-hammer::after { content: attr(data-words) / ''; position: absolute; inset: 0; padding: inherit; opacity: 0; }
@@ -88,7 +91,7 @@
 
   /* The judges are stacked here, close below each other.
      In the tour the road runs close by on the left. */
-  @media (max-width: 760px) { .verdict.one-line.under-hammer { --below: 7.5px; } .strike { --left: 8px; --right: 30px; } .strike-stage { --over: 0px; } }
+  @media (max-width: 760px) { .strike { --left: 8px; --right: 30px; } .strike-stage { --over: 0px; } }
 
   .under-hammer:has([data-strike='falling']) {
     animation: bar-appears 1ms var(--hit) forwards;
