@@ -1,6 +1,6 @@
 # Tribunal specification
 
-Version 6, 23 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
+Version 9, 27 December 2026. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
 
 The charge sheet, [case/TRB-JS-001/charge-sheet.json](../case/TRB-JS-001/charge-sheet.json), is the specification of the *case*: what is agreed, what is open, what counts as evidence and which verdicts exist. This file is the specification of the *system* that tries it.
 
@@ -59,6 +59,7 @@ Each one is checkable, yes or no. The test that proves it carries the id in its 
 - **AC-23** A trial played by the scripted stand-in, not a model, is labelled as such everywhere it appears.
 - **AC-24** The site works at 360 px width, meets WCAG 2.2 AA contrast, and respects reduced motion.
 - **AC-28** On a trial and in the hall of the tour, a hammer falls once for each judge who ruled and that judge's verdict appears under it. Every ruling gets the same strike, whatever it says, so the motion never ranks, counts or joins them, and nothing else a visitor can see on the page gives a verdict away before its hammer falls. A judge without a ruling gets no strike. A hammer waits until the place of its verdict is in view in a visible tab, also when the ruling arrives in a running trial. A ruling that was there when a running trial was opened is simply shown. The verdicts can be read by a screen reader from the start. Once a hammer has started, any key, click, touch or scroll by the visitor shows every verdict in view at once; before that, scrolling only delays it, because that is how people arrive. The page moving itself does not count. With reduced motion nothing moves. When all three are in view, the last strike is over within four seconds of the first. Opening the trial again plays it again.
+- **AC-29** The site looks like a medieval court: vellum pages in a stone hall at night, on every page. Where the screen leaves room beside the page, torches burn on the walls and their light moves. Nothing there covers or shifts the page, takes a click, is read by a screen reader or says anything about the case. It is the same on every page and whatever the verdicts are. It stands still with reduced motion and in a hidden tab, and a visitor can stop it with one button that is remembered. Where there is no room, the page has its full width and the hall shows in the header only. Text keeps a contrast of at least 4.5 to 1 on what is behind it.
 
 ## 3. Boundaries
 
@@ -110,3 +111,4 @@ Each stage is a file in [config/panels](../config/panels), and every stage's pro
 | 6 | 2026-12-23 | A fresh review of turn 3 ([findings](reviews/2026-12-23-turn-3.md)) let a stub name a wait of one second again and again: the engine sent 2404 requests in one round. AC-25 now takes the longer wait. It also worked out that one trial could keep the server busy for about an hour, hence AC-27 |
 | 7 | 2026-12-24 | The first live trial on the server ended with three verdicts that were simply there. The owner asked for a judge's hammer before them and for the verdicts themselves to move, in the mood of the series. AC-28 is new, and says what the motion may not suggest |
 | 8 | 2026-12-24 | A fresh review of turn 5 ([findings](reviews/2026-12-24-turn-5.md)) read two verdicts from the reasons beside the ice before their hammers fell, and saw hammers fall in a hidden tab and below the edge of a phone. AC-28 now covers the text around a verdict, and each hammer waits until its own place is seen |
+| 9 | 2026-12-27 | The owner asked for a medieval site with motion around the page, and called the hammer that broke ice a little childish. AC-29 is new. AC-28 stays as it is, because what it asks for was right and only the drawing was not |

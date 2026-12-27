@@ -2,7 +2,7 @@
 
 Seven AI agents try one case, TRB-JS-001: was Jon Snow justified in killing Daenerys Targaryen? Four advocates argue, then three judges rule separately. The verdicts are never combined. Course project; what is graded is the discipline of the work as much as the app.
 
-Read before changing behaviour: `docs/spec.md` (acceptance criteria AC-01 to AC-28), `docs/api-contract.md` (the boundary between the two halves).
+Read before changing behaviour: `docs/spec.md` (acceptance criteria AC-01 to AC-29), `docs/api-contract.md` (the boundary between the two halves).
 
 ## Rules that must hold
 
@@ -19,6 +19,7 @@ Read before changing behaviour: `docs/spec.md` (acceptance criteria AC-01 to AC-
 - `case/` the charge sheet. `prompts/` the seven agents, one folder each, one file per version. `config/panels/` which model plays which role, `config/models.json` which models get the schema as text.
 - `backend/` .NET 10. `Tribunal.Core` (domain, contracts, no dependencies), `Tribunal.Services` (engine), `Tribunal.Data` (EF Core, model clients), `Tribunal.Api`, `Tribunal.Cli`, `tests/`.
 - `frontend/` React, strict TypeScript, Vite. `src/components`, `src/pages`, `src/services`, `src/models`, `src/utils`.
+- `art/` the scripts that draw every picture of the site.
 - `runs/<trial id>/` exactly two files: `protocol.md`, `budget.json`. `docs/decisions/` why things are as they are.
 
 ## Checks

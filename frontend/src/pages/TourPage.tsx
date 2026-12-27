@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router';
 import { ArgumentPoints, ArgumentRest } from '../components/Answers';
 import { FactProvider } from '../components/Facts';
 import { GuideBar } from '../components/GuideBar';
+import { GateStone } from '../components/GateStone';
 import { Ledger } from '../components/Ledger';
 import { InlineText, Markdown } from '../components/Markdown';
 import { Loading, Problem, ScriptedNote } from '../components/Notices';
@@ -86,6 +87,7 @@ function Gate({ caseFile: { chargeSheet: sheet }, trial }: { caseFile: CaseFile;
           : <p className="tour-source">You are walking through a trial recorded on {formatDate(trial.startedAt)}.</p>}
       </div>
       <div className="gate-wall">
+        <GateStone />
         <h2 id="gate-name">The gate</h2>
         <i data-rail="the-gate" aria-hidden="true" />
       </div>

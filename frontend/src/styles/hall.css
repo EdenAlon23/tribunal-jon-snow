@@ -1,0 +1,121 @@
+/*
+ * AC-29: the stone hall behind the page, the same on every page. Only opacity and transforms move, and only while
+ * `data-firelight` says so. The pictures are named inside the media queries that show them, so nobody else fetches them.
+ * The wall picture is 700 by 1550 with the pier in its middle. Its basket opens at 50% across and 47.5% down.
+ */
+.stone-hall, .firelight { display: none; }
+.torch, .fire, .fire-glow, .fire-frame, .fire-film, .fire-spark, .wall, .wall-dark, .torch-bars { position: absolute; display: block; }
+
+@media screen and (min-width: 1280px) {
+  :root {
+    /* The margins are never narrower than a pier and its torch. A tall window has a wider pier. */
+    --sheet: min(1240px, 100vw - 2 * max(9.6vw, min(17vh, 160px)));
+  }
+  .stone-hall { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+  .hall-side { --tall: 100vh; --wall-at: calc((200% - var(--sheet)) / 4); position: absolute; inset: 0 50% 0 0; overflow: hidden; }
+  /* The right half is the left one in a mirror, so the courses of stone meet behind the page. */
+  .hall-side + .hall-side { inset: 0 0 0 50%; transform: scaleX(-1); }
+  .hall-side .wall-dark { background: linear-gradient(rgba(9, 8, 10, 0.4), transparent 20% 75%, rgba(9, 8, 10, 0.35)), radial-gradient(75vh 110vh at var(--wall-at) 42%, transparent 34%, rgba(9, 8, 10, 0.9)); }
+}
+
+/* Everything a torch needs: the wall fills its box, the fire stands where the basket is. */
+@media screen and (min-width: 761px) {
+  .hall-side { --wide: calc(var(--tall) * 700 / 1550); }
+  /* The same stones again and again to both sides, so that they go on into the dark. */
+  .wall { left: calc(var(--wall-at) - var(--wide) * 1.5); top: var(--wall-top, 0); width: calc(var(--wide) * 5); height: var(--tall); background: url('../art/wall-a.webp') 0 0 / var(--wide) 100%; }
+  .wall-b { background-image: url('../art/wall-b.webp'); opacity: 0; }
+  .wall-c { background-image: url('../art/wall-c.webp'); opacity: 0; }
+  .wall-b, .wall-c { width: calc(var(--wide) * 2.2); mask-image: linear-gradient(90deg, #000 75%, transparent); }
+  .wall-dark { inset: 0; }
+  .torch { left: calc(var(--wall-at) - var(--wide) / 2); top: var(--wall-top, 0); width: var(--wide); height: var(--tall); }
+  /* The front of the basket again, over the foot of the fire. */
+  .torch-bars {
+    inset: 0;
+    background: url('../art/wall-a.webp') 0 0 / 100% 100%;
+    clip-path: polygon(44.82% 49.13%, 44.82% 49.11%, 43.98% 47.65%, 44.34% 47.65%, 45.21% 49.11%, 46.11% 49.11%, 45.70% 47.65%, 46.21% 47.65%, 46.73% 49.11%, 49.75% 49.11%, 49.75% 47.65%, 50.23% 47.65%, 50.23% 49.11%, 53.36% 49.11%, 53.86% 47.65%, 54.36% 47.65%, 53.98% 49.11%, 55.00% 49.11%, 55.66% 47.65%, 56.05% 47.65%, 55.39% 49.11%, 53.79% 52.46%, 53.75% 52.70%, 46.29% 52.70%, 46.25% 52.46%);
+  }
+  .torch .fire { left: 50%; bottom: 49.8%; width: 23%; aspect-ratio: 1 / 2; margin-left: -11.6%; }
+  .fire-frame { inset: 0; overflow: hidden; }
+  .fire-film { inset: 0 auto 0 0; width: 4800%; background: url('../art/flame.webp') 0 0 / 100% 100%; }
+  .fire-glow { inset: -20% -90% 0; background: radial-gradient(closest-side at 50% 62%, rgba(255, 150, 50, 0.34), rgba(255, 120, 30, 0.12) 50%, transparent); }
+  .fire-spark { left: 48%; bottom: 40%; width: 2px; height: 2px; border-radius: 50%; background: #ffc46b; box-shadow: 0 0 4px 1px rgba(255, 110, 20, 0.7); opacity: 0; }
+}
+
+/* Three seats, three windows. The two cups are at 11.3% and 88.7% across and 46% down. */
+.courtroom { position: relative; overflow: hidden; background: #1a0f09; }
+.court-picture { height: 100%; background: url('../art/court.webp') 50% 100% / cover; }
+.courtroom .fire, .dust { display: none; }
+@media screen and (min-width: 761px) {
+  /* A low window sees less of the vault, so that the words below are in view. The seats and their steps always show. */
+  .courtroom { max-height: max(300px, 46vh); display: flex; flex-direction: column; justify-content: flex-end; }
+  .court-picture { position: relative; flex: none; height: auto; aspect-ratio: 5 / 2; }
+  .courtroom .fire { display: block; left: 11.35%; top: 46.9%; width: 4.4%; aspect-ratio: 1 / 2; transform: translate(-50%, -96%); }
+  .courtroom .fire + .fire { left: 88.6%; }
+  .dust { display: block; position: absolute; inset: 0; mask-image: linear-gradient(transparent 38%, #000 55% 80%, transparent); }
+  .dust i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #dfe8ff; box-shadow: 0 0 3px #b9c8ee; opacity: 0.34; }
+  /* Each mote hangs in one of the three beams. */
+  .dust i:nth-child(1) { left: 31%; top: 52%; } .dust i:nth-child(2) { left: 29%; top: 66%; opacity: 0.5; } .dust i:nth-child(3) { left: 33%; top: 74%; }
+  .dust i:nth-child(4) { left: 28%; top: 80%; opacity: 0.22; } .dust i:nth-child(5) { left: 32%; top: 60%; } .dust i:nth-child(6) { left: 52%; top: 55%; }
+  .dust i:nth-child(7) { left: 55%; top: 63%; opacity: 0.5; } .dust i:nth-child(8) { left: 53%; top: 72%; } .dust i:nth-child(9) { left: 57%; top: 78%; opacity: 0.24; }
+  .dust i:nth-child(10) { left: 56%; top: 50%; } .dust i:nth-child(11) { left: 73%; top: 48%; opacity: 0.45; } .dust i:nth-child(12) { left: 75%; top: 60%; }
+  .dust i:nth-child(13) { left: 79%; top: 70%; opacity: 0.25; } .dust i:nth-child(14) { left: 77%; top: 56%; }
+}
+
+/* The outer gate. The baskets open at 13.9% and 86.1% across and 41% down. */
+.gate-torch { display: none; }
+@media screen and (min-width: 761px) {
+  .gate-torch { display: block; position: absolute; left: 13.9%; top: 0; width: 6.4%; height: 100%; margin-left: -3.2%; }
+  .gate-torch.right { left: 86.1%; }
+  .gate-torch .fire { left: 0; bottom: 55.5%; width: 100%; aspect-ratio: 1 / 2; }
+  /* The front of the basket again, over the foot of the fire. */
+  .gate-basket { position: absolute; inset: 0; background: url('../art/gate.webp') calc(10.7% / 0.936) 0 / calc(100% / 0.064) 100%; clip-path: polygon(26% 40.4%, 74% 40.4%, 62% 46.8%, 38% 46.8%); }
+  .right .gate-basket { background-position-x: calc(82.9% / 0.936); }
+}
+
+/* Nobody needs them on paper, and their fires are not there. */
+@media print { .courtroom, .gate-stone { display: none; } }
+
+/* The motion. Without `moving` everything above is a still picture, the same one that reduced motion shows. */
+@media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  [data-firelight='moving'] {
+    & .wall-b { animation: light-leans-left 5.3s ease-in-out infinite; }
+    & .wall-c { animation: light-leans-right 6.7s ease-in-out infinite; }
+    & .fire-film { animation: fire-burns 2.1s steps(48) infinite; }
+    & .fire-glow { animation: glow-breathes 3.1s ease-in-out infinite; }
+    & .fire-spark { animation: spark-rises 4.6s linear infinite; }
+    & .fire-spark:nth-child(4) { --drift: -14px; animation-duration: 6.1s; animation-delay: -2.2s; }
+    & .fire-spark:nth-child(5) { --drift: 22px; animation-duration: 7.3s; animation-delay: -5s; }
+    & .fire-spark:nth-child(6) { --drift: -26px; animation-duration: 8.9s; animation-delay: -3.4s; }
+    & .dust i { animation: mote-drifts 17s ease-in-out infinite alternate; }
+    & .dust i:nth-child(3n) { --drift: -18px; animation-duration: 23s; animation-delay: -7s; }
+    & .dust i:nth-child(3n + 1) { --drift: 14px; animation-duration: 29s; animation-delay: -13s; }
+    /* The second torch keeps its own time. */
+    & .hall-side + .hall-side, & .gate-torch.right {
+      & .wall-b { animation-duration: 6.1s; animation-delay: -2.9s; }
+      & .wall-c { animation-duration: 4.9s; animation-delay: -1.7s; }
+      & .fire-film { animation-duration: 2.4s; animation-delay: -1.1s; }
+      & .fire-glow { animation-duration: 3.7s; animation-delay: -1.9s; }
+      & .fire-spark { animation-delay: -4.1s; }
+      & .fire-spark:nth-child(5) { animation-delay: -1.4s; }
+    }
+    & .courtroom .fire + .fire .fire-film { animation-duration: 2.4s; animation-delay: -1.1s; }
+  }
+
+  /* One button, there wherever something burns. */
+  .site:has(.courtroom, .gate-stone) .firelight { display: block; }
+}
+@media screen and (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  .firelight { display: block; }
+}
+
+@keyframes fire-burns { to { transform: translateX(-100%); } }
+@keyframes light-leans-left { 0%, 100% { opacity: 0.1; } 18% { opacity: 0.85; } 31% { opacity: 0.3; } 47% { opacity: 1; } 63% { opacity: 0.15; } 80% { opacity: 0.7; } }
+@keyframes light-leans-right { 0%, 100% { opacity: 0.6; } 14% { opacity: 0.05; } 34% { opacity: 0.75; } 52% { opacity: 0.2; } 71% { opacity: 0.9; } 88% { opacity: 0.3; } }
+@keyframes glow-breathes { 0%, 100% { opacity: 0.75; } 22% { opacity: 1; } 41% { opacity: 0.6; } 68% { opacity: 0.95; } 83% { opacity: 0.7; } }
+@keyframes spark-rises {
+  0%, 60% { opacity: 0; transform: none; }
+  64% { opacity: 1; }
+  80% { opacity: 0.9; transform: translate(calc(var(--drift, 9px) * -0.3), -13vh); }
+  100% { opacity: 0; transform: translate(var(--drift, 9px), -24vh); }
+}
+@keyframes mote-drifts { from { transform: translate(0, 9px); } to { transform: translate(var(--drift, 20px), -22px); } }

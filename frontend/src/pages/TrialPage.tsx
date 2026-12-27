@@ -6,7 +6,7 @@ import { FactProvider } from '../components/Facts';
 import { FloorPlan } from '../components/FloorPlan';
 import { Ledger } from '../components/Ledger';
 import { Loading, Problem, ScriptedNote } from '../components/Notices';
-import { besideIce, JudgeName, Verdicts } from '../components/Verdicts';
+import { besideFold, JudgeName, Verdicts } from '../components/Verdicts';
 import type { CaseFile } from '../models/contract';
 import { HttpError } from '../services/http';
 import { recordedCase } from '../services/recordings';
@@ -73,7 +73,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
             <h2 id="reasons">The reasons</h2>
             <div className="reasons-row">
               {trial.rulings.map(({ agentId, ruling, reason }) => (
-                <article key={agentId} className={besideIce(strikes.phaseOf(agentId)).trim() || undefined} data-reasons-of={agentId}>
+                <article key={agentId} className={besideFold(strikes.phaseOf(agentId)).trim() || undefined} data-reasons-of={agentId}>
                   <JudgeName agent={agents.find((a) => a.id === agentId)} />
                   {ruling ? <RulingReasons ruling={ruling} /> : <p>{reason ?? 'This judge has not ruled.'}</p>}
                 </article>

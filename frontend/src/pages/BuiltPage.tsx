@@ -2,10 +2,10 @@ import { Link } from 'react-router';
 
 export function BuiltPage() {
   return (
-    <div className="page built">
+    <div className="page reading built">
       <title>How it was built. Tribunal</title>
       <h1>How it was built</h1>
-      <p className="lead">Most of this is ordinary code. A model speaks in seven places and nowhere else.</p>
+      <p className="lead opening">Most of this is ordinary code. A model speaks in seven places and nowhere else.</p>
 
       <h2>First the rules, then the code</h2>
       <p>The case was fixed before anything was built: what is agreed, what is open, what counts as evidence, and the two verdicts that are allowed. Then came a specification, a list of criteria that can each be checked with yes or no. A test that proves one of them carries its number in its name.</p>

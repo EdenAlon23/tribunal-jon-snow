@@ -1,25 +1,27 @@
 .home {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, min(46vw, 620px));
-  gap: 2rem clamp(2rem, 6vw, 6rem);
-  max-width: 1360px;
+  gap: 1.5rem clamp(2rem, 5vw, 4.5rem);
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 1rem var(--edge) 0;
+  padding: 0 var(--edge);
 }
-.home h1 { font-size: clamp(3rem, 1.2rem + 5.6vw, 6rem); line-height: 0.95; }
-.home-words { padding-top: clamp(0.5rem, 6vh, 4.5rem); }
-.home-words > p { margin-top: 1.75rem; }
+/* The page opens with the courtroom, painted at its head, and the question of the case below it. */
+.home-opening { grid-column: 1 / -1; }
+.home .courtroom { margin: 16px calc(16px - var(--edge)) 0; outline: 1.5px solid var(--ink); outline-offset: 3px; }
+.home h1 { margin-top: 1.6rem; font-size: clamp(2.6rem, 3.3vw, 3.3rem); line-height: 1; }
+.home-words > p + p { margin-top: 1.5rem; }
 
 .trial-list { margin-top: 2.5rem; max-width: 60rem; }
-.trial-list li { padding: 1.4rem 0; border-top: 3px solid var(--soot); }
+.trial-list li { padding: 1.4rem 0; background: url('../art/pen.svg') 0 0 / 100% 5px no-repeat; }
 .trial-list h2 { font-size: 2rem; }
 .trial-list .scripted-tag { margin-top: 0.4rem; }
 .start { margin-top: 4rem; }
 .start h2 { margin-bottom: 0.75rem; }
 .start-form { display: grid; gap: 0.35rem; max-width: 28rem; }
 .start-form label { font-weight: 700; margin-top: 0.8rem; }
-.start-form input, .start-form select { width: 100%; padding: 0.55em 0.7em; border: 2px solid var(--soot); border-radius: 0; background: var(--floor); }
-.start-form .hint { color: var(--slate); }
+.start-form input, .start-form select { width: 100%; padding: 0.55em 0.7em; border: 1.5px solid var(--ink); border-radius: 0; background: var(--floor); }
+.start-form .hint { color: var(--faded); }
 .start-form .button { margin-top: 1.1rem; justify-self: start; }
 .form-problem { font-weight: 700; }
 
@@ -34,9 +36,9 @@
 .reasons-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; margin-top: 1.75rem; }
 .reasons-row .position { margin-top: 0.75rem; }
 .reasons-row p + p { margin-top: 0.4rem; }
-.argument { border-top: 3px solid var(--soot); }
+.argument { background: url('../art/pen.svg') 0 0 / 100% 5px no-repeat; }
 section > h2 + p + .argument, .notice + .argument { margin-top: 1.5rem; }
-.argument:last-child { border-bottom: 3px solid var(--soot); }
+.argument:last-child { background: url('../art/pen.svg') 0 0 / 100% 5px no-repeat, url('../art/pen.svg') 0 100% / 100% 5px no-repeat; }
 .argument summary { padding: 0.8rem 0; font-weight: 400; text-decoration: none; }
 .argument summary strong { font: 600 1.75rem/1 var(--display); margin: 0 0.4rem; }
 .argument summary:hover strong { text-decoration: underline; text-decoration-thickness: 2px; }
@@ -47,38 +49,52 @@ section > h2 + p + .argument, .notice + .argument { margin-top: 1.5rem; }
 .trial .onward { margin: 1.75rem 0 1rem; }
 .hashes li { padding: 0.5rem 0; }
 code { font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace; font-size: 0.8em; overflow-wrap: anywhere; }
-.hashes code { display: block; color: var(--slate); }
+.hashes code { display: block; color: var(--faded); }
 
 .course { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 5rem); }
 .course-words .button { margin-top: 1rem; }
 .event-log { margin-top: 1.75rem; min-height: 22rem; }
 .event-log li { display: grid; grid-template-columns: 3.4rem 1fr; padding: 0.28rem 0; }
 .event-log .round { margin-top: 0.9rem; font-weight: 700; }
-.event-log .clock { color: var(--slate); font-variant-numeric: tabular-nums; font-weight: 400; }
+.event-log .clock { color: var(--faded); font-variant-numeric: tabular-nums; font-weight: 400; }
 
 .agents { margin: 1.5rem 0 3.5rem; }
-.agents > li { padding: 1.1rem 0; border-top: 3px solid var(--soot); }
+.agents > li { padding: 1.1rem 0; background: url('../art/pen.svg') 0 0 / 100% 5px no-repeat; }
 .agents + h2 { margin-top: 3rem; }
 .page > .lead + h2 { margin-top: 3rem; }
-.prompt { padding: 0.5rem 0 1.5rem 1.5rem; margin-top: 0.5rem; border-left: var(--wall) solid var(--ash); }
+.prompt { padding: 0.5rem 0 1.5rem 1.5rem; margin-top: 0.5rem; border-left: 1.5px solid var(--sepia); }
 .prompt h4 { margin: 1.4rem 0 0.25rem; }
 .prompt ul { list-style: disc; padding-left: 1.2em; }
 .prompt ol { list-style: decimal; padding-left: 1.4em; }
 .prompt li { max-width: 66ch; margin-top: 0.3rem; }
-.prompt .hash { margin-top: 1.5rem; color: var(--slate); }
+.prompt .hash { margin-top: 1.5rem; color: var(--faded); }
 
 .built h2 { margin: 3.25rem 0 0.6rem; font-size: 2.25rem; }
 .built p + p, .built ol + p { margin-top: 0.8rem; }
 .built ol { list-style: decimal; padding-left: 1.4em; margin-top: 0.8rem; }
 .built li { max-width: 64ch; margin-top: 0.35rem; }
 
+/* Pages that are only read. The sheet is as wide as on every page, so that the hall behind it stays where it is, and the
+   writing is larger to fill it. */
+@media screen and (min-width: 1280px) {
+  .reading { font-size: 1.4375rem; }
+  .reading p, .reading li { max-width: 72ch; }
+  .reading > h1 { font-size: 5.25rem; }
+  .reading > .lead { font-size: 1.75rem; max-width: 46ch; }
+  .reading h3 { font-size: 2.125rem; }
+  .reading .trial-list h2, .built.reading h2 { font-size: 2.625rem; }
+  .reading .trial-list, .reading .trial-list li, .reading .agents > li { max-width: none; }
+  .reading .prompt h4 { font-size: 1em; }
+}
+
 @media (max-width: 1000px) {
   .reasons-row { gap: 2rem; }
 }
 @media (max-width: 760px) {
-  .home { grid-template-columns: 1fr; padding-top: 0; }
-  .home-words { padding-top: 0.75rem; }
-  .home-words > p { margin-top: 1.25rem; }
+  .home { grid-template-columns: 1fr; gap: 1.25rem; }
+  .home .courtroom { height: 230px; }
+  .home h1 { margin-top: 1.25rem; line-height: 0.98; }
+  .home-words > p + p { margin-top: 1.25rem; }
   .verdict-room { margin: 0.75rem 0 1.25rem; padding: 1rem 1rem 0.8rem; }
   .trial-head p { font-size: 1.125rem; }
   .reasons-row { grid-template-columns: 1fr; gap: 3rem; padding: 0; }

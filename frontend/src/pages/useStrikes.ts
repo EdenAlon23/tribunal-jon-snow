@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import hammer from '../art/hammer.webp';
 import type { Strikes } from '../components/Verdicts';
 import type { JudgeId, RulingSlot } from '../models/contract';
 
@@ -6,8 +7,8 @@ import type { JudgeId, RulingSlot } from '../models/contract';
 const settleMs = 250;
 /** From one hammer to the next. */
 const apartMs = 900;
-/** Late fonts move the page. The first hammer waits for them, but not for ever. */
-const fontsMs = 1000;
+/** Late fonts move the page, and a strike without its picture is none. The first hammer waits for both, but not for ever. */
+const waitMs = 1000;
 
 /** With these a visitor moves the view, so while nothing falls they are a way to get to a verdict. */
 const scrollKeys = [' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'];
@@ -38,6 +39,7 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
     () => (running || skip ? Object.fromEntries(ruled.map((id) => [id, 'rest'])) : {}),
   );
   const lastFall = useRef(-Infinity);
+  const picture = useRef<HTMLImageElement | null>(null);
 
   const phaseOf: Strikes['phaseOf'] = (id) => {
     const now = struck[id] ?? 'waiting';
@@ -57,12 +59,18 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
     const ids = waiting.split(' ') as JudgeId[];
     const since = performance.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const fontsPending = () => lastFall.current === -Infinity && document.fonts?.status === 'loading' && performance.now() - since < fontsMs;
+    if (!picture.current) {
+      picture.current = new Image();
+      picture.current.src = hammer; // the same file that strike.css shows, so it is fetched once
+    }
+    // `complete` is true for a picture that failed, too. Then nothing is worth waiting for.
+    const pending = () => lastFall.current === -Infinity && performance.now() - since < waitMs
+      && (document.fonts?.status === 'loading' || picture.current?.complete === false);
     // Nobody may face an empty place: words that are looked at while their verdict is out of view are simply shown.
     const showReadOnes = (words: string) => show(ids.filter((id) => !verdictInView(id) && inView(`[${words}="${id}"]`)));
     const look = () => {
       arm();
-      if (document.hidden || fontsPending()) return;
+      if (document.hidden || pending()) return;
       showReadOnes('data-principle-of');
       showReadOnes('data-reasons-of');
       const next = ids.find(verdictInView);
