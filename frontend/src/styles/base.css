@@ -106,6 +106,8 @@ button, input, select { font: inherit; color: inherit; }
 @media (forced-colors: active) {
   .opening::first-letter { float: none; margin: 0; font: inherit; }
   .lead.opening { min-height: 0; }
+  /* The vellum is light whatever the visitor chose, so the page is their plain colour instead. */
+  .sheet, .room { background: Canvas; }
 }
 .page > h1 + .lead { margin-top: 1rem; }
 

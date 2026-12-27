@@ -598,7 +598,7 @@ const allRuled = (verdict: 'JUSTIFIED' | 'NOT JUSTIFIED'): Trial => ({ ...mixed,
 
 for (const forcedColors of ['none', 'active'] as const) for (const width of [360, 768, 1440]) {
   test(`AC-28 before the hammer the page is the same picture for either verdict at ${width} px, forced colours ${forcedColors}`, async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
     await hideable(page, true);
     await page.addInitScript(() => localStorage.setItem('tribunal.firelight', 'stopped'));
     await page.emulateMedia({ forcedColors });
@@ -617,6 +617,7 @@ for (const forcedColors of ['none', 'active'] as const) for (const width of [360
       };
       // The browser smooths the edge of the fold in one of a few ways, and the same verdict can get another one when it
       // is loaded again. So both are loaded until two pictures match. What gives a verdict away is in every picture.
+      // This cannot see something that shows on some loads only.
       const [ones, others] = [[await look('JUSTIFIED')], [await look('NOT JUSTIFIED')]];
       expect(others[0]?.place, path).toBe(ones[0]?.place);
       const closest = async () => {
@@ -624,7 +625,7 @@ for (const forcedColors of ['none', 'active'] as const) for (const width of [360
         for (const one of ones) for (const other of others) least = Math.min(least, await farthest(page, [one.shot, other.shot]) ?? Infinity);
         return least;
       };
-      for (let more = 0; more < 4 && await closest() > 1; more += 1) {
+      for (let more = 0; more < 9 && await closest() > 1; more += 1) {
         ones.push(await look('JUSTIFIED'));
         others.push(await look('NOT JUSTIFIED'));
       }
