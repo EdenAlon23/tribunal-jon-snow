@@ -1,21 +1,16 @@
 .home {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, min(46vw, 620px));
-  gap: 2.25rem clamp(2rem, 5vw, 4.5rem);
+  gap: 1.5rem clamp(2rem, 5vw, 4.5rem);
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 var(--edge);
 }
-/* The page opens with the courtroom, painted at its head, and the question of the case stands in it. */
-.home-opening { grid-column: 1 / -1; margin: 0 calc(16px - var(--edge)); padding-top: 16px; }
-.home .courtroom { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+/* The page opens with the courtroom, painted at its head, and the question of the case below it. */
+.home-opening { grid-column: 1 / -1; }
+.home .courtroom { margin: 16px calc(16px - var(--edge)) 0; outline: 1.5px solid var(--ink); outline-offset: 3px; }
+.home h1 { margin-top: 1.6rem; font-size: clamp(2.6rem, 3.3vw, 3.3rem); line-height: 1; }
 .home-words > p + p { margin-top: 1.5rem; }
-@media (min-width: 761px) {
-  .home-opening { position: relative; }
-  .home-opening::after { content: ''; position: absolute; inset: 40% 0 0; background: radial-gradient(58% 78% at 50% 78%, rgba(12, 7, 4, 0.86), rgba(12, 7, 4, 0.7) 50%, transparent), linear-gradient(transparent, rgba(12, 7, 4, 0.5)); pointer-events: none; }
-  .home h1 { position: absolute; z-index: 1; inset: auto 6% 5%; font-size: clamp(2.6rem, 0.9rem + 3.3vw, 4.1rem); line-height: 1; text-align: center; color: var(--candle); text-shadow: 0 0 24px rgba(0, 0, 0, 0.9), 0 2px 3px rgba(0, 0, 0, 0.9); }
-}
-@media print { .home h1 { position: static; color: var(--ink); text-shadow: none; } }
 
 .trial-list { margin-top: 2.5rem; max-width: 60rem; }
 .trial-list li { padding: 1.4rem 0; background: url('../art/pen.svg') 0 0 / 100% 5px no-repeat; }
@@ -79,13 +74,26 @@ code { font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace; font-size: 
 .built ol { list-style: decimal; padding-left: 1.4em; margin-top: 0.8rem; }
 .built li { max-width: 64ch; margin-top: 0.35rem; }
 
+/* Pages that are only read. The sheet is as wide as on every page, so that the hall behind it stays where it is, and the
+   writing is larger to fill it. */
+@media screen and (min-width: 1280px) {
+  .reading { font-size: 1.4375rem; }
+  .reading p, .reading li { max-width: 72ch; }
+  .reading > h1 { font-size: 5.25rem; }
+  .reading > .lead { font-size: 1.75rem; max-width: 46ch; }
+  .reading h3 { font-size: 2.125rem; }
+  .reading .trial-list h2, .built.reading h2 { font-size: 2.625rem; }
+  .reading .trial-list, .reading .trial-list li, .reading .agents > li { max-width: none; }
+  .reading .prompt h4 { font-size: 1em; }
+}
+
 @media (max-width: 1000px) {
   .reasons-row { gap: 2rem; }
 }
 @media (max-width: 760px) {
   .home { grid-template-columns: 1fr; gap: 1.25rem; }
   .home .courtroom { height: 230px; }
-  .home h1 { padding: 1.1rem var(--edge) 0; font-size: 2.6rem; line-height: 0.98; }
+  .home h1 { margin-top: 1.25rem; line-height: 0.98; }
   .home-words > p + p { margin-top: 1.25rem; }
   .verdict-room { margin: 0.75rem 0 1.25rem; padding: 1rem 1rem 0.8rem; }
   .trial-head p { font-size: 1.125rem; }

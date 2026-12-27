@@ -302,3 +302,23 @@ for (const width of [360, 768, 1280, 1440, 2560]) {
     }
   });
 }
+
+for (const [width, height] of [[1440, 900], [1920, 950]] as const) {
+  test(`AC-29 the front page shows the three seats, the question, the introduction and the way in at once at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await settled(page);
+    const box = async (at: ReturnType<Page['locator']>) => { const b = await at.boundingBox(); return { top: b?.y ?? NaN, bottom: (b?.y ?? NaN) + (b?.height ?? NaN), height: b?.height ?? NaN }; };
+    const picture = await box(page.locator('.courtroom'));
+    const question = await box(page.getByRole('heading', { level: 1 }));
+    const button = await box(page.getByRole('link', { name: 'Walk through the trial' }));
+    expect(picture.top).toBeGreaterThan(0);
+    expect(picture.height).toBeGreaterThan(300);
+    // The picture is cut above, never below, where the steps to the seats are.
+    expect(Math.abs((await box(page.locator('.court-picture'))).bottom - picture.bottom)).toBeLessThan(1);
+    expect(question.top).toBeGreaterThan(picture.bottom);
+    expect(question.height).toBeLessThan(90); // one line
+    expect((await box(page.locator('.lead'))).bottom).toBeLessThan(button.top);
+    expect(button.bottom).toBeLessThanOrEqual(height);
+  });
+}

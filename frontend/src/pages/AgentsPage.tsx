@@ -8,7 +8,7 @@ import { useLoaded } from './useLoaded';
 export function AgentsPage() {
   const loaded = useLoaded('case', recordedCase);
   return (
-    <div className="page">
+    <div className="page reading">
       <title>The seven agents. Tribunal</title>
       <h1>The seven agents</h1>
       <p className="lead opening">Every agent is a separate call to a model with its own written instructions. Below are the full texts, as the models receive them.</p>

@@ -20,7 +20,7 @@
 
 /* Everything a torch needs: the wall fills its box, the fire stands where the basket is. */
 @media screen and (min-width: 761px) {
-  .hall-side, .gate-side { --wide: calc(var(--tall) * 700 / 1550); }
+  .hall-side { --wide: calc(var(--tall) * 700 / 1550); }
   /* The same stones again and again to both sides, so that they go on into the dark. */
   .wall { left: calc(var(--wall-at) - var(--wide) * 1.5); top: var(--wall-top, 0); width: calc(var(--wide) * 5); height: var(--tall); background: url('../art/wall-a.webp') 0 0 / var(--wide) 100%; }
   .wall-b { background-image: url('../art/wall-b.webp'); opacity: 0; }
@@ -43,12 +43,12 @@
 
 /* Three seats, three windows. The two cups are at 11.3% and 88.7% across and 46% down. */
 .courtroom { position: relative; overflow: hidden; background: #1a0f09; }
-.court-picture { height: 100%; background: url('../art/court.webp') center / cover; }
+.court-picture { height: 100%; background: url('../art/court.webp') 50% 100% / cover; }
 .courtroom .fire, .dust { display: none; }
 @media screen and (min-width: 761px) {
-  /* A low window sees less of the floor, so that the words below it are in view. */
-  .courtroom { max-height: max(300px, 46vh); }
-  .court-picture { position: relative; height: auto; aspect-ratio: 5 / 2; }
+  /* A low window sees less of the vault, so that the words below are in view. The seats and their steps always show. */
+  .courtroom { max-height: max(300px, 46vh); display: flex; flex-direction: column; justify-content: flex-end; }
+  .court-picture { position: relative; flex: none; height: auto; aspect-ratio: 5 / 2; }
   .courtroom .fire { display: block; left: 11.35%; top: 46.9%; width: 4.4%; aspect-ratio: 1 / 2; transform: translate(-50%, -96%); }
   .courtroom .fire + .fire { left: 88.6%; }
   .dust { display: block; position: absolute; inset: 0; mask-image: linear-gradient(transparent 38%, #000 55% 80%, transparent); }
@@ -59,6 +59,17 @@
   .dust i:nth-child(7) { left: 55%; top: 63%; opacity: 0.5; } .dust i:nth-child(8) { left: 53%; top: 72%; } .dust i:nth-child(9) { left: 57%; top: 78%; opacity: 0.24; }
   .dust i:nth-child(10) { left: 56%; top: 50%; } .dust i:nth-child(11) { left: 73%; top: 48%; opacity: 0.45; } .dust i:nth-child(12) { left: 75%; top: 60%; }
   .dust i:nth-child(13) { left: 79%; top: 70%; opacity: 0.25; } .dust i:nth-child(14) { left: 77%; top: 56%; }
+}
+
+/* The outer gate. The baskets open at 13.9% and 86.1% across and 41% down. */
+.gate-torch { display: none; }
+@media screen and (min-width: 761px) {
+  .gate-torch { display: block; position: absolute; left: 13.9%; top: 0; width: 6.4%; height: 100%; margin-left: -3.2%; }
+  .gate-torch.right { left: 86.1%; }
+  .gate-torch .fire { left: 0; bottom: 55.5%; width: 100%; aspect-ratio: 1 / 2; }
+  /* The front of the basket again, over the foot of the fire. */
+  .gate-basket { position: absolute; inset: 0; background: url('../art/gate.webp') calc(10.7% / 0.936) 0 / calc(100% / 0.064) 100%; clip-path: polygon(26% 40.4%, 74% 40.4%, 62% 46.8%, 38% 46.8%); }
+  .right .gate-basket { background-position-x: calc(82.9% / 0.936); }
 }
 
 /* The motion. Without `moving` everything above is a still picture, the same one that reduced motion shows. */
@@ -76,7 +87,7 @@
     & .dust i:nth-child(3n) { --drift: -18px; animation-duration: 23s; animation-delay: -7s; }
     & .dust i:nth-child(3n + 1) { --drift: 14px; animation-duration: 29s; animation-delay: -13s; }
     /* The second torch keeps its own time. */
-    & .hall-side + .hall-side, & .gate-side + .gate-side {
+    & .hall-side + .hall-side, & .gate-torch.right {
       & .wall-b { animation-duration: 6.1s; animation-delay: -2.9s; }
       & .wall-c { animation-duration: 4.9s; animation-delay: -1.7s; }
       & .fire-film { animation-duration: 2.4s; animation-delay: -1.1s; }

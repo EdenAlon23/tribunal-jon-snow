@@ -31,7 +31,7 @@ export function TrialsPage() {
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 
   return (
-    <div className="page">
+    <div className="page reading">
       <title>Trials. Tribunal</title>
       <h1>Trials</h1>
       <p className="lead opening">Every run of the case, with the models that took part. Open one to see its three verdicts.</p>

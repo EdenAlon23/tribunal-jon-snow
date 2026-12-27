@@ -505,3 +505,87 @@ test('AC-28 the page moving itself ends nothing', async ({ page }) => {
   await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
   expect((await readLog(page)).falls).toEqual(judgeIds);
 });
+
+/** The page with every verdict still under its fold, for as long as it takes to look. */
+async function waitingFolds(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(strikes(page)).toHaveCount(3);
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'fold-appears' && a.playState !== 'finished').length)).toBe(0);
+}
+
+for (const width of [320, 360, 768, 1280, 1440, 1920]) {
+  test(`AC-28 no hammer covers the name or the school of any judge at ${width} px`, async ({ page }) => {
+    await hideable(page, true);
+    await page.addInitScript(() => localStorage.setItem('tribunal.firelight', 'stopped'));
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of [trialPage, '/tour/the-hall']) {
+      await waitingFolds(page, path);
+      // The film never leaves the box of the hammer, so the box covers whatever any frame of the blow can.
+      const { boxes, covered } = await page.evaluate(() => {
+        const names = [...document.querySelectorAll('[data-verdict-of] .judge-name')].flatMap((name) => {
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          return [...range.getClientRects()];
+        });
+        const hammers = [...document.querySelectorAll('.strike-hammer')].map((e) => ({ box: e.getBoundingClientRect(), clip: getComputedStyle(e).overflow }));
+        return {
+          boxes: hammers.map(({ box, clip }) => ({ clip, large: box.width >= 100, inside: box.right <= document.documentElement.clientWidth })),
+          covered: hammers.flatMap(({ box: h }, i) => names.filter((n) => n.left < h.right && n.right > h.left && n.top < h.bottom && n.bottom > h.top).map((n) => `${i}: ${Math.round(n.left)},${Math.round(n.top)}`)),
+        };
+      });
+      expect(boxes, path).toEqual(Array(3).fill({ clip: 'hidden', large: true, inside: true }));
+      expect(covered, path).toEqual([]);
+    }
+  });
+}
+
+for (const width of [360, 1440]) {
+  test(`AC-28 the fold lets nothing of what lies under it through at ${width} px`, async ({ page }) => {
+    await hideable(page, true);
+    await page.addInitScript(() => localStorage.setItem('tribunal.firelight', 'stopped'));
+    await page.setViewportSize({ width, height: 900 });
+    await waitingFolds(page, trialPage);
+    const { x = 0, y = 0, width: wide = 0, height = 0 } = await page.locator('.verdict').first().boundingBox() ?? {};
+    const clip = { x: x + 6, y: y + 4, width: wide - 12, height: height - 8 }; // the edges of the strip are uneven
+    // Words that are plain to see, first in one colour and then in another. The fold has to look the same over both.
+    const over = (color: string) => page.screenshot({ clip, style: `.verdict-words { opacity: 1 !important; color: ${color} !important; background: ${color}; }` });
+    const shots = [await over('#fff'), await over('#000')].map((shot) => shot.toString('base64'));
+    const apart = await page.evaluate(async (pngs) => {
+      const [one, two] = await Promise.all(pngs.map(async (png) => {
+        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+        const context = new OffscreenCanvas(image.width, image.height).getContext('2d') as OffscreenCanvasRenderingContext2D;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      }));
+      return one?.reduce((most, level, i) => Math.max(most, Math.abs(level - (two?.[i] ?? Infinity))), 0);
+    }, shots);
+    // Out of 255. The browser sometimes paints the vellum one step lighter the second time, whatever lies under it.
+    expect(apart).toBeLessThanOrEqual(1);
+  });
+}
+
+test('AC-28 the hammer has its size in a browser that does not know round()', async ({ page }) => {
+  await hideable(page, true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await waitingFolds(page, trialPage);
+  const sizes = await page.evaluate(() => {
+    const size = () => { const { width, height } = (document.querySelector('.strike-hammer') as Element).getBoundingClientRect(); return [width, height]; };
+    const known = size();
+    let taken = 0;
+    // Such a browser skips the whole @supports block, and drops any other declaration that uses the function.
+    const forget = (rules: CSSRuleList, parent: CSSStyleSheet | CSSGroupingRule) => {
+      for (let i = rules.length - 1; i >= 0; i -= 1) {
+        const rule = rules[i] as CSSRule;
+        if (rule instanceof CSSSupportsRule && rule.conditionText.includes('round(')) { parent.deleteRule(i); taken += 1; continue; }
+        if (rule instanceof CSSStyleRule) for (const name of [...rule.style]) if (rule.style.getPropertyValue(name).includes('round(')) { rule.style.setProperty(name, 'initial'); taken += 1; }
+        if ('cssRules' in rule) forget(rule.cssRules as CSSRuleList, rule as CSSGroupingRule);
+      }
+    };
+    for (const sheet of document.styleSheets) forget(sheet.cssRules, sheet);
+    return { known, unknown: size(), taken };
+  });
+  expect(sizes.taken).toBeGreaterThan(0);
+  for (const i of [0, 1]) expect(Math.abs((sizes.unknown[i] ?? 0) - (sizes.known[i] ?? 0))).toBeLessThan(2);
+});

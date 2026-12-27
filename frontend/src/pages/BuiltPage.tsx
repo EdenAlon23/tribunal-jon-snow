@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 
 export function BuiltPage() {
   return (
-    <div className="page built">
+    <div className="page reading built">
       <title>How it was built. Tribunal</title>
       <h1>How it was built</h1>
       <p className="lead opening">Most of this is ordinary code. A model speaks in seven places and nowhere else.</p>

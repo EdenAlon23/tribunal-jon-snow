@@ -41,13 +41,11 @@
 .gate-front .charge { grid-column: 2; grid-row: 1; padding-top: 0.75rem; }
 .gate-front .charge p { font-size: 1.375rem; line-height: 1.4; }
 .gate-front .scripted-note, .gate-front .tour-source { grid-column: 2; grid-row: 2; }
-.gate-wall { --h: clamp(262px, 36vh, 480px); position: relative; margin: 1.25rem calc(20px - var(--edge)) 0; padding-bottom: 96px; }
+.gate-wall { --h: min(clamp(262px, 36vh, 480px), (var(--sheet, 100vw) - 40px) * 0.45); position: relative; margin: 1.25rem calc(20px - var(--edge)) 0; padding-bottom: 96px; }
 .gate-wall h2 { position: absolute; left: calc(var(--edge) - 20px); bottom: 20px; }
-/* Two torches on either side of a way in, cut from the same wall that stands around the page. */
+/* gate.webp is 1600 by 720. A low window sees less of the foot of the doors. */
 .gate-stone { position: relative; height: var(--h); overflow: hidden; background: var(--night); outline: 1.5px solid var(--ink); outline-offset: 3px; }
-.gate-side { --tall: calc(var(--h) * 3.74); --wall-at: calc(100% - var(--h) * 0.75); --wall-top: calc(var(--h) * -1.13); position: absolute; inset: 0 50% 0 0; overflow: hidden; }
-.gate-side + .gate-side { inset: 0 0 0 50%; transform: scaleX(-1); }
-.gate-side .wall-dark { background: linear-gradient(90deg, #0b090a 10px, rgba(9, 8, 10, 0.55) 18%, transparent 45% 74%, #0b090a 97%); }
+.gate-picture { position: relative; width: 100%; aspect-ratio: 1600 / 720; background: url('../art/gate.webp') 0 0 / 100% 100%; }
 .gate-wall [data-rail] { top: calc(var(--h) + 8px); }
 
 /* 2. The record */
@@ -215,9 +213,11 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   .gate-front .scripted-note { padding-left: 1.6rem; }
   .gate-front .charge p { font-size: 1.1875rem; }
   .gate-wall { margin: 1.25rem 0 0 -14px; padding-bottom: 84px; }
-  .gate-stone { height: 150px; background: url('../art/wall-a.webp') 50% 49% / 250px auto; }
+  /* The doors alone. */
+  .gate-stone { height: 190px; }
+  .gate-picture { height: 100%; aspect-ratio: auto; background-position: 50% 0; background-size: 600px auto; }
   .gate-wall h2 { left: 14px; }
-  .gate-wall [data-rail] { top: 158px; }
+  .gate-wall [data-rail] { top: 198px; }
 
   .record, .hall { --door: 26px; --door-at: 20px; margin: 4rem 14px 0 0; padding: 0 0.9rem 0 0; }
   .record .aisle [data-rail], .hall .aisle [data-rail], .ledger-block .aisle [data-rail] { left: 20px; }
