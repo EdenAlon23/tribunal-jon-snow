@@ -68,8 +68,11 @@ for (const width of [360, 768, 1440]) {
       await page.addInitScript(() => localStorage.setItem('tribunal.firelight', 'stopped'));
       await record(page, mixed);
       await page.goto(trialPage);
+      // On a slow machine the network is quiet before the page is drawn, and the page asks for its fonts only then.
+      await expect(page.locator('.verdict')).toHaveCount(judgeIds.length);
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.weight).sort())).toEqual(['400', '500', '600', '700']);
       const measure = () => page.locator('.verdict, .judge-name, .trial h2').evaluateAll((all) => JSON.stringify(all.map((e) => [e.getBoundingClientRect().height, (e as HTMLElement).offsetTop])));
       if (reducedMotion === 'no-preference') {
         await expect(page.locator('[data-strike=falling]').first()).toBeAttached();
@@ -521,9 +524,9 @@ const farthest = (page: Page, shots: Buffer[]) => page.evaluate(async (pngs) => 
 /** The page with every verdict still under its fold, for as long as it takes to look. */
 async function waitingFolds(page: Page, path: string): Promise<void> {
   await page.goto(path);
+  await expect(strikes(page)).toHaveCount(3);
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
-  await expect(strikes(page)).toHaveCount(3);
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'fold-appears' && a.playState !== 'finished').length)).toBe(0);
 }
 
