@@ -11,6 +11,8 @@ for (const path of pages) {
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
+      // The network can be quiet before the page is drawn, and an empty page breaks no rule.
+      await expect(page.locator('main').getByRole('heading').first()).toBeVisible();
       await page.waitForLoadState('networkidle');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `sideways scroll at ${width}`).toBeLessThanOrEqual(0);
       await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));

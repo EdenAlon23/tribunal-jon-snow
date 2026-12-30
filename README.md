@@ -49,6 +49,7 @@ The API also needs PostgreSQL and these variables: `ConnectionStrings__Tribunal`
 - [Charge sheet](case/TRB-JS-001/charge-sheet.json), the specification of the case
 - [Prompts](prompts): seven agents, one file per version
 - [API contract](docs/api-contract.md) between [backend](backend) and [frontend](frontend)
-- [Reviews](docs/reviews), [briefs to the agents](docs/briefs), [context file](CLAUDE.md)
+- [Art](art): the scripts that render every picture on the site
+- [Decisions](docs/decisions), [reviews](docs/reviews), [briefs to the agents](docs/briefs), [context file](CLAUDE.md)
 
 A student project. The characters belong to their owners; nothing here is official.
