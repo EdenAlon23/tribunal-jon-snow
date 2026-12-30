@@ -13,3 +13,5 @@
 **What the server cannot do.** It has no `claude` program, so panels with a `claude-code` seat are run on a computer that has one, and are shown as not usable on the server.
 
 **24 December 2026: it is live.** The site reaches the server at `https://tribunal-api-hli3.onrender.com`. The first deploy failed on a badly formed connection string, most likely a leftover quotation mark; the second one started after the string was corrected in Render. Checked from the site in a browser: the health check answers, a wrong access code gets 401, and the scripted trial `20261224-083709-scripted-007d` finished and serves its protocol and its budget. No trial by a real model has run on this server yet.
+
+**30 December 2026: checked again.** After a long quiet spell the server woke in 25 seconds. The health check, the list of trials, an unknown trial (404) and a wrong access code (401) answered as the contract says, called from the live site. The trial of 24 December is still in the database. Still no trial by a real model here.
