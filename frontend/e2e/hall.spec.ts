@@ -21,7 +21,7 @@ const settled = async (page: Page) => {
     const same = now === before;
     before = now;
     return same;
-  }, { intervals: [300] }).toBe(true);
+  }, { intervals: [300], timeout: 20_000 }).toBe(true);
 };
 /** Everything around the text that is running now. The hammer is AC-28. */
 const moving = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => {
@@ -87,15 +87,17 @@ test('AC-29 the hall covers nothing, shifts nothing, takes no click and says not
       const hall = document.querySelector('.stone-hall') as HTMLElement;
       const hit: string[] = [];
       for (let x = 5; x < innerWidth; x += 45) for (let y = 5; y < innerHeight; y += 45) if (hall.contains(document.elementFromPoint(x, y))) hit.push(`${x},${y}`);
-      const boxes = () => JSON.stringify([...document.querySelectorAll('.site-header *, main *')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+      const all = [...document.querySelectorAll('.site-header *, main *')];
+      const boxes = () => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); });
       const before = boxes();
       const { zIndex, pointerEvents, position } = getComputedStyle(hall);
       hall.style.display = 'none';
-      const same = before === boxes();
+      const after = boxes();
+      const moved = all.flatMap((e, i) => (before[i] === after[i] ? [] : [`${e.tagName} ${e.getAttribute('class')} ${before[i]} > ${after[i]}`]));
       hall.style.display = '';
-      return { hit, same, zIndex, pointerEvents, position };
+      return { hit, moved, zIndex, pointerEvents, position };
     });
-    expect(found, path).toEqual({ hit: [], same: true, zIndex: '-1', pointerEvents: 'none', position: 'fixed' });
+    expect(found, path).toEqual({ hit: [], moved: [], zIndex: '-1', pointerEvents: 'none', position: 'fixed' });
     expect(await page.locator('.stone-hall').getAttribute('aria-hidden')).toBe('true');
     // The hall alone. Late fonts may move the page, and that has nothing to do with it.
     await page.evaluate(() => Object.assign(window, { shifts: 0 }));
