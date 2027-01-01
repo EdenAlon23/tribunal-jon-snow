@@ -65,4 +65,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      # For one run only: shows what differs in the comparison that fails now and then.
+      - run: npx playwright test e2e/hammer.spec.ts -g "exactly as it does.*360" --repeat-each 90 --trace off
+        env:
+          SHOW_PICTURES: 1
       - run: npm run e2e -- --trace off
