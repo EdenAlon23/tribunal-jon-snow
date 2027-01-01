@@ -87,9 +87,7 @@ for (const width of [360, 768, 1440]) {
       await context.close();
     }
     expect(new Set(boxes).size).toBe(1);
-    const found = await difference(blank, shots);
-    if (found.most && process.env.SHOW_PICTURES) shots.forEach((shot, i) => console.log(`PICTURE ${i} ${shot.toString('base64')}`));
-    expect(found).toEqual({ most: 0, pixels: 0, from: [0, 0], to: [0, 0] });
+    expect(await difference(blank, shots)).toEqual({ most: 0, pixels: 0, from: [0, 0], to: [0, 0] });
   });
 }
 
