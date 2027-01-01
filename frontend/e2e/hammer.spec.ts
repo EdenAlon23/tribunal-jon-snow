@@ -745,58 +745,152 @@ for (const width of [360, 768, 1440]) {
   });
 }
 
-test('AC-30 whoever scrolls on to the closing never faces an empty line, also while the view still moves', async ({ page }) => {
-  await record(page, mixed);
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('/tour/three-chambers');
-  await expect(page.locator('.tour-road')).toBeVisible();
-  await expect(strikes(page)).toHaveCount(3);
-  await page.mouse.wheel(0, 60);
-  // A finger that let go: the view runs on by itself, and never stands still for long enough to let a hammer fall.
-  const { longest, read } = await page.evaluate(async (ids) => {
-    const empty: Record<string, number> = {};
-    const read = new Set<string>();
-    let longest = 0;
-    const bar = () => (document.querySelector('.guide-bar') as Element).getBoundingClientRect().top;
-    while ((document.querySelector('.closing') as Element).getBoundingClientRect().bottom > 100) {
-      window.scrollBy({ top: 20, behavior: 'instant' });
-      await new Promise(requestAnimationFrame);
-      for (const id of ids) {
-        const verdict = (document.querySelector(`[data-verdict-of="${id}"] .verdict`) as Element).getBoundingClientRect();
-        const line = document.querySelector(`[data-line-of="${id}"] .closing-verdict`) as Element;
-        const { top, bottom } = line.getBoundingClientRect();
-        if (verdict.bottom > 0 || bottom < 0 || top > bar()) continue;
-        const shown = Number(getComputedStyle(line).opacity) === 1;
-        if (shown) read.add(id);
-        empty[id] = shown ? 0 : (empty[id] ?? 0) + 1;
-        longest = Math.max(longest, empty[id]);
-      }
+/** Notes, frame by frame, which lines are read while their verdict is out of view, and how long one of them stands empty. */
+const watchLines = (page: Page) => page.addInitScript((ids) => {
+  const lines = { longest: 0, read: [] as string[] };
+  Object.assign(window, { lines });
+  const empty: Record<string, number> = {};
+  const look = () => {
+    requestAnimationFrame(look);
+    const edge = document.querySelector('.guide-bar')?.getBoundingClientRect().top ?? 0;
+    for (const id of ids) {
+      const verdict = document.querySelector(`[data-verdict-of="${id}"] .verdict`)?.getBoundingClientRect();
+      const line = document.querySelector(`[data-line-of="${id}"] .closing-verdict`);
+      if (!verdict || !line) continue;
+      const { top, bottom } = line.getBoundingClientRect();
+      if (verdict.bottom > 0 || bottom < 0 || top > edge) { empty[id] = 0; continue; }
+      const shown = Number(getComputedStyle(line).opacity) === 1;
+      if (shown && !lines.read.includes(id)) lines.read.push(id);
+      empty[id] = shown ? 0 : (empty[id] ?? 0) + 1;
+      lines.longest = Math.max(lines.longest, empty[id]);
     }
-    return { longest, read: [...read] };
-  }, judgeIds);
-  expect(read).toEqual(judgeIds);
-  expect(longest).toBeLessThanOrEqual(3); // frames
+  };
+  requestAnimationFrame(look);
+}, judgeIds);
+const readLines = (page: Page) => page.evaluate(() => (window as unknown as { lines: { longest: number; read: string[] } }).lines);
+const passed = (page: Page) => page.locator('.closing').evaluate((e) => e.getBoundingClientRect().bottom < 0);
+/** The view runs on by itself, and never stands still for long enough to let a hammer fall. */
+const runOn = (page: Page) => page.evaluate(async () => {
+  while ((document.querySelector('.closing') as Element).getBoundingClientRect().bottom > 0) {
+    window.scrollBy({ top: 20, behavior: 'instant' });
+    await new Promise(requestAnimationFrame);
+  }
 });
 
-test('AC-30 whoever is taken to the closing finds every line there', async ({ page }) => {
-  await keepLog(page);
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('/tour/three-chambers');
-  await expect(strikes(page)).toHaveCount(3);
-  await page.locator('.closing').evaluate((e) => e.scrollIntoView({ behavior: 'instant', block: 'start' }));
-  await expect(strikes(page)).toHaveCount(0, { timeout: 1500 });
-  expect((await readLog(page)).falls).toEqual([]);
+const waysToClosing: [string, (page: Page) => Promise<unknown>][] = [
+  ['lets go of a swipe', async (page) => { await page.mouse.wheel(0, 60); await runOn(page); }],
+  ['pulls the scrollbar', runOn], // the page hears of no wheel, no finger and no key
+  ['walks with the arrow key', async (page) => {
+    await page.evaluate(() => window.scrollBy({ top: (document.querySelector('.closing') as Element).getBoundingClientRect().top - window.innerHeight, behavior: 'instant' }));
+    for (let i = 0; i < 200 && !await passed(page); i += 1) {
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(60); // far below the time a hammer waits for, also on a slow machine
+    }
+  }],
+];
+for (const [width, height] of [[360, 640], [1440, 900]] as const) for (const [name, go] of waysToClosing) {
+  test(`AC-30 whoever ${name} past the closing never faces an empty line at ${width} px`, async ({ page }) => {
+    await watchLines(page);
+    await record(page, mixed);
+    await page.setViewportSize({ width, height });
+    await page.goto('/tour/three-chambers');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    await expect(strikes(page)).toHaveCount(3);
+    await go(page);
+    expect(await passed(page)).toBe(true);
+    const { longest, read } = await readLines(page);
+    expect(read.toSorted()).toEqual(judgeIds);
+    expect(longest).toBeLessThanOrEqual(3); // frames
+  });
+}
+
+test.describe('AC-30 the tour passing by the closing uses no hammer up', () => {
+  const stop = (page: Page, name: string) => page.getByRole('navigation', { name: 'Tour stops' }).getByRole('link', { name, exact: true }).click();
+  const at = (page: Page, slug: string) => expect.poll(() => page.locator(`#${slug}`).evaluate((e) => Math.abs(e.getBoundingClientRect().top - 24)), { timeout: 8000 }).toBeLessThan(2);
+  const travels: [string, string, (page: Page) => Promise<unknown>][] = [
+    ['by a stop of the bar', 'three-chambers', (page) => stop(page, 'The ledger')],
+    ['by its keys', 'three-chambers', async (page) => { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); }],
+    ['by the way back', 'three-chambers', async (page) => {
+      await stop(page, 'The ledger');
+      await at(page, 'the-ledger');
+      await stop(page, 'Three chambers');
+      await at(page, 'three-chambers');
+      await page.goBack();
+    }],
+    ['by an address', 'the-ledger', () => Promise.resolve()],
+  ];
+  for (const [name, from, go] of travels) test(name, async ({ page }) => {
+    await keepLog(page);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto(`/tour/${from}`);
+    await expect(page.locator('.tour-road')).toBeVisible();
+    if (from !== 'the-ledger') await page.mouse.wheel(0, 60); // what the hand did before must not matter
+    await go(page);
+    await at(page, 'the-ledger');
+    await page.waitForTimeout(500);
+    await expect(strikes(page)).toHaveCount(3);
+    expect((await readLog(page)).falls).toEqual([]);
+  });
+
+  test('until a visitor stops it, who then finds every line', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/tour/three-chambers');
+    await expect(page.locator('.tour-road')).toBeVisible();
+    await stop(page, 'The ledger');
+    const seen = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      const closing = document.querySelector('.closing') as Element;
+      const look = () => [...closing.querySelectorAll('.closing-verdict')].filter((e) => e.getBoundingClientRect().top > 0).map((e) => getComputedStyle(e).opacity);
+      while (closing.getBoundingClientRect().top > 1200) await frame();
+      const before = look();
+      window.dispatchEvent(new WheelEvent('wheel'));
+      await frame();
+      // From here on the page hears of a scroll and of nothing else, so it has to know that the travel is over.
+      window.scrollBy({ top: closing.getBoundingClientRect().top - 60, behavior: 'instant' });
+      for (let i = 0; i < 4; i += 1) await frame();
+      return { before, after: look() };
+    });
+    expect(seen.before).toEqual(['0', '0', '0']);
+    expect(seen.after).toEqual(['1', '1', '1']);
+  });
 });
 
-test('AC-30 the tour passing by the closing uses no hammer up, also after a scroll by hand', async ({ page }) => {
-  await keepLog(page);
-  await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('/tour/three-chambers');
-  await expect(page.locator('.tour-road')).toBeVisible();
-  await page.mouse.wheel(0, 60);
-  await page.getByRole('navigation', { name: 'Tour stops' }).getByRole('link', { name: 'The ledger', exact: true }).click();
-  await expect.poll(() => page.locator('#the-ledger').evaluate((e) => Math.abs(e.getBoundingClientRect().top - 24)), { timeout: 8000 }).toBeLessThan(2);
-  await page.waitForTimeout(500);
-  await expect(strikes(page)).toHaveCount(3);
-  expect((await readLog(page)).falls).toEqual([]);
+test('AC-30 the closing takes the same room for either verdict, also with text twice as large', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const sizes = [...[360, 768, 1440].map((width) => ['100%', width] as const), ...[320, 360, 770, 800, 830, 860, 890, 920, 1440].map((width) => ['200%', width] as const)];
+  const rooms: string[][] = [];
+  for (const verdict of ['JUSTIFIED', 'NOT JUSTIFIED'] as const) {
+    await page.unrouteAll();
+    await record(page, allRuled(verdict));
+    await page.goto('/tour/the-hall');
+    await expect(closingLines(page)).toHaveCount(3);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
+    const room: string[] = [];
+    for (const [size, width] of sizes) {
+      await page.setViewportSize({ width, height: 800 });
+      room.push(await page.evaluate(([to, wide]) => {
+        document.documentElement.style.fontSize = to as string;
+        return [to, wide, ...[...document.querySelectorAll('.closing, .closing li')].map((e) => e.getBoundingClientRect().height.toFixed(1))].join(' ');
+      }, [size, width]));
+    }
+    rooms.push(room);
+  }
+  expect(rooms[0]).toEqual(rooms[1]);
+});
+
+test('AC-30 no verdict in the closing is stressed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await record(page, mixed);
+  await page.goto('/tour/the-hall');
+  await expect(closingLines(page)).toHaveCount(3);
+  const looks = await closingLines(page).evaluateAll((lines) => lines.map((line) => [line, ...line.querySelectorAll('*')].flatMap((e) => [null, '::before', '::after'].map((part) => {
+    const style = getComputedStyle(e, part);
+    const told = [...style].filter((name) => /^(color|opacity|visibility|filter|transform|content|font|text|letter|word|background|border|outline|box-shadow|padding|list|animation)/.test(name) && !/origin/.test(name));
+    return [e.tagName, e.className, e.getAttribute('style'), ...told.map((name) => `${name}: ${style.getPropertyValue(name)}`)].join('\n');
+  }))));
+  expect(looks[0]?.join()).toContain('font-weight');
+  expect(looks[1]).toEqual(looks[0]); // the other verdict
+  expect(looks[2]).toEqual(looks[0]);
 });

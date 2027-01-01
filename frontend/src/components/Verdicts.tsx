@@ -86,7 +86,9 @@ export function Closing({ slots, agents, strikes: { phaseOf } = atRest }: Pick<P
           return (
             <li key={slot.agentId} data-line-of={slot.agentId}>
               {short}{profile && `, ${profile}`}:{' '}
-              <span className={`closing-verdict${besideFold(phaseOf(slot.agentId))}`}>{slot.ruling ? words[slot.ruling.verdict].text : withoutRuling(slot)}</span>
+              <span className="closing-place" data-room={words['NOT JUSTIFIED'].text}>
+                <span className={`closing-verdict${besideFold(phaseOf(slot.agentId))}`}>{slot.ruling ? words[slot.ruling.verdict].text : withoutRuling(slot)}</span>
+              </span>
             </li>
           );
         })}

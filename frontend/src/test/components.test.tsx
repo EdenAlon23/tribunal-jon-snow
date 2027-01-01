@@ -168,12 +168,19 @@ describe('a start without a clear answer', () => {
 describe('the words AC-05 forbids', () => {
   it.each([
     '2-1', '2–1', '3 : 0', '2/3', 'Two judges found him justified', 'The judges disagree', 'The judges agreed', 'A split tribunal', '2 of 3', 'two to one', 'Two out of three',
-    'Three judges found', 'All three verdicts', 'Both rulings', 'Most judges', 'No judge found it justified', 'By a majority', 'Overall', 'The final verdict', 'The court finds', 'Not all judges agree', 'No verdict was recorded as justified',
+    'Three judges found', 'All three verdicts', 'Both rulings', 'Most judges', 'No judge found it justified', 'By a majority', 'Overall', 'The final verdict', 'The court finds', 'Not all judges agree',
   ])('AC-05 catches "%s"', (claim) => {
     expect(relatesVerdicts(`Finished. ${claim}. 22 December 2026.`)).not.toEqual([]);
   });
 
-  it.each(['Three verdicts', 'The three verdicts', 'Three judges.', 'Show agreed fact F2', 'What is agreed', '22 December 2026', 'Judge A ruled'])('leaves "%s" alone', (name) => {
+  it.each([
+    'For Judge A and Judge B no verdict was recorded.', 'In all three chambers no verdict was recorded.', 'No verdict was recorded, so the others stand.',
+    'No verdict was recorded as justified', 'Judge A, Duty and Right: No verdict was recorded, so the others stand.', 'Judge A and Judge B, Harm and Liberty: No verdict yet',
+  ])('AC-05 catches "%s", because it says more than that one ruling is missing', (claim) => {
+    expect(relatesVerdicts(claim)).not.toEqual([]);
+  });
+
+  it.each(['No verdict was recorded', 'No verdict yet', 'Judge C, Power and Responsibility: No verdict was recorded', 'Three verdicts', 'The three verdicts', 'Three judges.', 'Show agreed fact F2', 'What is agreed', '22 December 2026', 'Judge A ruled'])('leaves "%s" alone', (name) => {
     expect(relatesVerdicts(name)).toEqual([]);
   });
 });

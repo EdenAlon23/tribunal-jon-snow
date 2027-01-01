@@ -11,6 +11,7 @@ const element = (slug: HaltSlug) => document.getElementById(slug);
 /**
  * Joins the address, the scroll position and the keyboard. The visitor may scroll freely and the address follows,
  * or change the address by a link, a key or the browser's back button, and the view travels there.
+ * `travelling` says whether the view is on such a way now. It ends on arrival, or when the visitor takes over.
  */
 export function useTravel(slug: HaltSlug) {
   // The router hands out a new function after every move. A travel in progress must not stop for that.
@@ -29,6 +30,8 @@ export function useTravel(slug: HaltSlug) {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
   }, []);
+
+  const travelling = useCallback(() => frame.current !== 0, []);
 
   const travel = useCallback((to: HaltSlug, { cut, focus }: { cut: boolean; focus: boolean }) => {
     const target = element(to);
@@ -113,5 +116,5 @@ export function useTravel(slug: HaltSlug) {
     };
   }, [goTo, stopTravel]);
 
-  return goTo;
+  return { goTo, travelling };
 }

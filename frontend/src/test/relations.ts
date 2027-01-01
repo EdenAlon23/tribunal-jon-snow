@@ -14,7 +14,10 @@ const allowedSentences = [
 ];
 
 /** Plain names of things. Allowed only when nothing is claimed about them, so "three judges found" is still caught. */
-const allowedNames = ['three verdicts', 'three judges', 'three rulings', 'no verdict was recorded', 'no verdict yet'];
+const allowedNames = ['three verdicts', 'three judges', 'three rulings'];
+
+/** One judge without a ruling: the words alone, or after the name and school of that judge. With anything more they may be a claim. */
+const oneMissing = /^\s*(?:Judge [A-C], \w+ and \w+:\s+)?No verdict (?:was recorded|yet)\s*$/;
 
 const amount = String.raw`(?:\d+|one|two|three|both|all|most|half|more|none|neither|every|no)`;
 const relations = [
@@ -31,7 +34,7 @@ const relations = [
 
 /** The phrases in a text that relate the verdicts to each other. Each line is judged by itself. */
 export function relatesVerdicts(text: string): string[] {
-  return text.split('\n').flatMap((line) => {
+  return text.split('\n').filter((line) => !oneMissing.test(line)).flatMap((line) => {
     let rest = line;
     for (const sentence of allowedSentences) rest = rest.replace(sentence, '');
     for (const name of allowedNames) rest = rest.replace(new RegExp(String.raw`(?<!\ball )\b${name}(?=\s*(?:$|[.,;:]))`, 'gi'), '');
