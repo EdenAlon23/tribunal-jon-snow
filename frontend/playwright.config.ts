@@ -13,7 +13,12 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'off',
-    launchOptions: existsSync(systemChromium) ? { executablePath: systemChromium } : {},
+    launchOptions: {
+      // Letters with coloured edges spill a pixel out of their box, and the browser does not always paint that pixel again.
+      // With plain edges two pictures of the same page are the same, so they can be compared exactly.
+      args: ['--disable-lcd-text'],
+      ...(existsSync(systemChromium) && { executablePath: systemChromium }),
+    },
   },
   webServer: {
     // Built with a server address that nothing listens on: every test must work without a backend.

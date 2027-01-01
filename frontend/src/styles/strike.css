@@ -21,10 +21,10 @@
   .under-hammer::after { z-index: 1; color: #8a2f0c; text-shadow: 0 0 2px #b8440f88, 0 0 10px #e0601a66; }
 
   /* The judge's own words tell the verdict too. They keep their place and come out with the strike. */
-  .verdict-reason.beside-fold, .beside-fold > :not(.judge-name) {
+  :is(.verdict-reason, .closing-verdict).beside-fold, .beside-fold > :not(.judge-name) {
     opacity: 0;
   }
-  .verdict-reason.beside-fold.falling, .beside-fold.falling > :not(.judge-name) { animation: words-come 500ms calc(var(--hit) + 150ms) ease-out forwards; }
+  :is(.verdict-reason, .closing-verdict).beside-fold.falling, .beside-fold.falling > :not(.judge-name) { animation: words-come 500ms calc(var(--hit) + 150ms) ease-out forwards; }
 
   /* Clipped a little beyond the column, so that nothing thrown sideways can make the page scroll sideways. */
   .strike { --left: 48px; --right: 48px; display: block; position: absolute; z-index: 3; inset: calc(-1 * var(--above)) calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left)); overflow-x: clip; pointer-events: none; }

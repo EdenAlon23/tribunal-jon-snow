@@ -9,7 +9,7 @@ import { InlineText, Markdown } from '../components/Markdown';
 import { Loading, Problem, ScriptedNote } from '../components/Notices';
 import { Aisle, Door } from '../components/Room';
 import { TourRoad } from '../components/TourRoad';
-import { JudgeName, splitName, Verdicts } from '../components/Verdicts';
+import { Closing, JudgeName, splitName, Verdicts } from '../components/Verdicts';
 import type { AdvocateId, AgentProfile, CaseFile, Trial } from '../models/contract';
 import { recordedCase } from '../services/recordings';
 import { loadTourTrial } from '../services/trials';
@@ -39,7 +39,7 @@ export function TourPage() {
 
 function Tour({ caseFile, trial, halt }: { caseFile: CaseFile; trial: Trial; halt: Halt }) {
   const plan = useRef<HTMLDivElement>(null);
-  const goTo = useTravel(halt.slug);
+  const { goTo, travelling } = useTravel(halt.slug);
   const { chargeSheet: sheet, agents } = caseFile;
   const agent = (id: string) => agents.find((a) => a.id === id);
   return (
@@ -51,7 +51,7 @@ function Tour({ caseFile, trial, halt }: { caseFile: CaseFile; trial: Trial; hal
         {advocateIds.map((id, i) => <AdvocateRoom key={id} id={id} agent={agent(id)} trial={trial} intro={i === 0} />)}
         <Passage trial={trial} agents={agents} />
         <Chambers agents={agents} />
-        <Hall trial={trial} agents={agents} />
+        <Hall trial={trial} agents={agents} travelling={travelling} />
         <section id="the-ledger" className="block ledger-block" aria-labelledby="ledger-name">
           <Aisle name="the-ledger" />
           <div>
@@ -248,8 +248,8 @@ function Chamber({ agent }: { agent: AgentProfile | undefined }) {
   );
 }
 
-function Hall({ trial, agents }: { trial: Trial; agents: AgentProfile[] }) {
-  const strikes = useStrikes(trial.rulings, { running: false });
+function Hall({ trial, agents, travelling }: { trial: Trial; agents: AgentProfile[]; travelling: () => boolean }) {
+  const strikes = useStrikes(trial.rulings, { running: false, travelling });
   return (
     <section id="the-hall" className="block room hall" aria-labelledby="hall-name">
       <Door wall="top" /><Door wall="bottom" />
@@ -261,6 +261,7 @@ function Hall({ trial, agents }: { trial: Trial; agents: AgentProfile[] }) {
         <h2 id="hall-name" tabIndex={-1} data-arrive>The hall</h2>
         <p className="lead">Three rulings come in by three doors and are read out side by side. Nobody adds them up. If they disagree, the disagreement is the result.</p>
         <Verdicts slots={trial.rulings} agents={agents} status={trial.status} withPrinciple strikes={strikes} />
+        <Closing slots={trial.rulings} agents={agents} strikes={strikes} />
         <p><Link to={`/trials/${trial.id}#reasons`}>Read the reasons for each ruling</Link></p>
         {trial.scripted && <ScriptedNote />}
       </div>

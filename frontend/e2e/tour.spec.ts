@@ -106,7 +106,7 @@ test('AC-24 with reduced motion the view cuts to the next room', async ({ page }
   expect(heights).toBe(1);
 });
 
-for (const width of [390, 1440]) {
+for (const width of [360, 390, 768, 1440]) {
   test(`the road and the arguments never cross a text at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/tour/the-gate');

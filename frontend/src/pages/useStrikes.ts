@@ -27,12 +27,15 @@ function inView(selector: string): boolean {
   return box !== undefined && box.bottom > 0 && box.top < lowerEdge();
 }
 
+const never = () => false;
+
 /**
  * Lets one hammer fall for each ruling, once, when the place of its verdict is seen. Until then the verdict, and the
  * judge's own words that would give it away, are kept from the eye. What is there when a running trial is opened, or
- * when the address leads further down the page (`skip`), stays as it is.
+ * when the address leads further down the page (`skip`), stays as it is. While the page moves the view by itself
+ * (`travelling`), it only passes by.
  */
-export function useStrikes(slots: RulingSlot[], { running, skip = false }: { running: boolean; skip?: boolean }): Strikes {
+export function useStrikes(slots: RulingSlot[], { running, skip = false, travelling = never }: { running: boolean; skip?: boolean; travelling?: () => boolean }): Strikes {
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const ruled = slots.filter((slot) => slot.ruling).map((slot) => slot.agentId);
   const [struck, setStruck] = useState<Partial<Record<JudgeId, 'falling' | 'rest'>>>(
@@ -70,9 +73,10 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
     const showReadOnes = (words: string) => show(ids.filter((id) => !verdictInView(id) && inView(`[${words}="${id}"]`)));
     const look = () => {
       arm();
-      if (document.hidden || pending()) return;
+      if (document.hidden || pending() || travelling()) return;
       showReadOnes('data-principle-of');
       showReadOnes('data-reasons-of');
+      showReadOnes('data-line-of');
       const next = ids.find(verdictInView);
       if (!next) return;
       lastFall.current = performance.now();
@@ -82,9 +86,12 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
       clearTimeout(timer);
       timer = setTimeout(look, Math.max(settleMs, lastFall.current + apartMs - performance.now()));
     };
-    // The reasons fill a screen, so they cannot wait for the view to stand still. The one line in the tour can.
-    const moved = () => {
+    // The reasons fill a screen, so they cannot wait for the view to stand still. The principles in the tour can.
+    // The closing of the hall names the judge before the gap, so its lines are shown at once to whoever moves there.
+    // A wheel or a finger ends a travel, so with them it is always the visitor.
+    const moved = (event: Event) => {
       showReadOnes('data-reasons-of');
+      if (event.type !== 'scroll' || !travelling()) showReadOnes('data-line-of');
       arm();
     };
     arm();
@@ -94,7 +101,7 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
       clearTimeout(timer);
       for (const name of moves) window.removeEventListener(name, moved);
     };
-  }, [waiting, show]);
+  }, [waiting, show, travelling]);
 
   // What the visitor does shows every verdict in view. This goes by the hand and not by the scroll event, because the
   // page moves its own view too. While nothing falls, moving the view is how a visitor gets here, so it does not count.

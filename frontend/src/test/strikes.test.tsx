@@ -11,8 +11,10 @@ const slot = (agentId: JudgeId, verdict: Verdict | null): RulingSlot => ({
   ruling: verdict && { agentId, verdict, mainPrinciple: 'Duty', reasons: [], answerToOtherSide: '', guesses: [], doubt: '' } as unknown as RulingSlot['ruling'],
 });
 const slots = (...verdicts: (Verdict | null)[]) => judgeIds.map((id, i) => slot(id, verdicts[i] ?? null));
+let onTheWay = false;
+const travelling = () => onTheWay;
 function Page({ given, status, skip }: { given: RulingSlot[]; status: TrialStatus; skip: boolean }) {
-  return <Verdicts agents={agents} slots={given} status={status} withPrinciple strikes={useStrikes(given, { running: status === 'running', skip })} />;
+  return <Verdicts agents={agents} slots={given} status={status} withPrinciple strikes={useStrikes(given, { running: status === 'running', skip, travelling })} />;
 }
 const page = (given: RulingSlot[], status: TrialStatus = 'completed', skip = false) => <Page given={given} status={status} skip={skip} />;
 
@@ -68,6 +70,15 @@ describe('the hammer', () => {
     expect(await watch(960)).toEqual([]);
     expect(await watch(320)).toEqual([judgeIds[0]]);
     expect(await watch(4000)).toEqual([judgeIds[1], judgeIds[2]]);
+  });
+
+  it('AC-28 waits while the page moves the view by itself, however slowly, and falls after the arrival', async () => {
+    onTheWay = true;
+    render(page(slots('JUSTIFIED', 'JUSTIFIED', 'NOT JUSTIFIED')));
+    expect(await watch(2000)).toEqual([]);
+    expect(left()).toBe(3);
+    onTheWay = false;
+    expect(await watch(4000)).toEqual(judgeIds);
   });
 
   it('AC-28 does not fall for a judge without a ruling', async () => {

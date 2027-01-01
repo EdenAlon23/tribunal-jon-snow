@@ -10,9 +10,18 @@ const ruled = (verdict: Verdict): Trial => ({
   rulings: anyTrial.rulings.map((r) => ({ ...r, state: 'recorded', reason: null, ruling: { ...(r.ruling ?? anyTrial.rulings.find((x) => x.ruling)?.ruling), agentId: r.agentId, verdict } as NonNullable<typeof r.ruling> })),
 });
 
+/** The page is drawn, has its fonts and has stopped growing. The network can be quiet before any of that is true. */
 const settled = async (page: Page) => {
+  await expect(page.locator('main').getByRole('heading').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
+  let before = '';
+  await expect.poll(async () => {
+    const now = await page.evaluate(() => `${document.documentElement.scrollHeight} ${document.body.textContent}`);
+    const same = now === before;
+    before = now;
+    return same;
+  }, { intervals: [300], timeout: 20_000 }).toBe(true);
 };
 /** Everything around the text that is running now. The hammer is AC-28. */
 const moving = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => {
@@ -78,15 +87,18 @@ test('AC-29 the hall covers nothing, shifts nothing, takes no click and says not
       const hall = document.querySelector('.stone-hall') as HTMLElement;
       const hit: string[] = [];
       for (let x = 5; x < innerWidth; x += 45) for (let y = 5; y < innerHeight; y += 45) if (hall.contains(document.elementFromPoint(x, y))) hit.push(`${x},${y}`);
-      const boxes = () => JSON.stringify([...document.querySelectorAll('.site-header *, main *')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+      // What a closed fold holds has no place on the page, and the browser may measure it or not.
+      const all = [...document.querySelectorAll('.site-header *, main *')].filter((e) => e.checkVisibility());
+      const boxes = () => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); });
       const before = boxes();
       const { zIndex, pointerEvents, position } = getComputedStyle(hall);
       hall.style.display = 'none';
-      const same = before === boxes();
+      const after = boxes();
+      const moved = all.flatMap((e, i) => (before[i] === after[i] ? [] : [`${e.tagName} ${e.getAttribute('class')} ${before[i]} > ${after[i]}`]));
       hall.style.display = '';
-      return { hit, same, zIndex, pointerEvents, position };
+      return { hit, moved, zIndex, pointerEvents, position };
     });
-    expect(found, path).toEqual({ hit: [], same: true, zIndex: '-1', pointerEvents: 'none', position: 'fixed' });
+    expect(found, path).toEqual({ hit: [], moved: [], zIndex: '-1', pointerEvents: 'none', position: 'fixed' });
     expect(await page.locator('.stone-hall').getAttribute('aria-hidden')).toBe('true');
     // The hall alone. Late fonts may move the page, and that has nothing to do with it.
     await page.evaluate(() => Object.assign(window, { shifts: 0 }));

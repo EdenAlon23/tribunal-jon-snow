@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ArgumentPoints, ArgumentRest, RulingReasons } from '../components/Answers';
 import { Ledger } from '../components/Ledger';
 import { StartTrialForm } from '../components/StartTrialForm';
-import { Verdicts } from '../components/Verdicts';
+import { Closing, noSingleDecision, Verdicts } from '../components/Verdicts';
 import type { AgentProfile, Argument, Budget, ModelCall, Panel, Ruling, RulingSlot } from '../models/contract';
 import { relatesVerdicts } from './relations';
 import { startProblem } from '../utils/startProblem';
@@ -51,6 +51,34 @@ describe('verdicts', () => {
     render(<Verdicts status="running" working={[judgeIds[1] as Ruling['agentId']]} agents={agents} slots={judgeIds.map((agentId) => ({ agentId, state: 'pending', ruling: null, reason: null }))} />);
     expect(screen.getAllByText('Reading the four arguments.')).toHaveLength(1);
     expect(screen.getAllByText('Waiting for the four arguments.')).toHaveLength(2);
+  });
+});
+
+describe('the closing', () => {
+  const missing = (i: number): RulingSlot => ({ agentId: judgeIds[i] as Ruling['agentId'], state: 'not-recorded', ruling: null, reason: 'Three answers were refused.' });
+  const lines = () => screen.getAllByRole('listitem').map((line) => line.textContent);
+
+  it('AC-30 repeats each ruling on a line of its own, in the order of the judges', () => {
+    render(<Closing agents={agents} slots={[recorded(ruling(0, 'NOT JUSTIFIED')), recorded(ruling(1, 'JUSTIFIED')), recorded(ruling(2, 'NOT JUSTIFIED'))]} />);
+    expect(lines()).toEqual(['Judge A, Duty and Right: Not justified', 'Judge B, Harm and Liberty: Justified', 'Judge C, Power and Responsibility: Not justified']);
+    screen.getByText('There is no single decision. Each judge rules alone, by a different philosophy, and this court never merges their rulings into one.');
+  });
+
+  it('AC-30 lists a judge without a ruling in the words used above', () => {
+    render(<Closing agents={agents} slots={[recorded(ruling(0, 'JUSTIFIED')), missing(1), { ...missing(2), state: 'pending' }]} />);
+    expect(lines()).toEqual(['Judge A, Duty and Right: Justified', 'Judge B, Harm and Liberty: No verdict was recorded', 'Judge C, Power and Responsibility: No verdict yet']);
+  });
+
+  it('AC-30 says nothing that relates the verdicts, whatever they are', () => {
+    const each = (i: number) => [recorded(ruling(i, 'JUSTIFIED')), recorded(ruling(i, 'NOT JUSTIFIED')), missing(i)];
+    for (const a of each(0)) for (const b of each(1)) for (const c of each(2)) {
+      const { container, unmount } = render(<Closing agents={agents} slots={[a, b, c]} />);
+      const said = [...container.querySelectorAll('h3, li, p')].map((e) => e.textContent ?? '');
+      expect(said).toHaveLength(5);
+      expect(said.at(-1)).toBe(noSingleDecision);
+      expect(relatesVerdicts(said.join('\n'))).toEqual([]);
+      unmount();
+    }
   });
 });
 
@@ -145,7 +173,14 @@ describe('the words AC-05 forbids', () => {
     expect(relatesVerdicts(`Finished. ${claim}. 22 December 2026.`)).not.toEqual([]);
   });
 
-  it.each(['Three verdicts', 'The three verdicts', 'Three judges.', 'Show agreed fact F2', 'What is agreed', '22 December 2026', 'Judge A ruled'])('leaves "%s" alone', (name) => {
+  it.each([
+    'For Judge A and Judge B no verdict was recorded.', 'In all three chambers no verdict was recorded.', 'No verdict was recorded, so the others stand.',
+    'No verdict was recorded as justified', 'Judge A, Duty and Right: No verdict was recorded, so the others stand.', 'Judge A and Judge B, Harm and Liberty: No verdict yet',
+  ])('AC-05 catches "%s", because it says more than that one ruling is missing', (claim) => {
+    expect(relatesVerdicts(claim)).not.toEqual([]);
+  });
+
+  it.each(['No verdict was recorded', 'No verdict yet', 'Judge C, Power and Responsibility: No verdict was recorded', 'Three verdicts', 'The three verdicts', 'Three judges.', 'Show agreed fact F2', 'What is agreed', '22 December 2026', 'Judge A ruled'])('leaves "%s" alone', (name) => {
     expect(relatesVerdicts(name)).toEqual([]);
   });
 });
