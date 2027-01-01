@@ -655,7 +655,8 @@ test('AC-28 the first hammer waits for its picture, but not for ever', async ({ 
     await route.continue().catch(() => undefined);
   });
   await keepLog(page);
-  await slowPicture(700);
+  // Later than a hammer that does not wait (250 ms), and well before the page stops waiting (1000 ms).
+  await slowPicture(450);
   await page.goto(trialPage);
   await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 5000 });
   const arrived = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('hammer')).map((e) => (e as PerformanceResourceTiming).responseEnd));

@@ -48,7 +48,7 @@ jobs:
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: frontend
@@ -65,6 +65,5 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      # For one run only: says what moves in the test that failed once.
-      - run: npx playwright test e2e/hall.spec.ts -g "covers nothing" --repeat-each 30 --trace off
-      - run: npm run e2e -- --trace off
+      # Four times for one run only: shows every test that depends on the speed of the machine at once.
+      - run: npm run e2e -- --trace off --repeat-each 4
