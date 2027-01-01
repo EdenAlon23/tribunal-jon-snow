@@ -135,6 +135,12 @@
 .hall-openings > span { position: relative; }
 .hall .lead { margin: 0.75rem 0 2.5rem; }
 .hall > div > p:not(.lead) { margin-top: 1.75rem; }
+/* Plain lines of text. Nothing in them may depend on what a verdict says, because they stand here before the hammers fall. */
+.closing { margin-top: 2.5rem; }
+.closing h3 { font-size: 1.5rem; }
+.closing ul { margin: 0.5rem 0 0.9rem; }
+.closing li { color: var(--faded); }
+.closing-verdict { color: var(--ink); }
 /* Two rows of columns, as a plan shows them. */
 .hall::before, .hall::after {
   content: '';
@@ -270,6 +276,8 @@ html:has(.guide-bar) { scroll-padding: 24px 0 120px; }
   .hall { margin-top: 5rem; }
   .hall::after { left: calc(var(--aisle) + 0.6rem); right: 0.9rem; height: 9px; bottom: 12px; background-size: calc(100% / 9) 9px; }
   .hall .lead { margin-bottom: 1.5rem; }
+  .closing li + li { margin-top: 0.35rem; }
+  .closing-verdict { display: block; } /* beside a long name only the shorter verdict would fit */
   .ledger-block { margin: 4rem 14px 0 0; padding-bottom: 4rem; }
   .ledger-block > div { padding-left: 0.6rem; }
 

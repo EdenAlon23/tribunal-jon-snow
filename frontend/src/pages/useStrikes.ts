@@ -39,6 +39,8 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
     () => (running || skip ? Object.fromEntries(ruled.map((id) => [id, 'rest'])) : {}),
   );
   const lastFall = useRef(-Infinity);
+  /** Whether the visitor was the last to move the view. The tour moves it too, and passes verdicts on its way. */
+  const byHand = useRef(false);
   const picture = useRef<HTMLImageElement | null>(null);
 
   const phaseOf: Strikes['phaseOf'] = (id) => {
@@ -73,6 +75,7 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
       if (document.hidden || pending()) return;
       showReadOnes('data-principle-of');
       showReadOnes('data-reasons-of');
+      showReadOnes('data-line-of');
       const next = ids.find(verdictInView);
       if (!next) return;
       lastFall.current = performance.now();
@@ -82,17 +85,24 @@ export function useStrikes(slots: RulingSlot[], { running, skip = false }: { run
       clearTimeout(timer);
       timer = setTimeout(look, Math.max(settleMs, lastFall.current + apartMs - performance.now()));
     };
-    // The reasons fill a screen, so they cannot wait for the view to stand still. The one line in the tour can.
-    const moved = () => {
+    // The reasons fill a screen, so they cannot wait for the view to stand still. The principles in the tour can.
+    // The closing of the hall names the judge before the gap, so its lines are shown at once to whoever scrolls there.
+    const moved = (event: Event) => {
+      if (event.type !== 'scroll') byHand.current = true;
       showReadOnes('data-reasons-of');
+      if (byHand.current) showReadOnes('data-line-of');
       arm();
     };
     arm();
     const moves = ['scroll', 'wheel', 'touchmove'];
+    const sent = () => { byHand.current = false; };
+    const sends = ['click', 'keydown', 'popstate']; // what makes the tour travel
+    for (const name of sends) window.addEventListener(name, sent);
     for (const name of moves) window.addEventListener(name, moved, { passive: true });
     return () => {
       clearTimeout(timer);
       for (const name of moves) window.removeEventListener(name, moved);
+      for (const name of sends) window.removeEventListener(name, sent);
     };
   }, [waiting, show]);
 

@@ -6,7 +6,7 @@ import { FactProvider } from '../components/Facts';
 import { FloorPlan } from '../components/FloorPlan';
 import { Ledger } from '../components/Ledger';
 import { Loading, Problem, ScriptedNote } from '../components/Notices';
-import { besideFold, JudgeName, Verdicts } from '../components/Verdicts';
+import { besideFold, JudgeName, noSingleDecision, Verdicts } from '../components/Verdicts';
 import type { CaseFile } from '../models/contract';
 import { HttpError } from '../services/http';
 import { recordedCase } from '../services/recordings';
@@ -57,6 +57,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
         </header>
         <div className="room verdict-room">
           <Verdicts slots={trial.rulings} agents={agents} status={trial.status} working={judgeIds.filter((id) => states[id] === 'working')} known={connected} strikes={strikes} />
+          <p>{noSingleDecision}</p>
         </div>
         {trial.scripted && <ScriptedNote />}
         {trial.failure && <p className="notice" role="alert"><strong>This trial stopped before the end.</strong> {trial.failure}</p>}
@@ -66,7 +67,7 @@ function TrialView({ caseFile, first }: { caseFile: CaseFile; first: LoadedTrial
             <button type="button" className="button" onClick={tryAgain}>Try again</button>
           </div>
         )}
-        <p className="trial-meta">{(connected || !running) && `${statusText[trial.status]}. `}Panel: {trial.panelName}. {formatDate(trial.startedAt)}. Each judge rules alone and sees no other ruling.</p>
+        <p className="trial-meta">{(connected || !running) && `${statusText[trial.status]}. `}Panel: {trial.panelName}. {formatDate(trial.startedAt)}. The judges never see each other&rsquo;s rulings.</p>
 
         {trial.rulings.some((slot) => slot.ruling) && (
           <section aria-labelledby="reasons">

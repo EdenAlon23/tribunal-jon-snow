@@ -658,3 +658,145 @@ test('AC-28 the first hammer waits for its picture, but not for ever', async ({ 
   expect((await readLog(page)).falls).toEqual(judgeIds);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
+
+const closingLines = (page: Page) => page.locator('.closing li');
+const sentence = 'There is no single decision. Each judge rules alone, by a different philosophy, and this court never merges their rulings into one.';
+const spoken = { JUSTIFIED: 'Justified', 'NOT JUSTIFIED': 'Not justified' };
+const schools = ['Judge A, Duty and Right', 'Judge B, Harm and Liberty', 'Judge C, Power and Responsibility'];
+const oneMissing: Trial = { ...mixed, status: 'incomplete', rulings: mixed.rulings.map((r, i) => (i === 2 ? { ...r, state: 'not-recorded', ruling: null, reason: 'Three answers were refused.' } : r)) };
+
+test('AC-30 the closing repeats the rulings after the last judge, and fits one window on a phone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const trial of [anyTrial, mixed, oneMissing]) {
+    await page.unrouteAll();
+    await record(page, { ...trial, scripted: true }); // its label makes the bar higher
+    await page.goto('/tour/the-hall');
+    await expect(closingLines(page)).toHaveText(trial.rulings.map(({ ruling }, i) => `${schools[i]}: ${ruling ? spoken[ruling.verdict] : 'No verdict was recorded'}`));
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
+    const at = await page.evaluate(() => {
+      const box = (selector: string) => (document.querySelector(selector) as Element).getBoundingClientRect();
+      const closing = box('.closing');
+      return { height: closing.height, window: box('.guide-bar').top, after: closing.top - box('.hall .verdicts').bottom, before: box('.hall a[href$="#reasons"]').top - closing.bottom };
+    });
+    expect(at.height).toBeLessThan(at.window);
+    expect(at.after).toBeGreaterThan(0);
+    expect(at.before).toBeGreaterThan(0);
+  }
+});
+
+test('AC-30 both pages say once why there is no single decision, and a trial says it right under the verdicts', async ({ page }) => {
+  for (const path of [trialPage, '/tour/the-hall']) {
+    await page.goto(path);
+    await expect(page.getByText(sentence, { exact: true })).toHaveCount(1);
+  }
+  await page.goto(trialPage);
+  await expect(page.getByText(/judge rules alone/)).toHaveCount(1);
+  await expect(page.locator('.closing')).toHaveCount(0);
+  await expect(page.locator('.verdicts + p')).toHaveText(sentence);
+});
+
+for (const width of [360, 768, 1440]) {
+  test(`AC-30 before its hammer no line of the closing gives a verdict away at ${width} px, and then each comes out with its own`, async ({ page }) => {
+    await hideable(page, true);
+    await keepLog(page);
+    // High enough for the three verdicts and the closing together, so that every hammer falls.
+    await page.setViewportSize({ width, height: 2200 });
+    const look = async (trial: Trial) => {
+      await page.unrouteAll();
+      await record(page, trial);
+      await waitingFolds(page, '/tour/the-hall');
+      const clip = await page.locator('.closing').boundingBox() ?? { x: 0, y: Infinity, width: 0, height: 0 };
+      expect(clip.y + clip.height).toBeLessThan(2100);
+      return page.screenshot({ clip });
+    };
+    for (const forcedColors of ['active', 'none'] as const) {
+      await page.emulateMedia({ forcedColors });
+      expect(await farthest(page, [await look(allRuled('JUSTIFIED')), await look(allRuled('NOT JUSTIFIED'))]), forcedColors).toBeLessThanOrEqual(1);
+    }
+    await look(mixed);
+    expect((await page.locator('.closing').ariaSnapshot()).match(/justified/gi)?.length).toBe(3);
+    const box = await page.locator('.closing').boundingBox();
+    await setHidden(page, false);
+    const seen = await page.evaluate(async (ids) => {
+      const early: string[] = [];
+      let waited = 0;
+      let out = 0;
+      for (;;) {
+        const waiting = ids.filter((id) => document.querySelector(`[data-verdict-of="${id}"] [data-strike=waiting]`));
+        if (!waiting.length) return { early, waited, out };
+        for (const id of ids) {
+          const opacity = Number(getComputedStyle(document.querySelector(`[data-line-of="${id}"] .closing-verdict`) as Element).opacity);
+          if (!waiting.includes(id)) out += opacity > 0.9 ? 1 : 0;
+          else if (opacity > 0) early.push(id);
+          else waited += 1;
+        }
+        await new Promise(requestAnimationFrame);
+      }
+    }, judgeIds);
+    expect(seen.early).toEqual([]);
+    expect(seen.waited).toBeGreaterThan(10);
+    expect(seen.out).toBeGreaterThan(0);
+    await expect(strikes(page)).toHaveCount(0, { timeout: 6000 });
+    expect((await readLog(page)).falls).toEqual(judgeIds);
+    expect(await page.locator('.closing-verdict').evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity))).toEqual(['1', '1', '1']);
+    expect(await page.locator('.closing').boundingBox()).toEqual(box);
+  });
+}
+
+test('AC-30 whoever scrolls on to the closing never faces an empty line, also while the view still moves', async ({ page }) => {
+  await record(page, mixed);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/tour/three-chambers');
+  await expect(page.locator('.tour-road')).toBeVisible();
+  await expect(strikes(page)).toHaveCount(3);
+  await page.mouse.wheel(0, 60);
+  // A finger that let go: the view runs on by itself, and never stands still for long enough to let a hammer fall.
+  const { longest, read } = await page.evaluate(async (ids) => {
+    const empty: Record<string, number> = {};
+    const read = new Set<string>();
+    let longest = 0;
+    const bar = () => (document.querySelector('.guide-bar') as Element).getBoundingClientRect().top;
+    while ((document.querySelector('.closing') as Element).getBoundingClientRect().bottom > 100) {
+      window.scrollBy({ top: 20, behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      for (const id of ids) {
+        const verdict = (document.querySelector(`[data-verdict-of="${id}"] .verdict`) as Element).getBoundingClientRect();
+        const line = document.querySelector(`[data-line-of="${id}"] .closing-verdict`) as Element;
+        const { top, bottom } = line.getBoundingClientRect();
+        if (verdict.bottom > 0 || bottom < 0 || top > bar()) continue;
+        const shown = Number(getComputedStyle(line).opacity) === 1;
+        if (shown) read.add(id);
+        empty[id] = shown ? 0 : (empty[id] ?? 0) + 1;
+        longest = Math.max(longest, empty[id]);
+      }
+    }
+    return { longest, read: [...read] };
+  }, judgeIds);
+  expect(read).toEqual(judgeIds);
+  expect(longest).toBeLessThanOrEqual(3); // frames
+});
+
+test('AC-30 whoever is taken to the closing finds every line there', async ({ page }) => {
+  await keepLog(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/tour/three-chambers');
+  await expect(strikes(page)).toHaveCount(3);
+  await page.locator('.closing').evaluate((e) => e.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await expect(strikes(page)).toHaveCount(0, { timeout: 1500 });
+  expect((await readLog(page)).falls).toEqual([]);
+});
+
+test('AC-30 the tour passing by the closing uses no hammer up, also after a scroll by hand', async ({ page }) => {
+  await keepLog(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/tour/three-chambers');
+  await expect(page.locator('.tour-road')).toBeVisible();
+  await page.mouse.wheel(0, 60);
+  await page.getByRole('navigation', { name: 'Tour stops' }).getByRole('link', { name: 'The ledger', exact: true }).click();
+  await expect.poll(() => page.locator('#the-ledger').evaluate((e) => Math.abs(e.getBoundingClientRect().top - 24)), { timeout: 8000 }).toBeLessThan(2);
+  await page.waitForTimeout(500);
+  await expect(strikes(page)).toHaveCount(3);
+  expect((await readLog(page)).falls).toEqual([]);
+});

@@ -9,7 +9,7 @@ import { InlineText, Markdown } from '../components/Markdown';
 import { Loading, Problem, ScriptedNote } from '../components/Notices';
 import { Aisle, Door } from '../components/Room';
 import { TourRoad } from '../components/TourRoad';
-import { JudgeName, splitName, Verdicts } from '../components/Verdicts';
+import { Closing, JudgeName, splitName, Verdicts } from '../components/Verdicts';
 import type { AdvocateId, AgentProfile, CaseFile, Trial } from '../models/contract';
 import { recordedCase } from '../services/recordings';
 import { loadTourTrial } from '../services/trials';
@@ -261,6 +261,7 @@ function Hall({ trial, agents }: { trial: Trial; agents: AgentProfile[] }) {
         <h2 id="hall-name" tabIndex={-1} data-arrive>The hall</h2>
         <p className="lead">Three rulings come in by three doors and are read out side by side. Nobody adds them up. If they disagree, the disagreement is the result.</p>
         <Verdicts slots={trial.rulings} agents={agents} status={trial.status} withPrinciple strikes={strikes} />
+        <Closing slots={trial.rulings} agents={agents} strikes={strikes} />
         <p><Link to={`/trials/${trial.id}#reasons`}>Read the reasons for each ruling</Link></p>
         {trial.scripted && <ScriptedNote />}
       </div>

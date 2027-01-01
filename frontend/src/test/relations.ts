@@ -6,7 +6,6 @@ const allowedSentences = [
   'If they disagree, the disagreement is the result.',
   'Three judges rule on it, each in a sealed chamber.',
   'Three rulings come in by three doors and are read out side by side.',
-  'Each judge rules alone and sees no other ruling.',
   'the two verdicts that are allowed.',
   'the record says that no verdict was recorded.',
   'Three separate verdicts',
@@ -15,7 +14,7 @@ const allowedSentences = [
 ];
 
 /** Plain names of things. Allowed only when nothing is claimed about them, so "three judges found" is still caught. */
-const allowedNames = ['three verdicts', 'three judges', 'three rulings'];
+const allowedNames = ['three verdicts', 'three judges', 'three rulings', 'no verdict was recorded', 'no verdict yet'];
 
 const amount = String.raw`(?:\d+|one|two|three|both|all|most|half|more|none|neither|every|no)`;
 const relations = [

@@ -7,6 +7,8 @@ const words: Record<Verdict, { text: string; form: string }> = {
   'NOT JUSTIFIED': { text: 'Not justified', form: 'two-lines' },
 };
 
+const withoutRuling = (slot: RulingSlot) => (slot.state === 'not-recorded' ? 'No verdict was recorded' : 'No verdict yet');
+
 /** "Judge A: Duty and Right" is a name and a profile. */
 export function splitName(agent: AgentProfile): { short: string; profile: string } {
   const [short = agent.name, profile = ''] = agent.name.split(': ');
@@ -57,7 +59,7 @@ export function Verdicts({ slots, agents, status, working = [], withPrinciple = 
           {slot.ruling ? (
             <VerdictLine verdict={slot.ruling.verdict} phase={phaseOf(slot.agentId)} judge={slot.agentId} onEnd={show} />
           ) : (
-            <p className="verdict no-verdict">{slot.state === 'not-recorded' ? 'No verdict was recorded' : 'No verdict yet'}</p>
+            <p className="verdict no-verdict">{withoutRuling(slot)}</p>
           )}
           {withPrinciple && slot.ruling && (
             <p className={`verdict-reason${besideFold(phaseOf(slot.agentId))}`} data-principle-of={slot.agentId}>{slot.ruling.mainPrinciple}</p>
@@ -66,6 +68,31 @@ export function Verdicts({ slots, agents, status, working = [], withPrinciple = 
         </li>
       ))}
     </ul>
+  );
+}
+
+/** AC-30. Present tense, because a trial page says it before the judges have ruled, too. */
+export const noSingleDecision = 'There is no single decision. Each judge rules alone, by a different philosophy, and this court never merges their rulings into one.';
+
+/** The end of the hall. It repeats every ruling by itself, and a line gets its verdict with the strike above. */
+export function Closing({ slots, agents, strikes: { phaseOf } = atRest }: Pick<Props, 'slots' | 'agents' | 'strikes'>) {
+  return (
+    <div className="closing">
+      <h3 id="closing-name">How the trial ends</h3>
+      <ul aria-labelledby="closing-name">
+        {slots.map((slot) => {
+          const agent = agents.find((a) => a.id === slot.agentId);
+          const { short, profile } = agent ? splitName(agent) : { short: slot.agentId, profile: '' };
+          return (
+            <li key={slot.agentId} data-line-of={slot.agentId}>
+              {short}{profile && `, ${profile}`}:{' '}
+              <span className={`closing-verdict${besideFold(phaseOf(slot.agentId))}`}>{slot.ruling ? words[slot.ruling.verdict].text : withoutRuling(slot)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p>{noSingleDecision}</p>
+    </div>
   );
 }
 
