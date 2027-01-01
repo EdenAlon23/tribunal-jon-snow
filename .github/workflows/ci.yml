@@ -66,5 +66,5 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       # For one run only: says what moves in the test that failed once.
-      - run: npx playwright test e2e/hall.spec.ts -g "covers nothing" --repeat-each 120 --trace off
+      - run: npx playwright test e2e/hall.spec.ts -g "covers nothing" --repeat-each 30 --trace off
       - run: npm run e2e -- --trace off

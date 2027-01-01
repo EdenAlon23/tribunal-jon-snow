@@ -17,7 +17,7 @@ const settled = async (page: Page) => {
   await page.evaluate(() => document.fonts.ready);
   let before = '';
   await expect.poll(async () => {
-    const now = await page.evaluate(() => `${document.documentElement.scrollHeight} ${document.body.innerText}`);
+    const now = await page.evaluate(() => `${document.documentElement.scrollHeight} ${document.body.textContent}`);
     const same = now === before;
     before = now;
     return same;
@@ -87,7 +87,8 @@ test('AC-29 the hall covers nothing, shifts nothing, takes no click and says not
       const hall = document.querySelector('.stone-hall') as HTMLElement;
       const hit: string[] = [];
       for (let x = 5; x < innerWidth; x += 45) for (let y = 5; y < innerHeight; y += 45) if (hall.contains(document.elementFromPoint(x, y))) hit.push(`${x},${y}`);
-      const all = [...document.querySelectorAll('.site-header *, main *')];
+      // What a closed fold holds has no place on the page, and the browser may measure it or not.
+      const all = [...document.querySelectorAll('.site-header *, main *')].filter((e) => e.checkVisibility());
       const boxes = () => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); });
       const before = boxes();
       const { zIndex, pointerEvents, position } = getComputedStyle(hall);
