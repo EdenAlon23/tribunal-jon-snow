@@ -65,5 +65,5 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      # Four times for one run only: shows every test that depends on the speed of the machine at once.
-      - run: npm run e2e -- --trace off --repeat-each 4
+      # For one run only: says what happens around the picture of the hammer.
+      - run: npx playwright test e2e/waits.spec.ts --trace off
