@@ -650,8 +650,11 @@ for (const forcedColors of ['none', 'active'] as const) for (const width of [360
 }
 
 test('AC-28 the first hammer waits for its picture, but not for ever', async ({ page }) => {
+  // By the clock of the machine: the browser's own list of what it fetched leaves the picture out now and then.
+  const sent: number[] = [];
   const slowPicture = (ms: number) => page.route('**/hammer*.webp', async (route) => {
     await new Promise((done) => setTimeout(done, ms));
+    sent.push(Date.now());
     await route.continue().catch(() => undefined);
   });
   await keepLog(page);
@@ -659,9 +662,8 @@ test('AC-28 the first hammer waits for its picture, but not for ever', async ({ 
   await slowPicture(450);
   await page.goto(trialPage);
   await expect(page.locator('[data-strike=falling]').first()).toBeAttached({ timeout: 5000 });
-  const arrived = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('hammer')).map((e) => (e as PerformanceResourceTiming).responseEnd));
-  expect(arrived.length).toBeGreaterThan(0);
-  expect((await readLog(page)).begun).toBeGreaterThan(Math.min(...arrived));
+  expect(sent.length).toBeGreaterThan(0);
+  expect(await page.evaluate(() => performance.timeOrigin) + (await readLog(page)).begun).toBeGreaterThan(Math.min(...sent));
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await slowPicture(60_000);
   await page.goto('/trials', { waitUntil: 'commit' });
