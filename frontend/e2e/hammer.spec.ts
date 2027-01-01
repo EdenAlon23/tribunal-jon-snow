@@ -58,7 +58,7 @@ test('AC-28 one hammer falls for each ruling, within four seconds, and moves not
 });
 
 for (const width of [360, 768, 1440]) {
-  test(`AC-28 afterwards the page looks exactly as it does without the motion at ${width} px`, async ({ browser }) => {
+  test(`AC-28 afterwards the page looks exactly as it does without the motion at ${width} px`, async ({ browser, page: blank }) => {
     const shots: Buffer[] = [];
     const boxes: string[] = [];
     for (const reducedMotion of ['reduce', 'no-preference'] as const) {
@@ -87,7 +87,9 @@ for (const width of [360, 768, 1440]) {
       await context.close();
     }
     expect(new Set(boxes).size).toBe(1);
-    expect(shots[0]?.equals(shots[1] as Buffer)).toBe(true);
+    const found = await difference(blank, shots);
+    if (found.most && process.env.SHOW_PICTURES) shots.forEach((shot, i) => console.log(`PICTURE ${i} ${shot.toString('base64')}`));
+    expect(found).toEqual({ most: 0, pixels: 0, from: [0, 0], to: [0, 0] });
   });
 }
 
@@ -509,17 +511,29 @@ test('AC-28 the page moving itself ends nothing', async ({ page }) => {
   expect((await readLog(page)).falls).toEqual(judgeIds);
 });
 
-/** The largest difference between two pictures of the same place, out of 255. */
-const farthest = (page: Page, shots: Buffer[]) => page.evaluate(async (pngs) => {
+/** How two pictures of the same place differ: by how much at most, out of 255, in how many pixels, and where. */
+const difference = (page: Page, shots: Buffer[]) => page.evaluate(async (pngs) => {
   const [one, two] = await Promise.all(pngs.map(async (png) => {
     const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' }));
     const context = new OffscreenCanvas(image.width, image.height).getContext('2d') as OffscreenCanvasRenderingContext2D;
     context.drawImage(image, 0, 0);
-    return context.getImageData(0, 0, image.width, image.height).data;
+    return { width: image.width, data: context.getImageData(0, 0, image.width, image.height).data };
   }));
-  if (one?.length !== two?.length) return Infinity;
-  return one?.reduce((most, level, i) => Math.max(most, Math.abs(level - (two?.[i] ?? Infinity))), 0);
+  if (!one || !two || one.data.length !== two.data.length) return { most: Infinity, pixels: Infinity, from: [0, 0], to: [0, 0] };
+  let most = 0;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i < one.data.length; i += 4) {
+    const off = Math.max(...[0, 1, 2, 3].map((c) => Math.abs((one.data[i + c] ?? 0) - (two.data[i + c] ?? 0))));
+    if (!off) continue;
+    most = Math.max(most, off);
+    xs.push((i / 4) % one.width);
+    ys.push(Math.floor(i / 4 / one.width));
+  }
+  const edge = (list: number[], pick: 'min' | 'max') => list.reduce((e, n) => Math[pick](e, n), list[0] ?? 0);
+  return { most, pixels: xs.length, from: [edge(xs, 'min'), edge(ys, 'min')], to: [edge(xs, 'max'), edge(ys, 'max')] };
 }, shots.map((shot) => shot.toString('base64')));
+const farthest = async (page: Page, shots: Buffer[]) => (await difference(page, shots)).most;
 
 /** The page with every verdict still under its fold, for as long as it takes to look. */
 async function waitingFolds(page: Page, path: string): Promise<void> {
