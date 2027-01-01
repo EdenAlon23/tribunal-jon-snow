@@ -10,9 +10,18 @@ const ruled = (verdict: Verdict): Trial => ({
   rulings: anyTrial.rulings.map((r) => ({ ...r, state: 'recorded', reason: null, ruling: { ...(r.ruling ?? anyTrial.rulings.find((x) => x.ruling)?.ruling), agentId: r.agentId, verdict } as NonNullable<typeof r.ruling> })),
 });
 
+/** The page is drawn, has its fonts and has stopped growing. The network can be quiet before any of that is true. */
 const settled = async (page: Page) => {
+  await expect(page.locator('main').getByRole('heading').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
+  let before = '';
+  await expect.poll(async () => {
+    const now = await page.evaluate(() => `${document.documentElement.scrollHeight} ${document.body.innerText}`);
+    const same = now === before;
+    before = now;
+    return same;
+  }, { intervals: [300] }).toBe(true);
 };
 /** Everything around the text that is running now. The hammer is AC-28. */
 const moving = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => {
