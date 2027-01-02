@@ -52,11 +52,13 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         })];
     }
 
-    private static async Task AssertProblemAsync(HttpStatusCode expected, HttpResponseMessage response)
+    private static async Task AssertProblemAsync(HttpStatusCode expected, HttpResponseMessage response, string? title = null)
     {
         Assert.Equal(expected, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
-        Assert.Equal((int)expected, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetInt32());
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal((int)expected, problem.GetProperty("status").GetInt32());
+        if (title is not null) Assert.Equal(title, problem.GetProperty("title").GetString());
     }
 
     [Theory]
@@ -103,7 +105,7 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
 
         // The right code no longer helps either, or a guesser would learn that it is right.
         using var response = await client.SendAsync(Start());
-        await AssertProblemAsync(HttpStatusCode.TooManyRequests, response);
+        await AssertProblemAsync(HttpStatusCode.TooManyRequests, response, "Too many wrong access codes from this address. Try again later."); // the contract fixes these words
         Assert.NotNull(response.Headers.RetryAfter);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/trials")).StatusCode);
     }
@@ -283,7 +285,7 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         await EventsAsync(client, await StartedAsync(client));
 
         using var refused = await client.SendAsync(Start());
-        await AssertProblemAsync(HttpStatusCode.TooManyRequests, refused);
+        await AssertProblemAsync(HttpStatusCode.TooManyRequests, refused, "No more trials can start today."); // the contract fixes these words
         Assert.Equal(TimeSpan.FromSeconds(9000), refused.Headers.RetryAfter?.Delta);
         await database.SqlAsync("update trials set started_at = started_at - interval '1 day'");
         await StartedAsync(client);
@@ -305,6 +307,26 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         using var refused = await client.SendAsync(Start(null, FreePanel));
         await AssertProblemAsync(HttpStatusCode.TooManyRequests, refused);
         Assert.NotNull(refused.Headers.RetryAfter);
+        Assert.Equal(7, model.Calls);
+    }
+
+    [Fact]
+    public async Task AC17_Of_many_open_starts_at_the_same_moment_only_one_runs()
+    {
+        const int starts = 20;
+        var model = new GatedModel(open: false, provider: Provider.OpenRouter); // the trial that wins cannot end before every answer is in
+        await using var host = Host(model);
+        var client = host.CreateClient();
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, starts).Select(_ => Task.Run(() => client.SendAsync(Start(null, FreePanel)))));
+
+        var started = Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.Accepted);
+        foreach (var answer in answers.Where(answer => answer != started)) await AssertProblemAsync(HttpStatusCode.Conflict, answer);
+        var id = (await started.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        Assert.Equal(id, Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/trials")).EnumerateArray()).GetProperty("id").GetString());
+
+        model.Open();
+        await EventsAsync(client, id);
         Assert.Equal(7, model.Calls);
     }
 
