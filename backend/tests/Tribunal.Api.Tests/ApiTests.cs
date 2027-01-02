@@ -71,7 +71,7 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         var client = host.CreateClient();
 
         await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Start(code)));
-        await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Start(code, body: "{not json")));
+        await AssertProblemAsync(HttpStatusCode.BadRequest, await client.SendAsync(Start(code, body: "{not json"))); // the panel is looked up first
 
         Assert.Equal(0, model.Calls);
         Assert.Equal("[]", await client.GetStringAsync("/api/trials"));
@@ -106,6 +106,137 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         await AssertProblemAsync(HttpStatusCode.TooManyRequests, response);
         Assert.NotNull(response.Headers.RetryAfter);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/trials")).StatusCode);
+    }
+
+    private const string FreePanel = "{\"panelId\":\"free-models\"}";
+    private const string MixedPanel = "{\"panelId\":\"mixed\"}";
+
+    /// <summary>A server that has a key for OpenRouter, and beside the real panels one with a single paid seat.</summary>
+    private async Task WithMixedPanelAsync(GatedModel model, Func<HttpClient, Task> test, params (string Key, string? Value)[] settings)
+    {
+        var root = Directory.CreateTempSubdirectory("tribunal-content-").FullName;
+        try
+        {
+            ContentCopy.To(root);
+            var file = await File.ReadAllTextAsync(Path.Combine(root, "config/panels/free-models.json"));
+            var last = file.LastIndexOf(":free\"", StringComparison.Ordinal);
+            await File.WriteAllTextAsync(Path.Combine(root, "config/panels/mixed.json"), file.Remove(last, ":free".Length).Replace("\"free-models\"", "\"mixed\""));
+            await using var host = Host(model, [("Tribunal:ContentRoot", root), .. settings]);
+            await test(host.CreateClient());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, ApiHost.Code)]
+    [InlineData("", ApiHost.Code)]
+    [InlineData("wrong", ApiHost.Code)]
+    [InlineData(null, null)] // a server without any code
+    [InlineData("wrong", null)]
+    public async Task AC16_Anyone_may_start_a_panel_of_free_models(string? sent, string? configured)
+    {
+        var model = new GatedModel(provider: Provider.OpenRouter);
+        await using var host = Host(model, ("Tribunal:AccessCode", configured));
+        var client = host.CreateClient();
+
+        using var response = await client.SendAsync(Start(sent, FreePanel));
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        Assert.Equal("completed", (await EventsAsync(client, id))[^1].Data.GetProperty("status").GetString());
+        Assert.Equal(7, model.Calls);
+    }
+
+    [Theory]
+    [InlineData(ApiHost.Code)]
+    [InlineData(null)]
+    public async Task AC16_One_paid_seat_closes_a_panel_of_free_models(string? configured)
+    {
+        var model = new GatedModel(provider: Provider.OpenRouter);
+        await WithMixedPanelAsync(model, async client =>
+        {
+            foreach (var code in new[] { null, "", "wrong" })
+                await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Start(code, MixedPanel)));
+            Assert.Equal(0, model.Calls);
+            Assert.Equal("[]", await client.GetStringAsync("/api/trials"));
+        }, ("Tribunal:AccessCode", configured));
+    }
+
+    [Fact]
+    public async Task AC16_An_address_that_is_shut_out_can_still_start_an_open_panel() =>
+        await WithMixedPanelAsync(new GatedModel(provider: Provider.OpenRouter), async client =>
+        {
+            for (var attempt = 0; attempt < 5; attempt++)
+                Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Start("wrong", MixedPanel))).StatusCode);
+            await AssertProblemAsync(HttpStatusCode.TooManyRequests, await client.SendAsync(Start(body: MixedPanel)));
+
+            using var open = await client.SendAsync(Start(null, FreePanel));
+            Assert.Equal(HttpStatusCode.Accepted, open.StatusCode);
+            await AssertProblemAsync(HttpStatusCode.TooManyRequests, await client.SendAsync(Start(body: MixedPanel))); // and stays shut out
+        });
+
+    [Fact]
+    public async Task AC16_A_wrong_code_on_an_open_panel_does_not_count() =>
+        await WithMixedPanelAsync(new GatedModel(provider: Provider.OpenRouter), async client =>
+        {
+            for (var attempt = 0; attempt < 6; attempt++)
+            {
+                using var open = await client.SendAsync(Start("wrong", FreePanel));
+                Assert.Equal(HttpStatusCode.Accepted, open.StatusCode);
+                await EventsAsync(client, (await open.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+            }
+
+            await StartedAsync(client, MixedPanel); // the right code still works
+        });
+
+    /// <summary>What a page of another site can send without asking the server first (a CORS "simple request").</summary>
+    [Theory]
+    [InlineData("text/plain")]
+    [InlineData("text/plain;application/json")]
+    [InlineData("application/x-www-form-urlencoded")]
+    [InlineData("multipart/form-data; boundary=x")]
+    [InlineData(null)]
+    public async Task AC16_A_page_of_another_site_cannot_start_an_open_panel(string? contentType)
+    {
+        var model = new GatedModel(provider: Provider.OpenRouter);
+        await using var host = Host(model);
+        var client = host.CreateClient();
+        HttpRequestMessage Simple(string? type)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/api/trials") { Content = new ByteArrayContent(Encoding.UTF8.GetBytes(FreePanel)) };
+            if (type is not null) Assert.True(request.Content.Headers.TryAddWithoutValidation("Content-Type", type));
+            request.Headers.Add("Origin", "https://bad.example");
+            return request;
+        }
+
+        await AssertProblemAsync(HttpStatusCode.BadRequest, await client.SendAsync(Simple(contentType)));
+        Assert.Equal(0, model.Calls);
+        Assert.Equal("[]", await client.GetStringAsync("/api/trials"));
+
+        // JSON would start the trial, but for JSON a browser asks first, and another site gets no permission.
+        using var question = new HttpRequestMessage(HttpMethod.Options, "/api/trials");
+        question.Headers.Add("Origin", "https://bad.example");
+        question.Headers.Add("Access-Control-Request-Method", "POST");
+        question.Headers.Add("Access-Control-Request-Headers", "content-type");
+        Assert.False((await client.SendAsync(question)).Headers.Contains("Access-Control-Allow-Origin"));
+        using var json = await client.SendAsync(Simple("application/json"));
+        Assert.Equal(HttpStatusCode.Accepted, json.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(Provider.OpenRouter, null, true)] // the free panel is open
+    [InlineData(Provider.OpenRouter, ApiHost.Code, true)]
+    [InlineData(Provider.Scripted, null, false)] // what could run needs a code that nobody has
+    [InlineData(Provider.Scripted, ApiHost.Code, true)]
+    [InlineData(Provider.ClaudeCode, ApiHost.Code, true)]
+    [InlineData((Provider)99, ApiHost.Code, false)] // no panel can run
+    public async Task AC16_Live_trials_means_that_some_panel_can_be_started(Provider provider, string? configured, bool expected)
+    {
+        await using var host = Host(new GatedModel(provider: provider), ("Tribunal:AccessCode", configured));
+        Assert.Equal(expected, (await host.CreateClient().GetFromJsonAsync<JsonElement>("/api/health")).GetProperty("liveTrials").GetBoolean());
     }
 
     [Theory]
@@ -158,6 +289,33 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         await StartedAsync(client);
     }
 
+    [Fact]
+    public async Task AC17_The_limits_hold_for_an_open_panel_too()
+    {
+        var model = new GatedModel(open: false, provider: Provider.OpenRouter);
+        await using var host = Host(model, ("Tribunal:DailyLimit", "1"));
+        var client = host.CreateClient();
+        using var first = await client.SendAsync(Start(null, FreePanel));
+        Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
+
+        await AssertProblemAsync(HttpStatusCode.Conflict, await client.SendAsync(Start(null, FreePanel)));
+
+        model.Open();
+        await EventsAsync(client, (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+        using var refused = await client.SendAsync(Start(null, FreePanel));
+        await AssertProblemAsync(HttpStatusCode.TooManyRequests, refused);
+        Assert.NotNull(refused.Headers.RetryAfter);
+        Assert.Equal(7, model.Calls);
+    }
+
+    [Fact]
+    public void AC17_Five_trials_a_day_unless_set_otherwise()
+    {
+        Assert.Equal(5, new ServerOptions().DailyLimit);
+        var file = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(CaseLoader.FindRoot(AppContext.BaseDirectory), "backend/Tribunal.Api/appsettings.json")));
+        Assert.Equal(5, file.GetProperty("Tribunal").GetProperty("DailyLimit").GetInt32());
+    }
+
     [Theory]
     [InlineData("{\"panelId\":\"nowhere\"}")]
     [InlineData("{\"panelId\":\"one-model\"}")] // claude-code never runs on a server
@@ -168,7 +326,9 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
     public async Task An_unknown_or_unusable_panel_gets_400(string body)
     {
         await using var host = Host();
-        await AssertProblemAsync(HttpStatusCode.BadRequest, await host.CreateClient().SendAsync(Start(body: body)));
+        var client = host.CreateClient();
+        await AssertProblemAsync(HttpStatusCode.BadRequest, await client.SendAsync(Start(body: body)));
+        await AssertProblemAsync(HttpStatusCode.BadRequest, await client.SendAsync(Start(code: null, body: body))); // the panel is looked up before the code
     }
 
     [Theory]
@@ -188,7 +348,7 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         }
 
         await AssertProblemAsync(HttpStatusCode.RequestEntityTooLarge, await client.SendAsync(Large(ApiHost.Code)));
-        await AssertProblemAsync(HttpStatusCode.Unauthorized, await client.SendAsync(Large("wrong"))); // the code still comes first
+        await AssertProblemAsync(HttpStatusCode.RequestEntityTooLarge, await client.SendAsync(Large("wrong"))); // the body is read before the code
         Assert.Equal(0, model.Calls);
         await StartedAsync(client);
     }
@@ -282,9 +442,11 @@ public sealed class ApiTests(TestDatabase database) : IClassFixture<TestDatabase
         Assert.StartsWith("# Jon Snow", caseFile.GetProperty("agents")[0].GetProperty("promptText").GetString());
         Assert.Equal(JsonValueKind.Null, caseFile.GetProperty("agents")[4].GetProperty("side").ValueKind);
 
-        var panels = (await client.GetFromJsonAsync<JsonElement>("/api/panels")).EnumerateArray().ToDictionary(panel => panel.GetProperty("id").GetString()!, panel => panel.GetProperty("usable").GetBoolean());
-        Assert.True(panels["scripted"]);
-        Assert.False(panels["one-model"]);
+        var panels = (await client.GetFromJsonAsync<JsonElement>("/api/panels")).EnumerateArray().ToDictionary(panel => panel.GetProperty("id").GetString()!);
+        Assert.True(panels["scripted"].GetProperty("usable").GetBoolean());
+        Assert.False(panels["one-model"].GetProperty("usable").GetBoolean());
+        Assert.True(panels["scripted"].GetProperty("needsCode").GetBoolean());
+        Assert.False(panels["free-models"].GetProperty("needsCode").GetBoolean());
 
         var health = await client.GetFromJsonAsync<JsonElement>("/api/health");
         Assert.Equal(("ok", true), (health.GetProperty("status").GetString(), health.GetProperty("liveTrials").GetBoolean()));

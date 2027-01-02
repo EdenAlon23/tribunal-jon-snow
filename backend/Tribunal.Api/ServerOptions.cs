@@ -3,12 +3,12 @@ namespace Tribunal.Api;
 /// <summary>The "Tribunal" section of the configuration. Set AccessCode through the environment, never in a file.</summary>
 public sealed class ServerOptions
 {
-    /// <summary>Starting a trial needs this code. Empty means that nobody can start one.</summary>
+    /// <summary>Starting a trial that could cost money needs this code. Empty means that nobody can start one of those.</summary>
     public string? AccessCode { get; init; }
 
     public string[] AllowedOrigins { get; init; } = [];
 
-    public int DailyLimit { get; init; } = 3;
+    public int DailyLimit { get; init; } = 5;
     public int CallTimeoutSeconds { get; init; } = 300;
     public int ScriptedPauseMs { get; init; } = 1500;
 

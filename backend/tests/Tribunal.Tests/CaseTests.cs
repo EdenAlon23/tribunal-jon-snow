@@ -76,4 +76,58 @@ public class CaseTests
         Assert.Equal(order, Given.Docket.Case.Agents.Select(agent => agent.Id));
         Assert.All(Given.Docket.Panels, panel => Assert.Equal(order, panel.Seats.Select(seat => seat.AgentId)));
     }
+
+    private const string Free = "maker/model:free";
+
+    public static TheoryData<string, Provider, string?> SeatsThatNeedTheCode() => new()
+    {
+        { "a paid model", Provider.OpenRouter, "maker/model" },
+        { "the scripted stand-in", Provider.Scripted, Free },
+        { "a subscription", Provider.ClaudeCode, Free },
+        { "a provider nobody knows yet", (Provider)99, Free },
+        { "another case", Provider.OpenRouter, "maker/model:FREE" },
+        { "free in the middle", Provider.OpenRouter, "maker/model:free:nitro" },
+        { "free as the start of a word", Provider.OpenRouter, "maker/model:freedom" },
+        { "free without the colon", Provider.OpenRouter, "maker/model-free" },
+        { "free in the name of the maker", Provider.OpenRouter, "maker:free/model" },
+        { "a space at the end", Provider.OpenRouter, "maker/model:free " },
+        { "nothing but the ending", Provider.OpenRouter, ":free" },
+        { "no model", Provider.OpenRouter, "" },
+        { "a missing model", Provider.OpenRouter, null },
+    };
+
+    [Theory]
+    [MemberData(nameof(SeatsThatNeedTheCode))]
+    public void AC16_One_seat_that_is_not_a_free_OpenRouter_model_is_enough_to_need_the_code(string what, Provider provider, string? model)
+    {
+        var free = Given.PaidPanel() with { Seats = [.. Agents.All.Select(agent => new Seat(agent.Id, Provider.OpenRouter, Free))] };
+        Assert.False(free.NeedsCode);
+
+        for (var place = 0; place < free.Seats.Count; place++)
+        {
+            var seats = free.Seats.ToList();
+            seats[place] = seats[place] with { Provider = provider, Model = model! };
+            Assert.True((free with { Seats = seats }).NeedsCode, $"{what}, seat {place}");
+        }
+    }
+
+    [Fact]
+    public void AC16_A_panel_without_seats_needs_the_code()
+    {
+        Assert.True((Given.PaidPanel() with { Seats = [] }).NeedsCode);
+        Assert.True((Given.PaidPanel() with { Seats = null! }).NeedsCode);
+        Assert.True((Given.PaidPanel() with { Seats = [null!] }).NeedsCode);
+    }
+
+    [Fact]
+    public void AC16_Of_the_real_panels_only_the_free_one_is_open() =>
+        Assert.Equal(["free-models"], Given.Docket.Panels.Where(panel => !Panel.From(panel, usable: true).NeedsCode).Select(panel => panel.Id));
+
+    [Fact]
+    public void AC16_A_panel_file_cannot_declare_itself_open()
+    {
+        var json = Given.Json(Given.PaidPanel()).Replace("\"needsCode\":true", "\"needsCode\":false");
+        Assert.Contains("\"needsCode\":false", json);
+        Assert.True(System.Text.Json.JsonSerializer.Deserialize<PanelDefinition>(json, TribunalJson.Options)!.NeedsCode);
+    }
 }

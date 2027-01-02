@@ -18,7 +18,7 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
         api.MapGet("/health", (Docket docket, TrialEngine engine, ServerOptions options) =>
-            new { Status = "ok", LiveTrials = options.HasAccessCode && docket.PanelsFor(engine).Any(panel => panel.Usable) });
+            new { Status = "ok", LiveTrials = docket.PanelsFor(engine).Any(panel => panel.Usable && (!panel.NeedsCode || options.HasAccessCode)) });
         api.MapGet("/case", (Docket docket) => docket.Case);
         api.MapGet("/panels", (Docket docket, TrialEngine engine) => docket.PanelsFor(engine));
 
@@ -36,16 +36,6 @@ public static class Endpoints
     private static async Task<IResult> StartAsync(
         HttpContext context, AccessGate gate, Docket docket, TrialEngine engine, TrialRunner runner, TimeProvider time, CancellationToken cancellationToken)
     {
-        // The code comes before anything else, the body included.
-        switch (gate.Check(context.Request.Headers["X-Access-Code"], context.Connection.RemoteIpAddress))
-        {
-            case AccessResult.Refused:
-                return Problem(StatusCodes.Status401Unauthorized, "The access code is missing or wrong.");
-            case AccessResult.TooManyAttempts:
-                context.Response.Headers.RetryAfter = AccessGate.Window.TotalSeconds.ToString(CultureInfo.InvariantCulture);
-                return Problem(StatusCodes.Status429TooManyRequests, "Too many wrong access codes from this address. Try again later.");
-        }
-
         if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = MaxStartBytes;
         StartRequest? request = null;
         try
@@ -58,12 +48,26 @@ public static class Endpoints
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
-            // Not JSON. The answer is the same as for an unknown panel.
+            // Not JSON, or not sent as JSON. The answer is the same as for an unknown panel.
+            // An open panel relies on this: a page of another site can send a form or plain text without asking, but not JSON.
         }
 
         var panel = docket.Panels.SingleOrDefault(item => item.Id == request?.PanelId);
         if (panel is null) return Problem(StatusCodes.Status400BadRequest, "There is no such panel.");
         if (!engine.CanRun(panel)) return Problem(StatusCodes.Status400BadRequest, "This server cannot run that panel.");
+
+        // An open panel never reaches the gate, so wrong codes neither count there nor shut anyone out of it.
+        if (panel.NeedsCode)
+        {
+            switch (gate.Check(context.Request.Headers["X-Access-Code"], context.Connection.RemoteIpAddress))
+            {
+                case AccessResult.Refused:
+                    return Problem(StatusCodes.Status401Unauthorized, "The access code is missing or wrong.");
+                case AccessResult.TooManyAttempts:
+                    context.Response.Headers.RetryAfter = AccessGate.Window.TotalSeconds.ToString(CultureInfo.InvariantCulture);
+                    return Problem(StatusCodes.Status429TooManyRequests, "Too many wrong access codes from this address. Try again later.");
+            }
+        }
 
         var result = await runner.TryStartAsync(docket.Case, panel, cancellationToken);
         if (result.Outcome == StartOutcome.DailyLimitReached)

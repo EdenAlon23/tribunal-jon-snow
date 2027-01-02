@@ -12,7 +12,7 @@ public enum AccessResult
     TooManyAttempts,
 }
 
-/// <summary>Checks the access code (AC-16) and slows down anyone who guesses.</summary>
+/// <summary>Checks the access code for a panel that needs it (AC-16) and slows down anyone who guesses.</summary>
 public sealed class AccessGate(ServerOptions options, TimeProvider time)
 {
     public const int MaxWrongAttempts = 5;

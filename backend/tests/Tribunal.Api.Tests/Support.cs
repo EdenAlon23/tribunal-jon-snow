@@ -82,13 +82,14 @@ public sealed class GatedModel : IModelClient
 
     private readonly string? _onlyAgent;
 
-    public GatedModel(bool open = true, string? onlyAgent = null)
+    public GatedModel(bool open = true, string? onlyAgent = null, Provider provider = Provider.Scripted)
     {
+        Provider = provider;
         _onlyAgent = onlyAgent;
         if (open) Open();
     }
 
-    public Provider Provider => Provider.Scripted;
+    public Provider Provider { get; }
     public bool IsReady => true;
     public int Calls => _calls;
     public void Open() => _gate.TrySetResult();
