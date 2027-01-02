@@ -332,6 +332,10 @@ for (const [width, height] of [[1440, 900], [1920, 950]] as const) {
     expect(question.height).toBeLessThan(90); // one line
     expect((await box(page.locator('.lead'))).bottom).toBeLessThan(button.top);
     expect(button.bottom).toBeLessThanOrEqual(height);
+    // The quiet second way in stands beside the button and pushes nothing (AC-31).
+    const live = await box(page.getByRole('link', { name: 'Run one live' }));
+    expect(live.top).toBeGreaterThanOrEqual(button.top);
+    expect(live.bottom).toBeLessThanOrEqual(button.bottom);
   });
 }
 

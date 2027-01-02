@@ -1,5 +1,6 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { access, anyTrial, cors, runningTrial, serve, stream, summaryOf } from './support';
+import { access, anyTrial, cors, oldPanels, panels, runningTrial, serve, server, stream, summaryOf } from './support';
 
 const id = 'live-1';
 const json = (body: unknown, status = 200) => ({ status, headers: cors, json: body });
@@ -8,6 +9,198 @@ const finalVerdicts = anyTrial.rulings.map((r) => (r.ruling?.verdict === 'JUSTIF
 async function start(page: Page, code: string) {
   await page.getByLabel('Access code').fill(code);
   await page.getByRole('button', { name: 'Start the trial' }).click();
+}
+
+const open = (page: Page) => page.getByRole('button', { name: 'Start a live trial (a few minutes)' });
+const fold = (page: Page) => page.locator('details', { hasText: 'Other panels, with an access code' });
+const running = { ...summaryOf(runningTrial('someone-elses')), startedAt: '2027-01-02T10:00:00Z' };
+
+test('AC-31 one press starts the first open panel that can run, without a code, and leads to the trial', async ({ page }) => {
+  const sent: { body: unknown; code: string | undefined }[] = [];
+  let finished = false;
+  await serve(page, {
+    panels,
+    start: (route) => {
+      sent.push({ body: route.request().postDataJSON(), code: route.request().headers()['x-access-code'] });
+      return route.fulfill(json({ id }, 202));
+    },
+    trial: (route) => route.fulfill(json(finished ? { ...anyTrial, id } : runningTrial(id))),
+    events: (route) => {
+      finished = true;
+      return stream(route);
+    },
+  });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Run one live' }).click();
+  await expect(open(page)).toBeVisible();
+  expect(sent, 'nothing starts without the press').toEqual([]);
+  await open(page).click();
+  await expect(page).toHaveURL(new RegExp(`/trials/${id}$`));
+  await expect(page.locator('.verdict')).toHaveText(finalVerdicts);
+  expect(sent).toEqual([{ body: { panelId: 'free-models' }, code: undefined }]);
+});
+
+test('AC-31 a second press while the first is on its way starts nothing more', async ({ page }) => {
+  let asked = 0;
+  let answer: (() => void) | undefined;
+  await serve(page, {
+    panels,
+    start: (route) => {
+      asked += 1;
+      answer = () => void route.fulfill(json({ title: 'Busy' }, 409));
+    },
+  });
+  await page.goto('/trials');
+  await fold(page).locator('summary').click();
+  await page.getByLabel('Access code').fill(access);
+  // Three presses before the browser draws again, one of them on the other way to start.
+  await page.evaluate(() => {
+    const [first, other] = [...document.querySelectorAll<HTMLButtonElement>('.start .button')];
+    first?.click();
+    first?.click();
+    other?.click();
+  });
+  const busy = page.getByRole('button', { name: 'Starting the trial…' });
+  await expect(busy).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Start the trial', exact: true })).toBeDisabled();
+  await busy.click({ force: true });
+  await expect.poll(() => answer !== undefined).toBe(true);
+  answer?.();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(open(page)).toBeEnabled();
+  expect(asked).toBe(1);
+});
+
+test('AC-31 a visitor who has gone elsewhere is not pulled to the trial', async ({ page }) => {
+  let answer: (() => Promise<void>) | undefined;
+  await serve(page, { panels, start: (route) => { answer = () => route.fulfill(json({ id }, 202)); } });
+  await page.goto('/trials');
+  await open(page).click();
+  await expect.poll(() => answer !== undefined).toBe(true);
+  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Agents' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The seven agents');
+  const answered = page.waitForEvent('requestfinished', (r) => r.method() === 'POST');
+  await answer?.();
+  await answered;
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(page).toHaveURL(/\/agents$/);
+});
+
+test('AC-17 when another trial is running the page says so and leads to it', async ({ page }) => {
+  let asked = false;
+  await serve(page, {
+    panels,
+    start: (route) => {
+      asked = true;
+      return route.fulfill(json({ title: 'A trial is already running.' }, 409));
+    },
+    trials: () => (asked ? [running] : []),
+    trial: (route) => route.fulfill(json(runningTrial(running.id))),
+    events: () => undefined,
+  });
+  await page.goto('/trials');
+  await open(page).click();
+  await expect(page.getByRole('alert')).toContainText('Another trial is running, and only one runs at a time. Try again in a few minutes.');
+  await page.getByRole('link', { name: 'Watch the trial that is running' }).click();
+  await expect(page).toHaveURL(new RegExp(`/trials/${running.id}$`));
+});
+
+const plain: [number, string][] = [
+  [400, 'The free models cannot be reached from the server right now. Try again later. The recorded trials below play meanwhile.'],
+  [401, 'The server did not start the trial. Open this page again and try once more.'],
+  [409, 'Another trial is running, and only one runs at a time. Try again in a few minutes.'],
+  [413, 'The server refused the request because it is too large. No trial was started.'],
+  [429, 'The live trials of today are used up. New ones can start after midnight UTC. The recorded trials below play meanwhile.'],
+  [500, 'The server gave no clear answer, so the trial may have started. Look for it in the list below before you try again.'],
+  [418, 'The server refused to start the trial. Try again in a minute.'],
+];
+for (const [status, text] of plain) {
+  test(`AC-17 the button answers ${status} with a plain sentence and no word about a code`, async ({ page }) => {
+    await serve(page, { panels, start: (route) => route.fulfill(json({ title: 'x' }, status)) });
+    await page.goto('/trials');
+    await open(page).click();
+    await expect(page.getByRole('alert')).toHaveText(text);
+    await expect(page.getByRole('link', { name: 'Watch the trial that is running' })).toHaveCount(0);
+    await expect(open(page)).toBeEnabled();
+  });
+}
+
+test('AC-16 AC-32 the panels that need the code wait in a closed fold, and the stand-in is last and not chosen', async ({ page }) => {
+  const sent: unknown[] = [];
+  await serve(page, { panels, start: (route) => {
+    sent.push([route.request().postDataJSON(), route.request().headers()['x-access-code']]);
+    return route.fulfill(json({ title: 'Unauthorized' }, 401));
+  } });
+  await page.goto('/trials');
+  await expect(open(page)).toBeVisible();
+  await expect(page.getByLabel('Access code')).toBeHidden();
+  await fold(page).locator('summary').click();
+  await expect(page.getByLabel('Panel').locator('option')).toHaveText(['Paid models', 'Scripted stand-in']);
+  await expect(page.getByLabel('Panel')).toHaveValue('paid-models');
+  await start(page, 'wrong');
+  await expect(fold(page).getByRole('alert')).toHaveText('The access code is not right. Check it and try again.');
+  expect(sent).toEqual([[{ panelId: 'paid-models' }, 'wrong']]);
+});
+
+test('AC-17 with a code, a limit says when to come back, as the server asked', async ({ page }) => {
+  await serve(page, { panels, start: (route) => route.fulfill({ status: 429, headers: { ...cors, 'Access-Control-Expose-Headers': 'Retry-After', 'Retry-After': '900' }, json: { title: 'x' } }) });
+  await page.goto('/trials');
+  await fold(page).locator('summary').click();
+  await start(page, access);
+  await expect(fold(page).getByRole('alert')).toContainText('Try again in about 15 minutes.');
+});
+
+test('AC-32 there is no fold when no panel needs the code', async ({ page }) => {
+  await serve(page, { panels: panels.filter((p) => !p.needsCode) });
+  await page.goto('/trials');
+  await expect(open(page)).toBeVisible();
+  await expect(page.locator('.start details')).toHaveCount(0);
+  await expect(page.getByLabel('Access code')).toHaveCount(0);
+});
+
+test('AC-16 AC-32 a server from before the field gets the form with the code, and the stand-in is not chosen', async ({ page }) => {
+  await serve(page, { panels: oldPanels });
+  await page.goto('/trials');
+  await expect(page.getByLabel('Access code')).toBeVisible();
+  await expect(page.getByLabel('Panel')).toHaveValue('free-models');
+  await expect(page.getByLabel('Panel').locator('option')).toHaveText(['Free models', 'Paid models', 'Scripted stand-in']);
+  await expect(open(page)).toHaveCount(0);
+  await expect(page.locator('.start details')).toHaveCount(0);
+});
+
+for (const [width, height] of [[360, 740], [768, 1024], [1440, 900]] as const) {
+  test(`AC-31 AC-32 at ${width} px the live trial stands above the list, its button in the first window, and every state fits`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serve(page, { panels, start: (route) => route.fulfill(json({ title: 'x' }, 409)), trials: () => [running] });
+    await page.goto('/trials');
+    await expect(open(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.trial-list a').first()).toBeVisible();
+    const below = (a: string, b: string) => page.evaluate(([x, y]) => (document.querySelector(x as string) as Element).getBoundingClientRect().bottom <= (document.querySelector(y as string) as Element).getBoundingClientRect().top, [a, b]);
+    expect(await below('.start', '.trial-list')).toBe(true);
+    await open(page).click();
+    await expect(page.getByRole('link', { name: 'Watch the trial that is running' })).toBeVisible();
+    await fold(page).locator('summary').click();
+    expect(await below('.start', '.trial-list')).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+
+  test(`AC-32 at ${width} px the list hardly moves when the server wakes up`, async ({ page }) => {
+    let wake: (() => void) | undefined;
+    await page.setViewportSize({ width, height });
+    await serve(page, { panels });
+    await page.route(`${server}/api/health`, (route) => { wake = () => void route.fulfill(json({ status: 'ok', liveTrials: true })); });
+    await page.goto('/trials');
+    await expect(page.getByText('The live server was asleep and is waking up.')).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => document.fonts.ready);
+    const top = () => page.locator('.trial-list').evaluate((e) => e.getBoundingClientRect().top);
+    await expect(page.locator('.trial-list a').first()).toBeVisible();
+    const before = await top();
+    wake?.();
+    await expect(open(page)).toBeVisible();
+    expect(Math.abs(await top() - before)).toBeLessThan(24);
+  });
 }
 
 test('AC-18 a live trial is started with a code that is sent once and kept nowhere, and followed to its end', async ({ page }) => {

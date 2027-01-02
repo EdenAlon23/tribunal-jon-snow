@@ -14,10 +14,11 @@ export const liveTrials = () => requestJson<TrialSummary[]>(`${base}/api/trials`
 export const liveTrial = (id: string) => requestJson<Trial>(trialUrl(id), {}, wakeUpMs);
 export const liveFileUrl = (id: string, file: 'protocol.md' | 'budget.json') => `${trialUrl(id)}/${file}`;
 
-export const startTrial = (panelId: string, accessCode: string) =>
+/** Without a code no header is sent, which is right only for a panel that needs none. */
+export const startTrial = (panelId: string, accessCode: string | null) =>
   requestJson<{ id: string }>(`${base}/api/trials`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Access-Code': accessCode },
+    headers: { 'Content-Type': 'application/json', ...(accessCode !== null && { 'X-Access-Code': accessCode }) },
     body: JSON.stringify({ panelId }),
   }, wakeUpMs);
 

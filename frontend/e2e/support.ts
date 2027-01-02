@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
-import type { CaseFile, Trial, TrialSummary } from '../src/models/contract';
+import type { CaseFile, Panel, Trial, TrialSummary } from '../src/models/contract';
 
 // Playwright runs from frontend/. The tests read whatever is recorded, so new recordings do not break them.
 const read = <T>(path: string) => JSON.parse(readFileSync(`public/recordings/${path}`, 'utf8')) as T;
@@ -40,7 +40,20 @@ export const stream = (route: Route, until?: number) => route.fulfill({
   body: anyTrial.events.slice(0, until).map((e) => `id: ${e.seq}\nevent: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''),
 });
 
+const seats = (provider: Panel['seats'][number]['provider'], model: string): Panel['seats'] => anyTrial.seats.map(({ agentId }) => ({ agentId, provider, model }));
+/** What the server sends, in its order: by stage, so the stand-in comes first. Two panels are open, and the first of them cannot run. */
+export const panels: Panel[] = [
+  { id: 'scripted', name: 'Scripted stand-in', description: 'No model is called.', stage: 0, maxCostUsd: 0, seats: seats('scripted', 'stand-in'), usable: true, needsCode: true },
+  { id: 'one-model', name: 'One model', description: 'One model in every seat.', stage: 1, maxCostUsd: 3, seats: seats('claude-code', 'some-model'), usable: false, needsCode: true },
+  { id: 'free-but-away', name: 'Away', description: 'Not set up here.', stage: 2, maxCostUsd: 3, seats: seats('openrouter', 'away:free'), usable: false, needsCode: false },
+  { id: 'free-models', name: 'Free models', description: 'Four free models.', stage: 3, maxCostUsd: 3, seats: seats('openrouter', 'some-model:free'), usable: true, needsCode: false },
+  { id: 'paid-models', name: 'Paid models', description: 'Models that cost money.', stage: 3, maxCostUsd: 3, seats: seats('openrouter', 'some-model'), usable: true, needsCode: true },
+];
+/** A server from before the field. */
+export const oldPanels = panels.map((panel) => ({ ...panel, needsCode: undefined }));
+
 interface Behaviour {
+  panels?: unknown[];
   start?: (route: Route) => unknown;
   trials?: () => TrialSummary[];
   trial?: (route: Route) => unknown;
@@ -54,7 +67,7 @@ export async function serve(page: Page, behaviour: Behaviour): Promise<void> {
     const path = new URL(request.url()).pathname;
     if (request.method() === 'OPTIONS') return void route.fulfill({ status: 204, headers: cors });
     if (path === '/api/health') return void route.fulfill({ headers: cors, json: { status: 'ok', liveTrials: true } });
-    if (path === '/api/panels') return void route.fulfill({ headers: cors, json: [{ id: 'p', name: 'Several models', description: 'Three models.', stage: 3, maxCostUsd: 3, seats: [], usable: true }] });
+    if (path === '/api/panels') return void route.fulfill({ headers: cors, json: behaviour.panels ?? oldPanels });
     if (path === '/api/trials' && request.method() === 'POST') return void (behaviour.start ?? ((r) => r.abort()))(route);
     if (path === '/api/trials') return void route.fulfill({ headers: cors, json: behaviour.trials?.() ?? [] });
     if (path.endsWith('/events')) return void (behaviour.events ?? ((r) => stream(r)))(route);

@@ -32,6 +32,7 @@ export interface Panel {
   id: string; name: string; description: string; stage: number;
   maxCostUsd: number; seats: Seat[]; // seven, in the same order as agents
   usable: boolean; // the server has what the panel's providers need; always false in a recording
+  needsCode: boolean; // false only when every seat is a free OpenRouter model. A server from before this field leaves it out; read that as true
 }
 
 export interface TrialSummary {

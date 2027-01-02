@@ -1,9 +1,12 @@
 export class HttpError extends Error {
   readonly status: number;
-  constructor(status: number, detail: string) {
+  /** What the server asked for in Retry-After, when it did. */
+  readonly retryAfterSeconds: number | null;
+  constructor(status: number, detail: string, retryAfterSeconds: number | null = null) {
     super(detail);
     this.name = 'HttpError';
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -22,7 +25,7 @@ export async function requestJson<T>(url: string, init: RequestInit = {}, timeou
   } catch {
     throw new UnreachableError();
   }
-  if (!response.ok) throw new HttpError(response.status, await problemDetail(response));
+  if (!response.ok) throw new HttpError(response.status, await problemDetail(response), seconds(response.headers.get('Retry-After')));
   try {
     return (await response.json()) as T;
   } catch {
@@ -30,6 +33,9 @@ export async function requestJson<T>(url: string, init: RequestInit = {}, timeou
     throw new HttpError(404, 'Not found.');
   }
 }
+
+/** The header may also hold a date. This server sends seconds. */
+const seconds = (header: string | null) => (header !== null && /^\d+$/.test(header) ? Number(header) : null);
 
 async function problemDetail(response: Response): Promise<string> {
   try {

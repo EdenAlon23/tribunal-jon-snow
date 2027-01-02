@@ -66,7 +66,7 @@ test('AC-22 a recorded trial plays with no backend', async ({ page }) => {
 
 test('AC-22 with the backend down the site says so and the recordings still open', async ({ page }) => {
   await page.goto('/trials');
-  await expect(page.getByText('The live server is not answering, so no trial can be started now. The recorded trials above work without it.')).toBeVisible();
+  await expect(page.getByText('The live server is not answering, so no trial can be started now. The recorded trials below work without it.')).toBeVisible();
   await page.locator('.trial-list a').first().click();
   await expect(verdicts(page)).toHaveCount(3);
 });
