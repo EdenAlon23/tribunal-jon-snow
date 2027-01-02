@@ -6,7 +6,7 @@ The three verdicts are printed side by side and never combined.
 
 **See it: [tribunal-jon-snow.vercel.app](https://tribunal-jon-snow.vercel.app)**. Take the tour, or go straight to the trials.
 
-The trials page can also start a live trial, with an access code. The first visit after a quiet spell waits about a minute while the free server wakes.
+The [trials page](https://tribunal-jon-snow.vercel.app/trials) also runs a full live trial with one press, by free models and without a code. One runs at a time, five a day. Panels that could cost money need an access code. The first visit after a quiet spell waits about a minute while the free server wakes.
 
 ## What a trial is
 
