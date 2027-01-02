@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { ArgumentPoints, ArgumentRest, RulingReasons } from '../components/Answers';
 import { Ledger } from '../components/Ledger';
-import { StartTrialForm } from '../components/StartTrialForm';
+import { OpenTrial, StartTrialForm } from '../components/StartTrialForm';
 import { Closing, noSingleDecision, Verdicts } from '../components/Verdicts';
 import type { AgentProfile, Argument, Budget, ModelCall, Panel, Ruling, RulingSlot } from '../models/contract';
 import { relatesVerdicts } from './relations';
-import { startProblem } from '../utils/startProblem';
+import { openPanel, panelsWithCode } from '../utils/panels';
+import { openStartProblem, startProblem } from '../utils/startProblem';
 import { judgeIds } from '../utils/trialState';
 
 const agents = [
@@ -142,26 +143,58 @@ describe('ledger costs', () => {
 });
 
 describe('starting a live trial', () => {
-  const panels = [{ id: 'one', name: 'One model', description: 'All on one.', usable: true, maxCostUsd: 3 }, { id: 'two', name: 'Two', usable: false }] as Panel[];
+  const seat = (provider: string) => [{ provider }];
+  const panels = [
+    { id: 'stand-in', name: 'Stand-in', description: 'No model.', usable: true, needsCode: true, maxCostUsd: 0, seats: seat('scripted') },
+    { id: 'paid', name: 'Paid', description: 'All on one.', usable: true, needsCode: true, maxCostUsd: 3, seats: seat('openrouter') },
+    { id: 'away', name: 'Away', usable: false, needsCode: false, seats: seat('openrouter') },
+    { id: 'free', name: 'Free', usable: true, needsCode: false, seats: seat('openrouter') },
+    { id: 'also-free', name: 'Also free', usable: true, needsCode: false, seats: seat('openrouter') },
+  ] as unknown as Panel[];
+  const old = panels.map((p) => ({ ...p, needsCode: undefined })) as unknown as Panel[];
 
-  it('offers only panels the server can run, and shows why a start failed', async () => {
-    const onStart = vi.fn().mockResolvedValue(startProblem(401));
-    render(<StartTrialForm panels={panels} onStart={onStart} />);
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['One model']);
-    fireEvent.change(screen.getByLabelText('Access code'), { target: { value: 'wrong' } });
-    fireEvent.submit(screen.getByRole('button', { name: 'Start the trial' }).closest('form') as HTMLFormElement);
-    expect((await screen.findByRole('alert')).textContent).toBe('The access code is not right. Check it and try again.');
-    expect(onStart).toHaveBeenCalledWith('one', 'wrong');
+  it('AC-31 takes the first panel that can run and needs no code', () => {
+    expect(openPanel(panels)?.id).toBe('free');
+  });
+  it('AC-32 keeps the panels that need the code, the stand-in last', () => {
+    expect(panelsWithCode(panels).map((p) => p.id)).toEqual(['paid', 'stand-in']);
+  });
+  it('AC-16 reads a missing field as a panel that needs the code', () => {
+    expect(openPanel(old)).toBeUndefined();
+    expect(panelsWithCode(old).map((p) => p.id)).toEqual(['paid', 'free', 'also-free', 'stand-in']);
   });
 
-  it('has a different sentence for every refusal in the contract', () => {
-    expect(new Set([400, 401, 409, 413, 429, null].map(startProblem)).size).toBe(6);
+  it('AC-16 the form sends the panel and the code, and shows why a start failed', () => {
+    const onStart = vi.fn();
+    render(<StartTrialForm panels={panelsWithCode(panels)} busy={false} locked={false} refusal={{ text: startProblem(401), runningId: null }} onStart={onStart} />);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Paid', 'Stand-in']);
+    fireEvent.change(screen.getByLabelText('Access code'), { target: { value: 'wrong' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Start the trial' }).closest('form') as HTMLFormElement);
+    expect(screen.getByRole('alert').textContent).toBe('The access code is not right. Check it and try again.');
+    expect(onStart).toHaveBeenCalledWith('paid', 'wrong');
+  });
+
+  const answers = [400, 401, 409, 413, 429, 418, null];
+  it('AC-17 has a different sentence for every refusal in the contract, with and without a code', () => {
+    expect(new Set(answers.map((s) => startProblem(s))).size).toBe(7);
+    expect(new Set(answers.map((s) => openStartProblem(s))).size).toBe(7);
+    for (const text of answers.map((s) => openStartProblem(s))) expect(text).not.toMatch(/\bcodes?\b|choose/i);
+  });
+  it.each([[900, 'in about 15 minutes'], [61, 'in about 2 minutes'], [20, 'in about a minute'], [5 * 3600, 'in about 5 hours'], [3600, 'in about an hour'], [null, 'later']] as const)('AC-17 with a code, a limit says when to come back (%s seconds)', (seconds, when) => {
+    expect(startProblem(429, 'Something else', seconds)).toBe(`Nothing can be started now. Either the live trials of today are used up, or too many wrong codes were sent. Try again ${when}.`);
+    expect(startProblem(429, 'Too many wrong access codes from this address. Try again later.', seconds)).toBe(`Too many wrong codes were sent from here. Try again ${when}.`);
+    expect(openStartProblem(429, 'Something else', seconds)).toBe(`The server takes no new trial right now. Try again ${when}. The recorded trials below play meanwhile.`);
+  });
+  it('AC-05 says nothing that relates the verdicts', () => {
+    const { container } = render(<OpenTrial busy={false} locked={false} refusal={null} onStart={() => undefined} />);
+    expect(relatesVerdicts([container.textContent, ...answers.map((s) => startProblem(s)), ...answers.map((s) => openStartProblem(s))].join('\n'))).toEqual([]);
   });
 });
 
 describe('a start without a clear answer', () => {
   it.each([null, 500, 502, 504])('AC-22 never says that no trial was started (%s)', (status) => {
     expect(startProblem(status)).toContain('may have started');
+    expect(openStartProblem(status)).toContain('may have started');
   });
 });
 

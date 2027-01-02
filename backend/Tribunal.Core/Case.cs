@@ -43,7 +43,18 @@ public sealed record PanelDefinition(
     string Description,
     int Stage,
     decimal MaxCostUsd,
-    IReadOnlyList<Seat> Seats);
+    IReadOnlyList<Seat> Seats)
+{
+    private const string FreeEnding = ":free"; // how OpenRouter marks the variant of a model that is never charged
+
+    /// <summary>AC-16: whether starting this panel needs the access code. Worked out from the seats, so a file cannot set it. Any doubt closes the panel.</summary>
+    public bool NeedsCode => Seats is not { Count: > 0 } || !Seats.All(IsFree);
+
+    private static bool IsFree(Seat? seat) =>
+        seat is { Provider: Provider.OpenRouter, Model: { } model }
+        && model.Length > FreeEnding.Length
+        && model.EndsWith(FreeEnding, StringComparison.Ordinal);
+}
 
 /// <summary>A panel as the contract shows it.</summary>
 public sealed record Panel(
@@ -53,8 +64,9 @@ public sealed record Panel(
     int Stage,
     decimal MaxCostUsd,
     IReadOnlyList<Seat> Seats,
-    bool Usable)
+    bool Usable,
+    bool NeedsCode)
 {
     public static Panel From(PanelDefinition panel, bool usable) =>
-        new(panel.Id, panel.Name, panel.Description, panel.Stage, panel.MaxCostUsd, panel.Seats, usable);
+        new(panel.Id, panel.Name, panel.Description, panel.Stage, panel.MaxCostUsd, panel.Seats, usable, panel.NeedsCode);
 }

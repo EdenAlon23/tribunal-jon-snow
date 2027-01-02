@@ -42,7 +42,8 @@
         "model": "scripted"
       }
     ],
-    "usable": false
+    "usable": false,
+    "needsCode": true
   },
   {
     "id": "one-model",
@@ -87,7 +88,8 @@
         "model": "claude-sonnet-5-6"
       }
     ],
-    "usable": false
+    "usable": false,
+    "needsCode": true
   },
   {
     "id": "two-models",
@@ -132,7 +134,8 @@
         "model": "nvidia/nemotron-3.5-super-vl:free"
       }
     ],
-    "usable": false
+    "usable": false,
+    "needsCode": true
   },
   {
     "id": "free-models",
@@ -177,7 +180,8 @@
         "model": "particle-ai/particle-1:free"
       }
     ],
-    "usable": false
+    "usable": false,
+    "needsCode": false
   },
   {
     "id": "several-models",
@@ -222,6 +226,7 @@
         "model": "particle-ai/particle-1:free"
       }
     ],
-    "usable": false
+    "usable": false,
+    "needsCode": true
   }
 ]

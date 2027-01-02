@@ -6,7 +6,7 @@ The three verdicts are printed side by side and never combined.
 
 **See it: [tribunal-jon-snow.vercel.app](https://tribunal-jon-snow.vercel.app)**. Take the tour, or go straight to the trials.
 
-The trials page can also start a live trial, with an access code. The first visit after a quiet spell waits about a minute while the free server wakes.
+The [trials page](https://tribunal-jon-snow.vercel.app/trials) also runs a full live trial with one press, by free models and without a code. One runs at a time, five a day. Panels that could cost money need an access code. The first visit after a quiet spell waits about a minute while the free server wakes.
 
 ## What a trial is
 
@@ -45,7 +45,7 @@ The API also needs PostgreSQL and these variables: `ConnectionStrings__Tribunal`
 ## Where things are
 
 - [Framing](docs/problem.md): the problem, what done means, what is out of scope
-- [Specification](docs/spec.md): 30 acceptance criteria, and a log of what changed and why
+- [Specification](docs/spec.md): 32 acceptance criteria, and a log of what changed and why
 - [Charge sheet](case/TRB-JS-001/charge-sheet.json), the specification of the case
 - [Prompts](prompts): seven agents, one file per version
 - [API contract](docs/api-contract.md) between [backend](backend) and [frontend](frontend)

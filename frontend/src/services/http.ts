@@ -1,9 +1,12 @@
 export class HttpError extends Error {
   readonly status: number;
-  constructor(status: number, detail: string) {
-    super(detail);
+  /** What the server asked for in Retry-After, when it did. */
+  readonly retryAfterSeconds: number | null;
+  constructor(status: number, title: string, retryAfterSeconds: number | null = null) {
+    super(title);
     this.name = 'HttpError';
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -22,7 +25,7 @@ export async function requestJson<T>(url: string, init: RequestInit = {}, timeou
   } catch {
     throw new UnreachableError();
   }
-  if (!response.ok) throw new HttpError(response.status, await problemDetail(response));
+  if (!response.ok) throw new HttpError(response.status, await problemText(response), seconds(response.headers.get('Retry-After')));
   try {
     return (await response.json()) as T;
   } catch {
@@ -31,11 +34,15 @@ export async function requestJson<T>(url: string, init: RequestInit = {}, timeou
   }
 }
 
-async function problemDetail(response: Response): Promise<string> {
+/** The header may also hold a date. This server sends seconds. */
+const seconds = (header: string | null) => (header !== null && /^\d+$/.test(header) ? Number(header) : null);
+
+async function problemText(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { detail?: unknown; title?: unknown };
-    if (typeof body.detail === 'string') return body.detail;
+    // The contract fixes titles, so a title comes first.
     if (typeof body.title === 'string') return body.title;
+    if (typeof body.detail === 'string') return body.detail;
   } catch {
     // Not a problem document. The status says enough.
   }
