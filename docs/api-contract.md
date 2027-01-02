@@ -13,7 +13,7 @@ JSON is camelCase, enums are the exact strings below, times are ISO 8601 UTC, mo
 | `GET /api/panels` | `Panel[]` |
 | `GET /api/trials` | `TrialSummary[]`, newest first |
 | `GET /api/trials/{id}` | `Trial`, or 404 |
-| `POST /api/trials` | Body `{ "panelId": string }`, and header `X-Access-Code` for a panel that needs the code. 202 with `{ "id": string }` and a `Location` header. 400 unknown or unusable panel, 401 code, 409 a trial is running, 413 a body over 4 KB, 429 daily limit or too many wrong codes, with `Retry-After`. For a panel that needs no code the header is ignored, and wrong codes sent before do not matter. The panel is looked up before the code is checked |
+| `POST /api/trials` | Body `{ "panelId": string }`, and header `X-Access-Code` for a panel that needs the code. 202 with `{ "id": string }` and a `Location` header. 400 unknown or unusable panel, 401 code, 409 a trial is running, 413 a body over 4 KB, 429 daily limit or too many wrong codes, with `Retry-After`; the `title` of the problem tells them apart and is part of this contract: "No more trials can start today." or "Too many wrong access codes from this address. Try again later." For a panel that needs no code the header is ignored, and wrong codes sent before do not matter. The panel is looked up before the code is checked |
 | `GET /api/trials/{id}/events` | Server-sent events, see below |
 | `GET /api/trials/{id}/protocol.md` | The protocol file, as an attachment. 409 while running |
 | `GET /api/trials/{id}/budget.json` | The budget file, as an attachment. 409 while running |

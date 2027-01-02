@@ -1,6 +1,6 @@
 # Tribunal specification
 
-Version 12, 2 January 2027. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
+Version 13, 2 January 2027. This file is a hypothesis. When a run shows it is wrong, change it here first and add a line to the [log](#revisions).
 
 The charge sheet, [case/TRB-JS-001/charge-sheet.json](../case/TRB-JS-001/charge-sheet.json), is the specification of the *case*: what is agreed, what is open, what counts as evidence and which verdicts exist. This file is the specification of the *system* that tries it.
 
@@ -47,7 +47,7 @@ Each one is checkable, yes or no. The test that proves it carries the id in its 
 
 - **AC-15** Every panel has a cost ceiling. The trial stops before a call when what it has spent has reached the ceiling. Agents in a round run side by side, so a trial can pass the ceiling by the calls already in flight, four at most. When a call to a paid provider ends without a known cost, for example a timeout, its cost stays recorded as unknown and one seventh of the ceiling, one seat's share, counts towards the ceiling. A request the provider turns away with an HTTP error in the 400s or a 503 was never answered and costs nothing. The scripted stand-in costs nothing and has no ceiling.
 - **AC-16** Anyone may start a trial over HTTP with a panel in which every seat is a free OpenRouter model, because that cannot cost money. Every other panel needs the access code. A wrong or missing code gets 401 and calls no model. With no code configured, nobody can start those.
-- **AC-17** At most one trial runs at a time over HTTP, and at most a configured number a day, five unless set otherwise. OpenRouter answers 50 free requests a day and a trial takes seven to ten. Whoever meets a limit is told in plain words which one it is and when to come back, and can watch the trial that is running.
+- **AC-17** At most one trial runs at a time over HTTP, and at most a configured number a day, five unless set otherwise. OpenRouter allows 50 free requests a day. A trial takes about eight when the models answer, and far more when they are busy, because each agent is asked again. So the free models can be used up before the five trials are. Whoever meets a limit is told in plain words which one it is and when to come back, and can watch the trial that is running.
 - **AC-18** No key or access code reaches the browser bundle, a log line or a stored record.
 - **AC-19** Model output is untrusted text. The app renders it as text, never as HTML.
 
@@ -118,3 +118,4 @@ Each stage is a file in [config/panels](../config/panels), and every stage's pro
 | 10 | 2027-01-01 | The owner walked the tour on a phone, where the three rulings stand one below the other with their principles between them, reached the end and asked where the final verdict was. The hall said that nobody adds the rulings up, but far above, before the first judge. AC-30 is new. It first asked for one line each; on a phone a long name leaves no room for the verdict beside it, so it says one short entry |
 | 11 | 2027-01-02 | The course asks for a hosted application that runs a full live trial, and the owner wants the lecturer to start one without typing a code, while nobody else can. AC-31 is new. The owner also opened a recorded trial twice while looking for the form, which stood below the list, and the form had the scripted stand-in chosen, because panels come in order of stage. The only trial ever run on the live server was indeed a scripted one. AC-32 is new |
 | 12 | 2027-01-02 | Before anything of version 11 was built the owner dropped the private link as too complicated: a link to the repository and a link to the site have to be enough, and the lecturer runs a trial from there. So AC-31 is now one button for everyone, AC-16 opens the panels that cannot cost money, and AC-17 counts for more, because a stranger can use up the day |
+| 13 | 2027-01-02 | The fresh review of turn 8 ([findings](reviews/2027-01-02-turn-8.md)) showed that AC-17 counted the requests of a good day only: a test in the repository has one busy trial sending 56. The limit of five stays, and the sentence no longer promises that five will fit |
