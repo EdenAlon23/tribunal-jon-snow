@@ -100,7 +100,7 @@ test('AC-17 when another trial is running the page says so and leads to it', asy
   });
   await page.goto('/trials');
   await open(page).click();
-  await expect(page.getByRole('alert')).toContainText('Another trial is running, and only one runs at a time. Try again in a few minutes.');
+  await expect(page.getByRole('alert')).toContainText('Another trial is running, and only one runs at a time. Try again when it has finished.');
   await page.getByRole('link', { name: 'Watch the trial that is running' }).click();
   await expect(page).toHaveURL(new RegExp(`/trials/${running.id}$`));
 });
@@ -108,9 +108,9 @@ test('AC-17 when another trial is running the page says so and leads to it', asy
 const plain: [number, string][] = [
   [400, 'The free models cannot be reached from the server right now. Try again later. The recorded trials below play meanwhile.'],
   [401, 'The server did not start the trial. Open this page again and try once more.'],
-  [409, 'Another trial is running, and only one runs at a time. Try again in a few minutes.'],
+  [409, 'Another trial is running, and only one runs at a time. Try again when it has finished.'],
   [413, 'The server refused the request because it is too large. No trial was started.'],
-  [429, 'The live trials of today are used up. New ones can start after midnight UTC. The recorded trials below play meanwhile.'],
+  [429, 'The server takes no new trial right now. Try again later. The recorded trials below play meanwhile.'],
   [500, 'The server gave no clear answer, so the trial may have started. Look for it in the list below before you try again.'],
   [418, 'The server refused to start the trial. Try again in a minute.'],
 ];
@@ -142,13 +142,58 @@ test('AC-16 AC-32 the panels that need the code wait in a closed fold, and the s
   expect(sent).toEqual([[{ panelId: 'paid-models' }, 'wrong']]);
 });
 
-test('AC-17 with a code, a limit says when to come back, as the server asked', async ({ page }) => {
-  await serve(page, { panels, start: (route) => route.fulfill({ status: 429, headers: { ...cors, 'Access-Control-Expose-Headers': 'Retry-After', 'Retry-After': '900' }, json: { title: 'x' } }) });
+const dayIsOver = 'The live trials of today are used up. New ones can start after midnight UTC. The recorded trials below play meanwhile.';
+const limited = (title: string) => ({ status: 429, headers: { ...cors, 'Access-Control-Expose-Headers': 'Retry-After', 'Retry-After': '900' }, json: { title } });
+
+test('AC-17 the button says when the day is used up', async ({ page }) => {
+  await serve(page, { panels, start: (route) => route.fulfill(limited('No more trials can start today.')) });
   await page.goto('/trials');
-  await fold(page).locator('summary').click();
-  await start(page, access);
-  await expect(fold(page).getByRole('alert')).toContainText('Try again in about 15 minutes.');
+  await open(page).click();
+  await expect(page.getByRole('alert')).toHaveText(dayIsOver);
 });
+
+for (const [title, text] of [
+  ['No more trials can start today.', dayIsOver],
+  ['Too many wrong access codes from this address. Try again later.', 'Too many wrong codes were sent from here. Try again in about 15 minutes.'],
+  ['Slow down', 'Nothing can be started now. Either the live trials of today are used up, or too many wrong codes were sent. Try again in about 15 minutes.'],
+] as const) {
+  test(`AC-17 with a code, the page says which limit it was: ${title}`, async ({ page }) => {
+    await serve(page, { panels, start: (route) => route.fulfill(limited(title)) });
+    await page.goto('/trials');
+    await fold(page).locator('summary').click();
+    await start(page, access);
+    await expect(fold(page).getByRole('alert')).toHaveText(text);
+  });
+}
+
+for (const way of ['button', 'form', 'field'] as const) {
+  test(`AC-31 by the keyboard the focus stays where it is, and a second Enter starts nothing more: ${way}`, async ({ page }) => {
+    let asked = 0;
+    let answer: (() => void) | undefined;
+    await serve(page, { panels, start: (route) => {
+      asked += 1;
+      answer = () => void route.fulfill(json({ title: 'x' }, 409));
+    } });
+    await page.goto('/trials');
+    await fold(page).locator('summary').click();
+    await page.getByLabel('Access code').fill(access);
+    const button = page.locator(way === 'button' ? '.open-trial .button' : '.start-form .button');
+    const held = way === 'field' ? page.getByLabel('Access code') : button;
+    await held.focus();
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveText('Starting the trial…');
+    await expect(button).toBeDisabled();
+    expect(await button.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color, getComputedStyle(e).cursor])).toEqual(['rgb(87, 67, 45)', 'rgb(242, 226, 192)', 'progress']);
+    await expect(held).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => answer !== undefined).toBe(true);
+    answer?.();
+    await expect(page.getByRole('alert')).toHaveText('Another trial is running, and only one runs at a time. Try again when it has finished.');
+    await expect(button).toBeEnabled();
+    await expect(held).toBeFocused();
+    expect(asked).toBe(1);
+  });
+}
 
 test('AC-32 there is no fold when no panel needs the code', async ({ page }) => {
   await serve(page, { panels: panels.filter((p) => !p.needsCode) });

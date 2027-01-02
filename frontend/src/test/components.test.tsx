@@ -177,15 +177,17 @@ describe('starting a live trial', () => {
   const answers = [400, 401, 409, 413, 429, 418, null];
   it('AC-17 has a different sentence for every refusal in the contract, with and without a code', () => {
     expect(new Set(answers.map((s) => startProblem(s))).size).toBe(7);
-    expect(new Set(answers.map(openStartProblem)).size).toBe(7);
-    for (const text of answers.map(openStartProblem)) expect(text).not.toMatch(/\bcodes?\b|choose/i);
+    expect(new Set(answers.map((s) => openStartProblem(s))).size).toBe(7);
+    for (const text of answers.map((s) => openStartProblem(s))) expect(text).not.toMatch(/\bcodes?\b|choose/i);
   });
   it.each([[900, 'in about 15 minutes'], [61, 'in about 2 minutes'], [20, 'in about a minute'], [5 * 3600, 'in about 5 hours'], [3600, 'in about an hour'], [null, 'later']] as const)('AC-17 with a code, a limit says when to come back (%s seconds)', (seconds, when) => {
-    expect(startProblem(429, seconds)).toBe(`Nothing can be started now. Either the live trials of today are used up, or too many wrong codes were sent. Try again ${when}.`);
+    expect(startProblem(429, 'Something else', seconds)).toBe(`Nothing can be started now. Either the live trials of today are used up, or too many wrong codes were sent. Try again ${when}.`);
+    expect(startProblem(429, 'Too many wrong access codes from this address. Try again later.', seconds)).toBe(`Too many wrong codes were sent from here. Try again ${when}.`);
+    expect(openStartProblem(429, 'Something else', seconds)).toBe(`The server takes no new trial right now. Try again ${when}. The recorded trials below play meanwhile.`);
   });
   it('AC-05 says nothing that relates the verdicts', () => {
     const { container } = render(<OpenTrial busy={false} locked={false} refusal={null} onStart={() => undefined} />);
-    expect(relatesVerdicts([container.textContent, ...answers.map((s) => startProblem(s)), ...answers.map(openStartProblem)].join('\n'))).toEqual([]);
+    expect(relatesVerdicts([container.textContent, ...answers.map((s) => startProblem(s)), ...answers.map((s) => openStartProblem(s))].join('\n'))).toEqual([]);
   });
 });
 

@@ -59,7 +59,7 @@ button, input, select { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .button:hover { background: var(--ochre); }
-.button:disabled { background: var(--faded); cursor: progress; }
+.button[aria-disabled='true'] { background: var(--faded); cursor: progress; }
 
 .onward { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; max-width: none; }
 

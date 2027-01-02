@@ -98,8 +98,8 @@ function LiveState({ live, askAgain }: { live: Loaded<Live | null>; askAgain: ()
       // The buttons stay locked until the trial is on the screen. Whoever has left the page is not pulled back.
       if (here.current) void navigate(`/trials/${id}`);
     } catch (error) {
-      const { status, retryAfterSeconds } = error instanceof HttpError ? error : { status: null, retryAfterSeconds: null };
-      const refusal = { way, text: way === 'open' ? openStartProblem(status) : startProblem(status, retryAfterSeconds), runningId: null };
+      const { status, message, retryAfterSeconds } = error instanceof HttpError ? error : { status: null, message: '', retryAfterSeconds: null };
+      const refusal = { way, text: (way === 'open' ? openStartProblem : startProblem)(status, message, retryAfterSeconds), runningId: null };
       pressed.current = false;
       setStarting(null);
       setRefused(refusal);

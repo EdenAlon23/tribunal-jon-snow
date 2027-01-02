@@ -16,26 +16,37 @@ function roughly(seconds: number | null): string {
   return hours === 1 ? 'in about an hour' : `in about ${hours} hours`;
 }
 
+/** The titles by which the contract tells the two limits apart. */
+const dayIsOver = 'No more trials can start today.';
+const tooManyWrongCodes = 'Too many wrong access codes from this address. Try again later.';
+const dayProblem = 'The live trials of today are used up. New ones can start after midnight UTC. The recorded trials below play meanwhile.';
+
+function limitProblem(title: string, retryAfterSeconds: number | null): string {
+  const when = roughly(retryAfterSeconds);
+  if (title === dayIsOver) return dayProblem;
+  if (title === tooManyWrongCodes) return `Too many wrong codes were sent from here. Try again ${when}.`;
+  return `Nothing can be started now. Either the live trials of today are used up, or too many wrong codes were sent. Try again ${when}.`;
+}
+
 /** What went wrong when a trial was asked for with the access code, and what to do about it. */
-export function startProblem(status: number | null, retryAfterSeconds: number | null = null): string {
+export function startProblem(status: number | null, title = '', retryAfterSeconds: number | null = null): string {
   if (startIsUncertain(status)) return 'The server gave no clear answer, so the trial may have started. Look for it in the list below before you try again.';
   switch (status) {
     case 400: return 'This panel cannot run on the server right now. Choose another panel.';
     case 401: return 'The access code is not right. Check it and try again.';
-    case 409: return 'Another trial is running, and only one runs at a time. Try again in a few minutes.';
+    case 409: return 'Another trial is running, and only one runs at a time. Try again when it has finished.';
     case 413: return 'The server refused the request because it is too large. No trial was started.';
-    // The contract gives both limits the same status, so the sentence names both.
-    case 429: return `Nothing can be started now. Either the live trials of today are used up, or too many wrong codes were sent. Try again ${roughly(retryAfterSeconds)}.`;
+    case 429: return limitProblem(title, retryAfterSeconds);
     default: return 'The server refused to start the trial. Try again in a minute.';
   }
 }
 
 /** The same for the button that needs no code and leaves nothing to choose. */
-export function openStartProblem(status: number | null): string {
+export function openStartProblem(status: number | null, title = '', retryAfterSeconds: number | null = null): string {
   switch (status) {
     case 400: return 'The free models cannot be reached from the server right now. Try again later. The recorded trials below play meanwhile.';
     case 401: return 'The server did not start the trial. Open this page again and try once more.';
-    case 429: return 'The live trials of today are used up. New ones can start after midnight UTC. The recorded trials below play meanwhile.';
+    case 429: return title === dayIsOver ? dayProblem : `The server takes no new trial right now. Try again ${roughly(retryAfterSeconds)}. The recorded trials below play meanwhile.`;
     default: return startProblem(status);
   }
 }
